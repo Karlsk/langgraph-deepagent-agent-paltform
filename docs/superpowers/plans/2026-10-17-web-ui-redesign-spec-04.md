@@ -71,10 +71,10 @@ Grid props `loading:boolean;error?:unknown;hasData:boolean;filtered:boolean;empt
 
 **Interfaces:** 消费Task1 latest-list/Grid与Task3 AgentAppCard的overview模式。数据仍listAgentApps全量；单独listWorkflows全量核对绑定，Map只由已有summary派生。刷新App/目录各自有独立错误/代际，deepagents管理不因目录失败被禁用；没有总览POST/PATCH/DELETE。
 
-- [ ] RED：>10个App统计全量published/draft，总览keyword只过滤卡片不改统计、不走/apps/page；并发刷新乱序及卸载不改新rows/统计。无数据/无匹配/失败/刷新旧结果状态准确，刷新保留keyword。
-- [ ] RED：deepagents→/agent（无假选中参数）；workflow有效ID→现有workflow-design参数；App pin v2与summary v7同时存在仍在App卡显示pin v2，不假冒v2历史编排、不修改pin。空绑定、目标缺失给“前往Agent管理修正绑定”提示；目录失败给读取失败/重试，不能当目标不存在。同名App/workflow按ID区分，不猜其他目标。
-- [ ] 只读创建入口/网格卡仅链接/agent，卡片无发布/删除/edit写入口；每次总览刷新至多一个/apps和一个/workflows全量请求、零逐实体详情，无N+1。现有路由及认证守卫不改。
-- [ ] `npm --prefix agent-web run test -- tests/components/agentapp-overview.spec.ts tests/views/application-card-navigation.spec.ts tests/router.spec.ts --maxWorkers=2` GREEN，全量test/type-check/build exit0。提交`feat(web): route read-only app cards by binding identity`。
+- [x] RED：>10个App统计全量published/draft，总览keyword只过滤卡片不改统计、不走/apps/page；并发刷新乱序及卸载不改新rows/统计。无数据/无匹配/失败/刷新旧结果状态准确，刷新保留keyword。
+- [x] RED：deepagents→/agent（无假选中参数）；workflow有效ID→现有workflow-design参数；App pin v2与summary v7同时存在仍在App卡显示pin v2，不假冒v2历史编排、不修改pin。空绑定、目标缺失给“前往Agent管理修正绑定”提示；目录失败给读取失败/重试，不能当目标不存在。同名App/workflow按ID区分，不猜其他目标。
+- [x] 只读创建入口/网格卡仅链接/agent，卡片无发布/删除/edit写入口；每次总览刷新至多一个/apps和一个/workflows全量请求、零逐实体详情，无N+1。现有路由及认证守卫不改。
+- [x] `npm --prefix agent-web run test -- tests/components/agentapp-overview.spec.ts tests/views/application-card-navigation.spec.ts tests/router.spec.ts --maxWorkers=2` GREEN，全量test/type-check/build exit0。提交`feat(web): route read-only app cards by binding identity`。
 
 ## Task 5：独立复核、七维验收与收口（UI04-D；T04-01–06）
 
