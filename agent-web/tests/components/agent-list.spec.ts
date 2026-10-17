@@ -2,15 +2,17 @@
 /**
  * AgentList 视图测试（AgentApp 前端管理页 / agent 引擎类型）：
  * - stub Element Plus 组件（不做真实渲染），挂载真实
- *   WebAgentTable + WebAgentFormDialog；
+ *   AgentAppCard + WebAgentFormDialog；
  * - mock `@/api/agentapps` 全部端点 + 表单选项来源四模块（零网络）；
  * - 覆盖：挂载渲染 / 创建（含空选择 → null、[] 语义）/ 编辑回填与
  *   已发布回退提示 / 发布成功与失败 / 删除确认与取消 / 刷新策略。
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, inject, provide } from 'vue'
+import { defineComponent, h } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
+import AgentAppCard from '@/views/agent/AgentAppCard.vue'
+import { resourceCardStubs } from '../helpers/resourceCardStubs'
 import { verifyFormSubmissionRace } from '../helpers/formSubmissionRace'
 
 import AgentList from '@/views/agent/AgentList.vue'
@@ -220,40 +222,6 @@ vi.mock('@/api/permission-groups', async (importOriginal) => {
   return { ...actual, listPermissionGroups: permissionGroupMock.listPermissionGroups }
 })
 
-const ROWS_KEY = Symbol('agent-table-rows')
-
-/** 渲染默认插槽（列定义）并向列 provide 当前 data，供单元格插槽按行渲染 */
-const ElTableStub = defineComponent({
-  name: 'ElTable',
-  props: { data: { type: Array, default: () => [] as unknown[] } },
-  setup(props, { slots }) {
-    provide(ROWS_KEY, props)
-    return () =>
-      h('div', { class: 'el-table-stub' }, [
-        props.data.length === 0 && slots.empty ? slots.empty() : undefined,
-        slots.default ? slots.default() : undefined,
-      ])
-  },
-})
-
-const ElTableColumnStub = defineComponent({
-  name: 'ElTableColumn',
-  props: { prop: String },
-  setup(props, { slots }) {
-    const tableProps = inject<{ data: unknown[] }>(ROWS_KEY)
-    return () =>
-      h(
-        'div',
-        { class: 'el-table-column-stub' },
-        (tableProps?.data ?? []).map((row, index) =>
-          slots.default
-            ? slots.default({ row, $index: index })
-            : String((row as Record<string, unknown>)[props.prop ?? ''] ?? ''),
-        ),
-      )
-  },
-})
-
 const ElPaginationStub = defineComponent({
   name: 'ElPagination',
   props: { currentPage: Number, pageSize: Number, total: Number, layout: String },
@@ -450,8 +418,8 @@ function mountPage(): VueWrapper {
   return mount(AgentList, {
     global: {
       stubs: {
-        ElTable: ElTableStub,
-        ElTableColumn: ElTableColumnStub,
+        ...resourceCardStubs,
+        ElTable: true, ElTableColumn: true,
         ElPagination: ElPaginationStub,
         ElEmpty: ElEmptyStub,
         ElButton: ElButtonStub,
@@ -484,17 +452,9 @@ function findRowButton(
   text: string,
   rowIdx: number,
 ): ReturnType<typeof wrapper.findAll>[number] {
-  const actionsColumn = wrapper
-    .findAll('.el-table-column-stub')
-    .find((col) => col.findAll('button').some((b) => b.text().includes(text)))
-  if (!actionsColumn) {
-    throw new Error(`actions column with button "${text}" not found`)
-  }
-  const candidates = actionsColumn.findAll('button').filter((b) => b.text().includes(text))
-  const target = candidates[rowIdx]
-  if (!target) {
-    throw new Error(`row ${rowIdx} button "${text}" not found`)
-  }
+  const card = wrapper.findAllComponents(AgentAppCard)[rowIdx]
+  const target = card?.findAll('button').find(button => button.text().includes(text))
+  if (!target) throw new Error(`row ${rowIdx} action ${text} missing`)
   return target
 }
 
@@ -601,13 +561,13 @@ beforeEach(() => {
 })
 
 describe('AgentList Agent 管理页（AgentApp agent 引擎类型 CRUD + 发布）', () => {
-  it('挂载调 listAgentAppsPage 并渲染 3 行 × 8 列结构', async () => {
+  it('挂载调listAgentAppsPage并渲染三个真实App卡片', async () => {
     const wrapper = mountPage()
     await flushPromises()
 
     expect(apiMock.listAgentAppsPage).toHaveBeenCalledTimes(1)
 
-    const data = wrapper.findComponent(ElTableStub).props('data') as unknown[]
+    const data = wrapper.findAllComponents(AgentAppCard).map(card => card.props('app'))
     expect(data).toHaveLength(3)
 
     // 3 个名称全部渲染
@@ -615,8 +575,8 @@ describe('AgentList Agent 管理页（AgentApp agent 引擎类型 CRUD + 发布�
     expect(wrapper.text()).toContain('code-helper')
     expect(wrapper.text()).toContain('data-runner')
 
-    // 8 列：名称 / 系统提示 / 状态 / 模型 / 技能与子代理 / MCP 服务 / 版本 / 操作
-    expect(wrapper.findAll('.el-table-column-stub')).toHaveLength(8)
+    expect(wrapper.findAllComponents(AgentAppCard)).toHaveLength(3)
+    expect(wrapper.text()).not.toContain(ROWS[0]!.system_prompt)
 
     // 状态列：2 已发布 + 1 草稿
     expect(wrapper.text()).toContain('已发布')
@@ -1063,4 +1023,37 @@ it('keeps the newer form and its HTTP loading when an older submit completes', a
     valuesA: {}, valuesB: { name: 'new-b', system_prompt: 'B prompt' },
     resultA: ROWS[0], resultB: ROWS[0],
   })
+})
+
+it('prevents deleting the system default app without opening the form', async () => {
+  apiMock.listAgentAppsPage.mockResolvedValueOnce({ items: [{ ...ROWS[0]!, name: 'default' }], total: 1, page: 1, pageSize: 10 })
+  const wrapper = mountPage()
+  await flushPromises()
+  const remove = findRowButton(wrapper, '删除', 0)
+  expect(remove.attributes('disabled')).toBeDefined()
+  await remove.trigger('click')
+  expect(confirmMock).not.toHaveBeenCalled()
+  expect(apiMock.deleteAgentApp).not.toHaveBeenCalled()
+  expect(wrapper.findComponent({ name: 'WebAgentFormDialog' }).props('modelValue')).toBe(false)
+  wrapper.unmount()
+})
+it('keeps publication pending for each App until its own request completes', async () => {
+  let finishA!: (row: AgentAppRow) => void
+  let finishB!: (row: AgentAppRow) => void
+  apiMock.publishAgentApp.mockImplementationOnce(() => new Promise(resolve => { finishA = resolve })).mockImplementationOnce(() => new Promise(resolve => { finishB = resolve }))
+  const wrapper = mountPage()
+  await flushPromises()
+  await findRowButton(wrapper, '发布', 0).trigger('click')
+  await findRowButton(wrapper, '发布', 1).trigger('click')
+  const cards = () => wrapper.findAllComponents(AgentAppCard)
+  expect(cards()[0]!.props('publishing')).toBe(true)
+  expect(cards()[1]!.props('publishing')).toBe(true)
+  finishA(ROWS[0]!)
+  await flushPromises()
+  expect(cards()[0]!.props('publishing')).toBe(false)
+  expect(cards()[1]!.props('publishing')).toBe(true)
+  finishB(ROWS[1]!)
+  await flushPromises()
+  expect(cards()[1]!.props('publishing')).toBe(false)
+  wrapper.unmount()
 })

@@ -60,10 +60,10 @@ Grid props `loading:boolean;error?:unknown;hasData:boolean;filtered:boolean;empt
 
 **Interfaces:** AgentAppCard props `app:AgentAppRow;mode:'manage'|'overview';publishing?:boolean;primaryDisabled?:boolean;primaryHint?:string`，emit `open/edit/publish/remove:[]`；只投影数据与操作，不调用API。manage主体编辑、菜单发布/编辑/删除；overview仅主入口，无写菜单。显示“AgentApp”身份及引擎、App version；workflow pin=`workflow_version`（null显示未钉选），不混为App version或图当前version。Task4也消费此组件。
 
-- [ ] RED：原精确create/patch和deepagents/workflow切换、已发布提示/名称禁用、手输回填、提交身份及required回归保留；删除确认/取消不打开卡片，default菜单禁用含原因且handler不发DELETE。两卡发布同时pending各自保留loading直到所属请求完成，失败不发成功提示；后续仅共享refresh，不自动发布/升级pin。
-- [ ] RED：原keyword300ms防抖、卸载清timer、query改动page1；deferred A/B不回退、pageSize/refresh保留合法筛选，删除末页最后一项归一一次。主卡只显示已有模型/资源数量或workflow绑定pin、缺描述“暂无描述”，DOM/tooltip不包含system_prompt、凭据或工具输入；禁止新增引擎/状态服务端筛选。
-- [ ] AgentList改直接消费04A usePagination及Task1 Grid；现有表单保留且用hook.refresh替换tableRef.refresh。请求保留listAgentAppsPage投影与原选项加载，不额外取每个App详情。发布pending采用私有per-ID集合，避免A完成清B状态，不改变请求/payload/成功后刷新语义。菜单与主体各自可达，保留工具栏创建+刷新+搜索。
-- [ ] `npm --prefix agent-web run test -- tests/components/agent-app-card.spec.ts tests/components/agent-list.spec.ts tests/views/application-pagination.spec.ts tests/views/form-surfaces-cross-path.spec.ts --maxWorkers=2` GREEN，全量test/type-check/build exit0。提交`feat(web): migrate agent management to paged cards`。
+- [x] RED：原精确create/patch和deepagents/workflow切换、已发布提示/名称禁用、手输回填、提交身份及required回归保留；删除确认/取消不打开卡片，default菜单禁用含原因且handler不发DELETE。两卡发布同时pending各自保留loading直到所属请求完成，失败不发成功提示；后续仅共享refresh，不自动发布/升级pin。
+- [x] RED：原keyword300ms防抖、卸载清timer、query改动page1；deferred A/B不回退、pageSize/refresh保留合法筛选，删除末页最后一项归一一次。主卡只显示已有模型/资源数量或workflow绑定pin、缺描述“暂无描述”，DOM/tooltip不包含system_prompt、凭据或工具输入；禁止新增引擎/状态服务端筛选。
+- [x] AgentList改直接消费04A usePagination及Task1 Grid；现有表单保留且用hook.refresh替换tableRef.refresh。请求保留listAgentAppsPage投影与原选项加载，不额外取每个App详情。发布pending采用私有per-ID集合，避免A完成清B状态，不改变请求/payload/成功后刷新语义。菜单与主体各自可达，保留工具栏创建+刷新+搜索。
+- [x] `npm --prefix agent-web run test -- tests/components/agent-app-card.spec.ts tests/components/agent-list.spec.ts tests/views/application-pagination.spec.ts tests/views/form-surfaces-cross-path.spec.ts --maxWorkers=2` GREEN，全量test/type-check/build exit0。提交`feat(web): migrate agent management to paged cards`。
 
 ## Task 4：只读总览与绑定目标（UI04-A/C；T04-01–03/05/06）
 

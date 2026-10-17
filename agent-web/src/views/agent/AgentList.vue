@@ -17,15 +17,16 @@
  * 后端 PATCH 语义：skill_names / subagent_names 显式 null 会被 422 拒绝，
  * 清空必须传 []；已发布应用编辑会回退 draft 并需重新发布（表单内提示）。
  */
-import { onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { FormRules } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 
 import WebAgentFormDialog from '@/components/WebAgentFormDialog.vue'
 import { useFormSubmission } from '@/composables/useFormSubmission'
 import WebAgentFormSection from '@/components/WebAgentFormSection.vue'
-import WebAgentTable from '@/components/WebAgentTable.vue'
-import type { TableColumnConfig } from '@/components/WebAgentTable.vue'
+import WebAgentResourceGrid from '@/components/WebAgentResourceGrid.vue'
+import AgentAppCard from '@/views/agent/AgentAppCard.vue'
+import { usePagination } from '@/composables/usePagination'
 import {
   createAgentApp,
   deleteAgentApp,
@@ -50,26 +51,15 @@ import type { PageQuery, PageResult } from '@/types'
 /** AgentApp 名规则：与后端 `_name_field` 共享（与 SubAgent/Skill/McpServer 一致） */
 const NAME_RE = /^[a-z0-9][a-z0-9_-]*$/
 
-const columns: TableColumnConfig[] = [
-  { label: '名称', prop: 'name', width: 160, slot: 'name' },
-  { label: '系统提示', prop: 'system_prompt', slot: 'systemPrompt' },
-  { label: '状态', prop: 'status', width: 100, slot: 'status' },
-  { label: '模型', prop: 'model', width: 180, slot: 'model' },
-  { label: '技能与子代理', prop: 'skill_names', width: 140, slot: 'bindings' },
-  { label: 'MCP 服务', prop: 'mcp_server_names', width: 100, slot: 'mcpServerNames' },
-  { label: '版本', prop: 'version', width: 80 },
-  { label: '操作', prop: 'actions', width: 220, slot: 'actions' },
-]
-
-/** 表格数据源：直接透传到 listAgentAppsPage，由后端做分页 / 关键字过滤 */
+/** 分页数据源：直接透传到 listAgentAppsPage，由后端做分页 / 关键字过滤 */
 async function api(query: PageQuery): Promise<PageResult<AgentAppRow>> {
   return listAgentAppsPage(query)
 }
 
 const keyword = ref('')
 /**
- * 表格 query 载荷：仅在 300ms 防抖命中后才整体替换引用，
- * 让 WebAgentTable 内部的 deep watch 只在关键字真正变化时触发 fetchData
+ * 分页 query 载荷：仅在 300ms 防抖命中后才整体替换引用，
+ * 让共享分页的结构 watch 只在关键字真正变化时触发 fetchData
  * （对象字面量每次 render 都新建，直接内联会触发额外 fetch）。
  */
 const queryPayload = ref<Record<string, unknown>>({ keyword: '' })
@@ -82,7 +72,8 @@ watch(keyword, (value) => {
   }, 300)
 })
 
-const tableRef = ref<{ refresh: () => void }>()
+onBeforeUnmount(() => { if (debounceTimer !== null) clearTimeout(debounceTimer) })
+const { rows, page, pageSize, total, loading, error, setPage, setPageSize, refresh } = usePagination({ api, query: queryPayload })
 const dialogRef = ref<InstanceType<typeof WebAgentFormDialog>>()
 const dialogVisible = ref(false)
 const formSubmission = useFormSubmission(dialogRef, dialogVisible)
@@ -90,8 +81,8 @@ const formSubmission = useFormSubmission(dialogRef, dialogVisible)
 const editingId = ref<number | null>(null)
 /** 编辑中的应用是否已发布（弹窗内提示回退 draft 语义） */
 const editingPublished = ref(false)
-/** 正在发布的行 id（行内发布按钮 loading） */
-const publishingId = ref<number | null>(null)
+/** 正在发布的应用 ID 集合（每张卡独立 loading） */
+const publishingIds = ref(new Set<number>())
 
 // ---------------------------------------------------------------------------
 // 表单选项（onMounted 预加载，单项失败降级空数组）
@@ -441,25 +432,27 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
   if (!submission.isCurrent()) return
   dialogRef.value?.close()
   notifySuccess(`已保存：${name}`)
-  tableRef.value?.refresh()
+  void refresh()
 }
 
 /** 行内发布：校验引用完整性 + 工具白名单由后端完成，422 由全局拦截器弹错 */
 async function handlePublish(row: AgentAppRow): Promise<void> {
-  publishingId.value = row.id
+  if (publishingIds.value.has(row.id)) return
+  publishingIds.value.add(row.id)
   try {
     await publishAgentApp(row.id)
   } catch {
     // 错误提示由统一请求层拦截器弹出，此处只放弃后续动作
     return
   } finally {
-    publishingId.value = null
+    publishingIds.value.delete(row.id)
   }
   notifySuccess(`已发布：${row.name}`)
-  tableRef.value?.refresh()
+  void refresh()
 }
 
 function handleDelete(row: AgentAppRow): void {
+  if (row.name === 'default') return
   const confirmAndDelete = useConfirm(
     `确定删除 Agent 应用「${row.name}」吗？该操作不可恢复，并将级联清理该应用的 Agent 层 Workspace；系统 default 应用会被后端拒绝。`,
     async () => {
@@ -468,32 +461,10 @@ function handleDelete(row: AgentAppRow): void {
     { title: '删除确认', successMessage: '已删除' },
   )
   void confirmAndDelete().then((done) => {
-    if (done) tableRef.value?.refresh()
+    if (done) void refresh()
   })
 }
 
-/** 系统提示列截断展示：超过 100 字符显示省略号（鼠标 hover 看 title 完整内容） */
-function truncatedPrompt(text: string): string {
-  if (text.length <= 100) return text
-  return `${text.slice(0, 100)}…`
-}
-
-/** 模型展示：null → 「默认」；否则显示 provider/model 引用 */
-function modelLabel(row: AgentAppRow): string {
-  return row.model ?? '默认'
-}
-
-/** 技能与子代理绑定展示：「N 技能 · M 子代理」 */
-function bindingsText(row: AgentAppRow): string {
-  return `${row.skill_names.length} 技能 · ${row.subagent_names.length} 子代理`
-}
-
-function mcpServerNamesText(row: AgentAppRow): string {
-  if (!row.mcp_server_names || row.mcp_server_names.length === 0) {
-    return '—'
-  }
-  return `${row.mcp_server_names.length} 项`
-}
 </script>
 
 <template>
@@ -525,65 +496,14 @@ function mcpServerNamesText(row: AgentAppRow): string {
             <el-icon><Search /></el-icon>
           </template>
         </el-input>
+        <el-button class="app-btn app-btn--secondary" :disabled="loading" @click="refresh()">刷新</el-button>
       </div>
 
-      <WebAgentTable
-        ref="tableRef"
-        :columns="columns"
-        :api="api"
-        :query="queryPayload"
-      >
-        <template #name="{ row }">
-          <span class="agent-name">{{ (row as AgentAppRow).name }}</span>
-          <el-tag
-            v-if="(row as AgentAppRow).engine === 'workflow'"
-            class="agent-engine-tag"
-            type="info"
-            size="small"
-          >
-            工作流
-          </el-tag>
-        </template>
-        <template #systemPrompt="{ row }">
-          <span :title="(row as AgentAppRow).system_prompt">
-            {{ truncatedPrompt((row as AgentAppRow).system_prompt) || '—' }}
-          </span>
-        </template>
-        <template #status="{ row }">
-          <el-tag
-            :type="(row as AgentAppRow).status === 'published' ? 'success' : 'warning'"
-            size="small"
-          >
-            {{ (row as AgentAppRow).status === 'published' ? '已发布' : '草稿' }}
-          </el-tag>
-        </template>
-        <template #model="{ row }">
-          <span class="agent-model">{{ modelLabel(row as AgentAppRow) }}</span>
-        </template>
-        <template #bindings="{ row }">
-          <span>{{ bindingsText(row as AgentAppRow) }}</span>
-        </template>
-        <template #mcpServerNames="{ row }">
-          <span>{{ mcpServerNamesText(row as AgentAppRow) }}</span>
-        </template>
-        <template #actions="{ row }">
-          <el-button
-            link
-            type="success"
-            size="small"
-            :loading="publishingId === (row as AgentAppRow).id"
-            @click="handlePublish(row as AgentAppRow)"
-          >
-            发布
-          </el-button>
-          <el-button link type="primary" size="small" @click="handleEdit(row as AgentAppRow)">
-            编辑
-          </el-button>
-          <el-button link type="danger" size="small" @click="handleDelete(row as AgentAppRow)">
-            删除
-          </el-button>
-        </template>
-      </WebAgentTable>
+      <WebAgentResourceGrid :loading="loading" :error="error" :has-data="rows.length > 0" :filtered="!!queryPayload.keyword" empty-message="还没有 Agent，点击新建 Agent 开始配置。" @retry="refresh">
+        <template #create><button type="button" @click="handleCreate">＋ 新建 Agent</button></template>
+        <AgentAppCard v-for="row in rows" :key="row.id" :app="row" mode="manage" :publishing="publishingIds.has(row.id)" @edit="handleEdit(row)" @publish="handlePublish(row)" @remove="handleDelete(row)" />
+      </WebAgentResourceGrid>
+      <el-pagination class="agent-pagination" :current-page="page" :page-size="pageSize" :total="total" layout="total, sizes, prev, pager, next" @current-change="setPage" @size-change="setPageSize" />
     </section>
 
     <WebAgentFormDialog
@@ -843,27 +763,18 @@ function mcpServerNamesText(row: AgentAppRow): string {
 </template>
 
 <style scoped>
-.agent-name {
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-.agent-engine-tag {
-  margin-left: 6px;
-}
-.agent-model {
-  font-family: var(--app-font-display);
-  color: var(--color-text-secondary);
-  letter-spacing: 0.02em;
-}
 .agent-toolbar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
   justify-content: flex-start;
   margin-bottom: 16px;
 }
 .agent-toolbar__search {
-  width: 320px;
+  width: min(320px, 100%);
 }
+.agent-pagination { margin-top: 16px; justify-content: flex-end; flex-wrap: wrap; row-gap: 8px; }
 .agent-form-hint {
   font-size: 12px;
   color: var(--color-warning-600);
