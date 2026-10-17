@@ -15,6 +15,7 @@ import PseudoIoNode from './PseudoIoNode.vue'
 import NoteNode from './NoteNode.vue'
 
 interface Props {
+  topologyTarget?: HTMLElement | null
   nodes: Node[]
   edges: Edge[]
   executions?: CanvasExecution[]
@@ -244,7 +245,8 @@ function onEdgesChange(changes: EdgeChange[]): void {
 
 <template>
   <div class="workflow-canvas">
-    <aside class="workflow-canvas__topology">
+    <Teleport :to="topologyTarget ?? 'body'" :disabled="!topologyTarget">
+    <aside class="workflow-canvas__topology" :class="{ 'is-docked': !!topologyTarget }">
       <slot name="branches" />
       <p v-if="branches.length">fan-out：{{ branches.map(nameOf).join(', ') }}；实际汇合由服务端校验</p>
       <p v-if="joins.length">汇合候选：{{ joins.map(nameOf).join(', ') }}</p>
@@ -256,6 +258,7 @@ function onEdgesChange(changes: EdgeChange[]): void {
       </div>
       <p v-if="loops.length">body 成员由显式列表决定，位置不改变边界；拓扑有效性以服务端预检为准。</p>
     </aside>
+    </Teleport>
     <VueFlow
       :id="flowId"
       @init="flow = $event"
@@ -306,4 +309,8 @@ function onEdgesChange(changes: EdgeChange[]): void {
   min-height: 0;
   height: auto;
 }
+</style>
+
+<style scoped>
+.workflow-canvas__topology.is-docked { max-height: none; padding: 0; border: 0; }
 </style>

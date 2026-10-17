@@ -9,6 +9,11 @@ import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 import { exportWorkflowSnippet, prepareWorkflowSnippet, runTask } from '@/api/workflow'
 import type { WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import golden from '../fixtures/workflow-snippet.json'
+const coordinator = vi.hoisted(() => ({ current: null as ReturnType<typeof import('@/composables/useWorkflowDesignerV2').useWorkflowDesignerV2> | null }))
+vi.mock('@/composables/useWorkflowDesignerV2', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/composables/useWorkflowDesignerV2')>()
+  return { ...actual, useWorkflowDesignerV2: () => { const state = actual.useWorkflowDesignerV2(); coordinator.current = state; return state } }
+})
 const mocks = vi.hoisted(() => ({ error: vi.fn(), route: { name: 'workflow-design', params: { workflowId: '' } } }))
 vi.mock('element-plus', () => ({ ElMessage: { error: mocks.error }, ElMessageBox: { confirm: vi.fn() } }))
 vi.mock('@/utils/authStorage', () => ({ getUserToken: () => 'offline', clearAuth: vi.fn() }))
@@ -73,7 +78,7 @@ describe('backend generated complete envelopes through actual Axios and mounted 
     const w = await mounted()
     await w.get('[data-testid="snippet-paste-button"]').trigger('click'); await w.get('[data-testid="snippet-paste-text"]').setValue(JSON.stringify(exported.snippet))
     await w.get('[data-testid="snippet-prepare"]').trigger('click'); await flushPromises(); await w.get('[data-testid="snippet-apply"]').trigger('click'); await flushPromises()
-    const applied = JSON.parse((w.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value)
+    const applied = JSON.parse(JSON.stringify(coordinator.current!.definition.value!))
     const node = applied.nodes.find((item: { key: string }) => item.key === 'fetch_copy')
     expect(node.outputs[0]).not.toHaveProperty('default'); expect(node.outputs[1]).toHaveProperty('default', null)
     expect(node.outputs[2].fields[0]).not.toHaveProperty('default'); expect(node.outputs[2].fields[1]).toHaveProperty('default', null)
@@ -101,12 +106,12 @@ describe('backend generated complete envelopes through actual Axios and mounted 
       await w.get('[data-testid="snippet-prepare"]').trigger('click'); await flushPromises()
     }
     await w.get('[data-testid="snippet-apply"]').trigger('click'); await flushPromises()
-    const applied = JSON.parse((w.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value)
+    const applied = JSON.parse(JSON.stringify(coordinator.current!.definition.value!))
     expect(applied).toEqual(selected.applied)
     expect(applied.entry_point).toBe(selected.target.entry_point)
     expect(w.text()).toContain('未保存')
     // A real JSON editor edit supplies the external edges; prepare never manufactures them.
-    await w.get('[data-testid="workflow-json"]').setValue(JSON.stringify(selected.wired)); await flushPromises()
+    await w.get('[data-testid="advanced-json-button"]').trigger('click'); await flushPromises(); await w.get('[data-testid="workflow-json"]').setValue(JSON.stringify(selected.wired)); await flushPromises(); await w.get('[data-testid="advanced-json-close"]').trigger('click'); await flushPromises()
     await w.get('[data-testid="preflight-button"]').trigger('click'); await flushPromises()
     await w.get('[data-testid="save-button"]').trigger('click'); await flushPromises()
     expect(calls.some(call => call.url === '/workflows/validate')).toBe(true)

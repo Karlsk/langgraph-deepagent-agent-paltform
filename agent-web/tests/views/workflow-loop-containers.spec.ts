@@ -7,13 +7,18 @@ import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
 import { cloneWorkflow } from '@/workflow/v2Model'
 import { richWorkflow } from '../fixtures/workflow-v2'
 import descriptors from '../fixtures/node-descriptors.json'
+const coordinator = vi.hoisted(() => ({ current: null as ReturnType<typeof import('@/composables/useWorkflowDesignerV2').useWorkflowDesignerV2> | null }))
+vi.mock('@/composables/useWorkflowDesignerV2', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/composables/useWorkflowDesignerV2')>()
+  return { ...actual, useWorkflowDesignerV2: () => { const state = actual.useWorkflowDesignerV2(); coordinator.current = state; return state } }
+})
 const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), listNodeDescriptors: vi.fn() }))
 vi.mock('@/api/workflow', () => api)
 vi.mock('vue-router', () => ({ useRoute: () => ({ name: 'workflow-design', params: { workflowId: 'rich' } }), useRouter: () => ({}), onBeforeRouteLeave: vi.fn(), onBeforeRouteUpdate: vi.fn() }))
 vi.mock('element-plus', () => ({ ElMessage: Object.assign(vi.fn(), { warning: vi.fn() }), ElMessageBox: { confirm: vi.fn() } }))
 beforeEach(() => { vi.resetAllMocks(); api.getWorkflow.mockResolvedValue(cloneWorkflow(richWorkflow)); api.getWorkflowCapabilities.mockResolvedValue({ can_edit: true }); api.listNodeDescriptors.mockResolvedValue(descriptors) })
 const options = { global: { stubs: { ElDialog: { props: ['modelValue'], template: '<section v-if="modelValue"><slot /><slot name="footer" /></section>' } } } }
-function read(w: ReturnType<typeof mount>) { return JSON.parse((w.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value) }
+function read(_w: ReturnType<typeof mount>) { return JSON.parse(JSON.stringify(coordinator.current!.definition.value!)) }
 it.each([false, true])('moves a Loop with its body once, including selected body=%s, without changing membership', async selectedBody => {
   const w = mount(WorkflowDesignerView, options); await flushPromises()
   expect(w.find('[data-testid="loop-container-loop_a"]').exists()).toBe(true)

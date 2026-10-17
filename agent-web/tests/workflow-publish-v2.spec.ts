@@ -98,3 +98,11 @@ it('ignores a previous workflow publication response while the new workflow is p
   expect(wrapper.text()).toContain('v9')
   wrapper.unmount()
 })
+it('keeps optional publication metadata inside a popover without changing the publication payload', async () => {
+  const w = mountActions()
+  expect(w.get('[data-testid="publish-comment"]').element.closest('[data-testid="publish-options"]')?.tagName).toBe('DETAILS')
+  expect(api.publishWorkflow).not.toHaveBeenCalled()
+  await w.get('[data-testid="publish-comment"]').setValue('kept metadata')
+  await w.get('[data-testid="publish-workflow"]').trigger('click'); await flushPromises()
+  expect(api.publishWorkflow).toHaveBeenCalledWith('rich', 'kept metadata')
+})

@@ -7,6 +7,11 @@ import { cloneWorkflow } from '@/workflow/v2Model'
 import { richWorkflow } from '../fixtures/workflow-v2'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 
+const coordinator = vi.hoisted(() => ({ current: null as ReturnType<typeof import('@/composables/useWorkflowDesignerV2').useWorkflowDesignerV2> | null }))
+vi.mock('@/composables/useWorkflowDesignerV2', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/composables/useWorkflowDesignerV2')>()
+  return { ...actual, useWorkflowDesignerV2: () => { const state = actual.useWorkflowDesignerV2(); coordinator.current = state; return state } }
+})
 const api = vi.hoisted(() => ({
   getWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), listNodeDescriptors: vi.fn(), validateWorkflow: vi.fn(),
   publishWorkflow: vi.fn(), saveWorkflow: vi.fn(), listWorkflows: vi.fn(), listWorkflowVersions: vi.fn(),
@@ -55,7 +60,7 @@ it('publication navigation releases busy ownership in the next document', async 
   await wrapper.get('[data-testid="publish-workflow"]').trigger('click'); await flushPromises()
   await router.push('/workflow/B/design'); await flushPromises()
   pending.resolve({ version: 8, no_change: false, published_at: 'now' }); await flushPromises()
-  expect(JSON.parse((wrapper.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value).workflow_id).toBe('B')
+  expect(coordinator.current!.definition.value!.workflow_id).toBe('B')
   expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
   wrapper.unmount()
 })
@@ -66,6 +71,6 @@ it('import originating in A cannot overwrite B after route reuse', async () => {
   await router.push('/workflow/B/design'); await flushPromises()
   const confirmButton = wrapper.find('[data-testid="dsl-import-confirm"]')
   if (confirmButton.exists()) { await confirmButton.trigger('click'); await flushPromises() }
-  expect(JSON.parse((wrapper.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value).workflow_id).toBe('B')
+  expect(coordinator.current!.definition.value!.workflow_id).toBe('B')
   wrapper.unmount()
 })

@@ -13,6 +13,14 @@ const props = defineProps<{ definition: WorkflowDefinitionV2DTO; canEdit: boolea
 const emit = defineEmits<{ executed: [result: WorkflowTaskResult]; live: [state: { instances: CanvasExecution[]; runId: string | null; workflowVersion: number | null; active: boolean }]; taskClosed: []; published: []; busy: [value: boolean]; issue: [value: LocatedV2Issue] }>()
 const router = useRouter()
 const comment = ref('')
+const historyMenu = ref<HTMLDetailsElement>()
+function showHistory(): void { if (historyLoading.value) return; if (historyMenu.value) historyMenu.value.open = true; void loadVersions(1) }
+function closePopover(event: KeyboardEvent): void {
+  if (event.defaultPrevented || event.isComposing || event.key !== 'Escape' || !(event.target instanceof Element)) return
+  const panel = event.target.closest('details')
+  if (!(panel instanceof HTMLDetailsElement)) return
+  panel.open = false; panel.querySelector<HTMLElement>('summary button, summary')?.focus(); event.preventDefault(); event.stopPropagation()
+}
 const publishing = ref(false)
 const published = ref<WorkflowPublishResult | null>(null)
 const issues = ref<LocatedV2Issue[]>([])
@@ -104,37 +112,47 @@ defineExpose({ openExecute })
 </script>
 
 <template>
-  <section class="workflow-actions" aria-label="工作流发布与运行">
+  <section class="workflow-actions" aria-label="工作流发布与运行" @keydown="closePopover">
     <div class="workflow-actions__buttons">
       <template v-if="canEdit">
-        <input v-model="comment" data-testid="publish-comment" maxlength="512" placeholder="发布备注（可选）" :disabled="publishing" />
+        <details class="workflow-actions__popover" data-testid="publish-options"><summary>发布选项</summary><div class="workflow-actions__panel"><label>发布备注（可选）<input v-model="comment" data-testid="publish-comment" maxlength="512" placeholder="发布备注（可选）" :disabled="publishing" /></label></div></details>
         <button class="app-btn app-btn--primary" data-testid="publish-workflow" :disabled="blocked || publishing" @click="publish">{{ publishing ? '发布中…' : '发布已保存版本' }}</button>
       </template>
-      <button class="app-btn app-btn--secondary" data-testid="version-history" :disabled="historyLoading" @click="loadVersions(1)">版本历史</button>
+      <details ref="historyMenu" class="workflow-actions__popover"><summary @click.prevent="showHistory"><button class="app-btn app-btn--secondary" data-testid="version-history" :disabled="historyLoading" @click.stop.prevent="showHistory">版本历史</button></summary><div class="workflow-actions__panel"><p v-if="historyLoading">正在读取版本…</p>
+        <section v-if="versions !== null" aria-label="只读版本历史">
+          <p>历史快照只读；编辑器始终编辑当前定义。</p>
+          <ul><li v-for="version in versions" :key="version.version">v{{ version.version }} · {{ version.kind }} · {{ version.status }} · {{ version.created_at }} · {{ version.comment ?? '—' }}</li></ul>
+          <button class="app-btn app-btn--secondary" data-testid="versions-prev" :disabled="page <= 1 || historyLoading" @click="loadVersions(page - 1)">上一页</button><span>第 {{ page }} 页 · {{ total }} 个版本</span><button class="app-btn app-btn--secondary" data-testid="versions-next" :disabled="page * 20 >= total || historyLoading" @click="loadVersions(page + 1)">下一页</button>
+        </section>
+      </div></details>
       <button v-if="definition.kind === 'task'" class="app-btn app-btn--secondary" data-testid="open-task" :disabled="blocked || publishing" @click="executeVisible = true">Task 试运行</button>
     </div>
-    <p v-if="blocked">请先保存有效的编辑内容，再发布或试运行。</p>
-    <p v-if="published" role="status">{{ published.no_change ? '无变更，仍为' : '已发布' }} v{{ published.version }} · {{ published.published_at }}</p>
-    <button v-for="(item, index) in issues" :key="index" class="workflow-actions__issue" @click="emit('issue', item)">{{ item.field }}: {{ item.message }}</button>
-    <section v-if="versions !== null" aria-label="只读版本历史">
-      <p>历史快照只读；编辑器始终编辑当前定义。</p>
-      <ul><li v-for="version in versions" :key="version.version">v{{ version.version }} · {{ version.kind }} · {{ version.status }} · {{ version.created_at }} · {{ version.comment ?? '—' }}</li></ul>
-      <button class="app-btn app-btn--secondary" data-testid="versions-prev" :disabled="page <= 1 || historyLoading" @click="loadVersions(page - 1)">上一页</button>
-      <span>第 {{ page }} 页 · {{ total }} 个版本</span>
-      <button class="app-btn app-btn--secondary" data-testid="versions-next" :disabled="page * 20 >= total || historyLoading" @click="loadVersions(page + 1)">下一页</button>
-    </section>
-    <section v-if="definition.kind === 'chat'" aria-label="已发布 chat App">
+    <details v-if="blocked || published || issues.length" class="workflow-actions__popover workflow-actions__feedback" :open="issues.length > 0 || !!published"><summary>{{ issues.length ? `${issues.length} 个问题` : published ? `已发布 v${published.version}` : '请先保存' }}</summary><div class="workflow-actions__panel">
+      <p v-if="blocked">请先保存有效的编辑内容，再发布或试运行。</p>
+      <p v-if="published" role="status">{{ published.no_change ? '无变更，仍为' : '已发布' }} v{{ published.version }} · {{ published.published_at }}</p>
+      <button v-for="(item, index) in issues" :key="index" class="workflow-actions__issue" @click="emit('issue', item)">{{ item.field }}: {{ item.message }}</button>
+    </div></details>
+    <details v-if="definition.kind === 'chat'" class="workflow-actions__popover"><summary>打开 Chat<span v-if="appError"> · 读取失败</span></summary><section class="workflow-actions__panel" aria-label="已发布 chat App">
       <p>Chat 通过已发布 AgentApp 会话运行；只有重新发布 App 才更新所钉版本。</p>
       <button class="app-btn app-btn--secondary" :disabled="appsLoading || sessionLoading" @click="refreshApps">刷新可用 App</button>
       <p v-if="appError" role="alert">{{ appError }}</p>
       <p v-else-if="!appsLoading && !readyApps.length">没有可用的已发布且已钉选版本的 AgentApp，请先发布 App。</p>
       <button v-for="app in readyApps" :key="app.id" :data-testid="`chat-app-${app.id}`" class="app-btn app-btn--secondary" :disabled="sessionLoading" @click="openChat(app)">{{ app.name }} · pin v{{ app.workflow_version }} · 新建会话</button>
-    </section>
+    </section></details>
     <WorkflowExecuteDialog v-if="executeVisible" v-model="executeVisible" :workflow-id="definition.workflow_id" @executed="emit('executed', $event)" @live="emit('live', $event)" @closed="emit('taskClosed')" />
   </section>
 </template>
 <style scoped>
-.workflow-actions { padding: 8px 16px; border-bottom: 1px solid var(--color-border-default); max-height: 280px; overflow: auto; font-size: 13px; }
-.workflow-actions__buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.workflow-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12px; min-width: 0; }
+.workflow-actions__buttons { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .workflow-actions__issue { display: block; border: 0; background: none; color: var(--color-danger-600); cursor: pointer; }
+
+.workflow-actions__popover { position: relative; }
+.workflow-actions__popover > summary { cursor: pointer; white-space: nowrap; list-style: none; padding: 5px 8px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); }
+.workflow-actions__popover > summary:has(button) { padding: 0; border: 0; }
+.workflow-actions__panel { box-sizing: border-box; position: absolute; right: 0; top: calc(100% + 6px); z-index: 45; width: min(420px, calc(100vw - 32px)); max-height: 55dvh; overflow: auto; padding: 12px; background: var(--color-bg-raised); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); box-shadow: var(--shadow-md); overflow-wrap: anywhere; }
+.workflow-actions__panel label { display: grid; gap: 6px; }
+.workflow-actions__panel p { margin: 0 0 8px; }
+.workflow-actions__panel ul { margin: 4px 0 8px; padding-left: 18px; }
+.workflow-actions__feedback { color: var(--color-text-secondary); }
 </style>

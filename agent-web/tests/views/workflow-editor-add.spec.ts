@@ -6,13 +6,18 @@ import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
 import { cloneWorkflow } from '@/workflow/v2Model'
 import { richWorkflow } from '../fixtures/workflow-v2'
 import descriptors from '../fixtures/node-descriptors.json'
+const coordinator = vi.hoisted(() => ({ current: null as ReturnType<typeof import('@/composables/useWorkflowDesignerV2').useWorkflowDesignerV2> | null }))
+vi.mock('@/composables/useWorkflowDesignerV2', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/composables/useWorkflowDesignerV2')>()
+  return { ...actual, useWorkflowDesignerV2: () => { const state = actual.useWorkflowDesignerV2(); coordinator.current = state; return state } }
+})
 const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), listNodeDescriptors: vi.fn(), validateWorkflow: vi.fn() }))
 vi.mock('@/api/workflow', () => api)
 vi.mock('@/api/provider', () => ({ listProviders: vi.fn().mockResolvedValue([]), listAllProviderModels: vi.fn().mockResolvedValue([]) }))
 vi.mock('vue-router', () => ({ useRoute: () => ({ name: 'workflow-design', params: { workflowId: 'rich' } }), useRouter: () => ({}), onBeforeRouteLeave: vi.fn(), onBeforeRouteUpdate: vi.fn() }))
 vi.mock('element-plus', () => ({ ElMessage: Object.assign(vi.fn(), { warning: vi.fn() }), ElMessageBox: { confirm: vi.fn() } }))
 beforeEach(() => { vi.resetAllMocks(); api.getWorkflow.mockResolvedValue(cloneWorkflow(richWorkflow)); api.getWorkflowCapabilities.mockResolvedValue({ can_edit: true }); api.listNodeDescriptors.mockResolvedValue(descriptors) })
-function documentOf(w: ReturnType<typeof mount>) { return JSON.parse((w.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value) }
+function documentOf(_w: ReturnType<typeof mount>) { return cloneWorkflow(coordinator.current!.definition.value!) }
 it.each(['toolbar', 'context', 'adjacent'])('adds from %s with descriptor defaults, unique identity and selected configuration', async entry => {
   const w = mount(WorkflowDesignerView, { global: { stubs: { ElDialog: { props: ['modelValue'], template: '<section v-if="modelValue"><slot /><slot name="footer" /></section>' } } } }); await flushPromises()
   if (entry === 'toolbar') {
@@ -79,7 +84,7 @@ it('does not install an adjacent proposal whose source revision changed', async 
   const w = mount(WorkflowDesignerView, { global: { stubs: { ElDialog: { props: ['modelValue'], template: '<section v-if="modelValue"><slot /><slot name="footer" /></section>' } } } }); await flushPromises()
   await w.get('[data-testid="node-add-fetch"]').trigger('click')
   await w.get('[data-testid="node-picker-item-http"]').trigger('click'); await flushPromises()
-  await w.get('[data-testid="workflow-json"]').setValue(JSON.stringify({ ...richWorkflow, name: 'Later document' }))
+  coordinator.current!.replaceDefinition({ ...cloneWorkflow(richWorkflow), name: 'Later document' }); await flushPromises()
   await w.get('[data-testid="add-preview-confirm"]').trigger('click'); await flushPromises()
   expect(documentOf(w).nodes).toHaveLength(3)
   expect(documentOf(w).name).toBe('Later document')

@@ -58,14 +58,14 @@
 
 **Interfaces:** 复用Task1 slots/v-model。Actions原props `{definition,canEdit,blocked}`、emits executed/live/taskClosed/published/busy/issue及公开`openExecute():void`不变。高级JSON wrapper props `{open:boolean;text:string;readonly:boolean;invalid:boolean}`，emits `request-close`、`input(Event)`、`draft-input(Event)`、`draft-change(Event)`；父页面仍持有jsonText/jsonInvalid和onDocumentInput，不产生第二份文档。preview/warnings原内容放父方slot。
 
-- [ ] RED：新工作台动作测试覆盖保存/预检/发布/测试/版本与高级菜单：dirty、各草稿invalid、保存/发布中、publicationRefreshRequired、只读及新建模式禁用规则；通过真实菜单命令证明隐藏按钮不能绕守卫。保留原属性/IO/Secrets/目录/预览导出/导入/复制粘贴/右键入口。
-- [ ] RED：真实Teleport路径输入错JSON→关闭→打开原文仍在，保存/拓扑/离页继续阻断；修正后恢复原保真全文替换和一次history。capture先于input使debug/snippet失效；中文composition、文本undo不转成图undo。问题折叠仅隐藏列表，严重计数/状态仍可见；点击stable issue展开正确区域并聚焦可见字段，不focus隐藏JSON。
-- [ ] RED：save返回false显示“保存失败”并保留原草稿/错误，下一次成功才显示已保存，换workflow清本地失败标记。不要把发布或初次读取标为保存中。菜单/结构/主题开合前后definition/ui_layout/dirty/history完全一致且无新增请求；底部隐藏前后Overlay和Actions实例相同。
-- [ ] 运行新工作台动作测试及被补测试，记录有效行为RED。
-- [ ] 顶部合并原手动保存/预检及Actions操作；发布备注、版本内容、Chat App选择和详细反馈使用有界浮层，仍由同一个Actions实例持有原请求状态，不把ExecuteDialog装入可销毁popover。发布主动作和原comment/payload不变，当前错误/成功可见，问题点击仍走原issue事件。新增高级菜单只路由到原handler并复用同一disabled表达式。
-- [ ] 移除常驻全文JSON占宽，高级入口打开私有EP dialog；关闭只隐藏并恢复触发器，原文和invalid仍由父保留，不自动放弃。wrapper显式转发input/change capture，避免Teleport丢草稿源协议。原节点/IO/属性/Secrets/调试modal维持原所有权。右slot接原边声明选择、BranchPanel、Loop/fan-out/join结构和可定位问题，空图显示真实空态，不放后续空按钮；Canvas不再常驻顶上拓扑块。原拓扑slots/事件消费者如有则迁移且同步测试，不修改DSL规则。
-- [ ] 有run身份时底slot挂同一个WorkflowRunOverlay，默认收起；折叠使用隐藏并持续接收原live props，不自动请求audit或停止接收。右宿主默认打开，底部开关只在存在既有实例内容时显示。布局切换从不调用fitView；显式“适应画布”沿现有Controls触发，原明确添加/issue定位保留。
-- [ ] GREEN：`tests/views/workflow-workspace-actions.spec.ts tests/views/workflow-designer-view.spec.ts tests/views/workflow-layout-cross-path.spec.ts tests/workflow-publish-v2.spec.ts tests/views/workflow-designer-context-menu.spec.ts`及type-check exit0；提交 `feat(web): organize workflow workspace actions and panels`。
+- [x] RED：新工作台动作测试覆盖保存/预检/发布/测试/版本与高级菜单：dirty、各草稿invalid、保存/发布中、publicationRefreshRequired、只读及新建模式禁用规则；通过真实菜单命令证明隐藏按钮不能绕守卫。保留原属性/IO/Secrets/目录/预览导出/导入/复制粘贴/右键入口。
+- [x] RED：真实Teleport路径输入错JSON→关闭→打开原文仍在，保存/拓扑/离页继续阻断；修正后恢复原保真全文替换和一次history。capture先于input使debug/snippet失效；中文composition、文本undo不转成图undo。问题折叠仅隐藏列表，严重计数/状态仍可见；点击stable issue展开正确区域并聚焦可见字段，不focus隐藏JSON。
+- [x] RED：save返回false显示“保存失败”并保留原草稿/错误，下一次成功才显示已保存，换workflow清本地失败标记。不要把发布或初次读取标为保存中。菜单/结构/主题开合前后definition/ui_layout/dirty/history完全一致且无新增请求；底部隐藏前后Overlay和Actions实例相同。
+- [x] 运行新工作台动作测试及被补测试，记录有效行为RED。
+- [x] 顶部合并原手动保存/预检及Actions操作；发布备注、版本内容、Chat App选择和详细反馈使用有界浮层，仍由同一个Actions实例持有原请求状态，不把ExecuteDialog装入可销毁popover。发布主动作和原comment/payload不变，当前错误/成功可见，问题点击仍走原issue事件。新增高级菜单只路由到原handler并复用同一disabled表达式。
+- [x] 移除常驻全文JSON占宽，高级入口打开私有EP dialog；关闭只隐藏并恢复触发器，原文和invalid仍由父保留，不自动放弃。wrapper显式转发input/change capture，避免Teleport丢草稿源协议。原节点/IO/属性/Secrets/调试modal维持原所有权。右slot接原边声明选择、BranchPanel、Loop/fan-out/join结构和可定位问题，空图显示真实空态，不放后续空按钮；Canvas不再常驻顶上拓扑块。原拓扑slots/事件消费者如有则迁移且同步测试，不修改DSL规则。
+- [x] 有run身份时底slot挂同一个WorkflowRunOverlay，默认收起；折叠使用隐藏并持续接收原live props，不自动请求audit或停止接收。右宿主默认打开，底部开关只在存在既有实例内容时显示。布局切换从不调用fitView；显式“适应画布”沿现有Controls触发，原明确添加/issue定位保留。
+- [x] GREEN：`tests/views/workflow-workspace-actions.spec.ts tests/views/workflow-designer-view.spec.ts tests/views/workflow-layout-cross-path.spec.ts tests/workflow-publish-v2.spec.ts tests/views/workflow-designer-context-menu.spec.ts`及type-check exit0；提交 `feat(web): organize workflow workspace actions and panels`。
 
 ## Task 3：安全节点摘要、实例聚合和左右端口（UI07-A/C；T07-04/05/06）
 

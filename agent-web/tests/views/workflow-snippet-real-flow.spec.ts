@@ -14,6 +14,11 @@ import { useWorkflowCapabilities } from '@/composables/useWorkflowCapabilities'
 import { cloneWorkflow } from '@/workflow/v2Model'
 import { richWorkflow } from '../fixtures/workflow-v2'
 import { document as snippetDocument, exported, prepared } from '../fixtures/snippet'
+const coordinator = vi.hoisted(() => ({ current: null as ReturnType<typeof import('@/composables/useWorkflowDesignerV2').useWorkflowDesignerV2> | null }))
+vi.mock('@/composables/useWorkflowDesignerV2', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/composables/useWorkflowDesignerV2')>()
+  return { ...actual, useWorkflowDesignerV2: () => { const state = actual.useWorkflowDesignerV2(); coordinator.current = state; return state } }
+})
 const mocks = vi.hoisted(() => ({ error: vi.fn(), confirm: vi.fn(), route: { name: 'workflow-design', params: { workflowId: 'rich' } } }))
 vi.mock('element-plus', () => ({ ElMessage: { error: mocks.error }, ElMessageBox: { confirm: mocks.confirm } }))
 vi.mock('@/utils/authStorage', () => ({ getUserToken: () => 'offline', clearAuth: vi.fn() }))
@@ -82,7 +87,7 @@ describe('actual designer, VueFlow and Axios snippet flow', () => {
   it.each(['meta', 'json', 'node-json', 'form', 'edge'] as const)('locks copy while %s has unsynchronized input', async kind => {
     const w = await mounted(); await w.get('[data-id="fetch"]').trigger('click')
     if (kind === 'meta') { await w.get('[data-id="fetch"]').trigger('click'); w.findComponent(WorkflowCanvas).vm.$emit('select-node', null); await flushPromises(); await w.get('[data-testid="properties-button"]').trigger('click'); await w.get('[data-testid="meta-config"]').setValue('{') }
-    if (kind === 'json') { w.findComponent(WorkflowCanvas).vm.$emit('select-node', null); await flushPromises(); await w.get('[data-testid="workflow-json"]').setValue('{') }
+    if (kind === 'json') { w.findComponent(WorkflowCanvas).vm.$emit('select-node', null); await flushPromises(); await w.get('[data-testid="advanced-json-button"]').trigger('click'); await flushPromises(); await w.get('[data-testid="workflow-json"]').setValue('{') }
     if (kind === 'node-json') await w.get('[data-testid="node-json"]').setValue('{')
     if (kind === 'form') { const panel = w.findComponent({ name: 'NodeConfigPanel' }); panel.vm.$emit('draft-validity', true); await nextTick() }
     if (kind === 'edge') { w.findComponent(WorkflowCanvas).vm.$emit('select-node', null); w.findComponent(WorkflowCanvas).vm.$emit('select-edge', 'v2-edge-0'); await nextTick() }
@@ -162,7 +167,7 @@ describe('actual designer, VueFlow and Axios snippet flow', () => {
     expect(w.get('[data-testid="snippet-apply"]').attributes('disabled')).toBeDefined()
     await w.get('[data-testid="snippet-binding-0"]').setValue(JSON.stringify(['input', 'query', 'text'])); await w.get('[data-testid="snippet-prepare"]').trigger('click'); await flushPromises()
     await w.get('[data-testid="snippet-apply"]').trigger('click'); await flushPromises()
-    const applied = JSON.parse((w.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value)
+    const applied = JSON.parse(JSON.stringify(coordinator.current!.definition.value!))
     expect(applied.nodes).toHaveLength(4); expect(applied.entry_point).toBe('fetch'); expect(applied.secrets).toEqual(richWorkflow.secrets); expect(applied.edges).toEqual(richWorkflow.edges)
     expect(applied.ui_layout.nodes.copied).toMatchObject({ x: 400, y: 300, color: 'opaque' })
     expect(applied.nodes[3].outputs[0]).not.toHaveProperty('default'); expect(w.text()).toContain('未保存')
@@ -175,7 +180,7 @@ describe('actual designer, VueFlow and Axios snippet flow', () => {
     await w.get('[data-testid="snippet-paste-text"]').setValue(JSON.stringify(snippetDocument())); await w.get('[data-testid="snippet-prepare"]').trigger('click'); await flushPromises()
     await w.get('[data-testid="snippet-binding-0"]').setValue(JSON.stringify(['input', 'query', 'text'])); await w.get('[data-testid="snippet-prepare"]').trigger('click'); await flushPromises()
     await w.get('[data-testid="snippet-apply"]').trigger('click'); await flushPromises()
-    const applied = JSON.parse((w.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value)
+    const applied = JSON.parse(JSON.stringify(coordinator.current!.definition.value!))
     expect(applied.ui_layout.nodes.copied).toEqual({ x: 150, y: 125, color: 'opaque' })
   })
   it('keeps old live and completed run identities and instances when appending a snippet', async () => {

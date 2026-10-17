@@ -14,6 +14,7 @@ import { useWorkflowDesignerV2 } from '@/composables/useWorkflowDesignerV2'
 import { useWorkflowCapabilities } from '@/composables/useWorkflowCapabilities'
 import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
 import WorkflowWorkspace from './WorkflowWorkspace.vue'
+import WorkflowAdvancedJsonDialog from './WorkflowAdvancedJsonDialog.vue'
 import type { CanvasExecution } from '@/workflow/v2RunOverlay'
 import WorkflowRunOverlay from './canvas/WorkflowRunOverlay.vue'
 import WorkflowActionsV2 from './WorkflowActionsV2.vue'
@@ -96,8 +97,23 @@ watch([() => definition.value?.workflow_id, () => definition.value?.version, isD
   if (applyingSnippet) return
   completedRunId.value = null; completedInstances.value = []
 }, { flush: 'sync' })
+const advancedJsonOpen = ref(false)
+const lastSaveFailed = ref(false)
+const issuesExpanded = ref(false)
+const topologyTarget = ref<HTMLElement | null>(null)
 const rightOpen = ref(true)
 const bottomOpen = ref(false)
+function closeAdvancedMenu(event: Event): void {
+  if (!(event.target instanceof Element)) return
+  const menu = event.target.closest('details.designer-advanced')
+  if (!(menu instanceof HTMLDetailsElement)) return
+  if (event instanceof KeyboardEvent) {
+    if (event.isComposing || event.key !== 'Escape' || event.defaultPrevented) return
+    menu.open = false; menu.querySelector<HTMLElement>('summary')?.focus(); event.preventDefault(); event.stopPropagation()
+  } else if (event.target.closest('button:not([disabled])')) {
+    menu.open = false; menu.querySelector<HTMLElement>('summary')?.focus()
+  }
+}
 const actionsBusy = ref(false)
 const isSaving = computed(() => saving.value || isLoading.value || actionsBusy.value)
 const { canEdit, refresh: refreshCapabilities } = useWorkflowCapabilities()
@@ -123,7 +139,10 @@ const nodeFormInvalid = computed(() => legacyFormInvalid.value || fieldDrafts.bl
 const activeFormInvalid = computed(() => legacyFormInvalid.value || fieldDrafts.blockingReasons.value.some(item => item.owner.nodeKey === selectedNodeId.value && item.owner.fieldPath[0] !== '$node-json'))
 const hasBlockingDraft = computed(() => isDirty.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value)
 const saveState = computed(() => {
-  if (isSaving.value) return '保存中…'
+  if (isLoading.value) return '加载中…'
+  if (saving.value) return '保存中…'
+  if (actionsBusy.value) return '发布中…'
+  if (lastSaveFailed.value) return '保存失败'
   if (hasBlockingDraft.value) return '有未保存修改'
   return isNewMode.value ? '尚未创建' : '已保存'
 })
@@ -507,6 +526,7 @@ function onSelectNode(id: string | null): void {
 
 async function onLocatedIssueClick(issue: LocatedV2Issue): Promise<void> {
   if (!definition.value || !isCurrentV2Issue(issue, definition.value)) { ElMessage.warning('定位已过期，请重新预检。'); return }
+  if (!issue.nodeKey && !issue.edgeId) advancedJsonOpen.value = true
   onIssueClick(issue.nodeKey, issue.edgeId)
   if (issue.nodeKey) canvas.value?.focusNode?.(issue.nodeKey)
   await nextTick()
@@ -515,6 +535,7 @@ async function onLocatedIssueClick(issue: LocatedV2Issue): Promise<void> {
   const target = candidates.find(element => {
     try { const owner = JSON.parse(element.dataset.workflowFieldOwner ?? '{}'); return owner.nodeKey === issue.nodeKey && relative.every((part, i) => owner.fieldPath?.[i] === part) } catch { return false }
   }) ?? (issue.nodeKey ? document.querySelector<HTMLElement>(relative[0] === 'name' ? '[data-testid="node-name"]' : '[data-testid="node-json"]') : null)
+  if (!issue.nodeKey && !issue.edgeId) document.querySelector<HTMLTextAreaElement>('[data-testid="workflow-json"]')?.focus()
   if (target) {
     target.setAttribute('data-issue-focused', 'true')
     target.scrollIntoView?.({ block: 'nearest' })
@@ -691,7 +712,9 @@ async function onPreflight(): Promise<void> {
 async function onSave(): Promise<void> {
   if (outputSemanticInvalid.value) { ElMessage.warning('请先修复输出字段引用'); return }
   if (edgeDialogOpen.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value) return
+  lastSaveFailed.value = false
   const saved = await save()
+  lastSaveFailed.value = !saved
   contractRefreshRevision.value++
   if (saved && !isDirty.value && isNewMode.value && definition.value?.workflow_id) {
     await router.replace({ name: 'workflow-design', params: { workflowId: definition.value.workflow_id } })
@@ -717,6 +740,11 @@ onBeforeRouteLeave(async () => {
 onBeforeRouteUpdate(confirmDiscard)
 
 function resetRouteDraft(): void {
+  advancedJsonOpen.value = false
+  lastSaveFailed.value = false
+  rightOpen.value = true
+  bottomOpen.value = false
+  issuesExpanded.value = false
   actionsBusy.value = false
   importContext = null
   dslImport.value?.close()
@@ -759,7 +787,7 @@ function onBeforeUnload(event: BeforeUnloadEvent): void {
 }
 
 const composingInput = ref(false)
-const historyBlocked = computed(() => composingInput.value || topologyReadonly.value || edgeDialogOpen.value || nodeConfigOpen.value || propertiesOpen.value || pendingDeletion.value !== null || snippet.visible.value || pickerOpen.value || pendingAdd.value !== null || pendingMembership.value !== null)
+const historyBlocked = computed(() => composingInput.value || topologyReadonly.value || edgeDialogOpen.value || nodeConfigOpen.value || advancedJsonOpen.value || propertiesOpen.value || pendingDeletion.value !== null || snippet.visible.value || pickerOpen.value || pendingAdd.value !== null || pendingMembership.value !== null)
 useWorkflowEditorShortcuts({ composing: composingInput, blocked: () => historyBlocked.value, canUndo: () => designer.canUndo.value, canRedo: () => designer.canRedo.value, undo: designer.undo, redo: designer.redo })
 onMounted(() => { window.addEventListener('beforeunload', onBeforeUnload); document.addEventListener('keydown', onDeleteKey) })
 onBeforeUnmount(() => { window.removeEventListener('beforeunload', onBeforeUnload); document.removeEventListener('keydown', onDeleteKey) })
@@ -776,39 +804,50 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
         <button data-testid="editor-redo" class="app-btn app-btn--secondary" :disabled="!designer.canRedo.value || historyBlocked" @click="designer.redo()">重做</button>
         <button v-if="canEdit" data-testid="snippet-copy-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady || !selectedNodeKeys.length" @click="snippet.open('copy')">复制选区</button>
         <button v-if="canEdit" data-testid="snippet-paste-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady" @click="openSnippetPaste()">粘贴片段</button>
+        <button v-if="canEdit" data-testid="preflight-button" class="designer-toolbar__btn" :disabled="!canSave || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="onPreflight">{{ isValidating ? '预检中...' : '预检（不保存）' }}</button>
+        <button v-if="canEdit" data-testid="save-button" class="designer-toolbar__btn designer-toolbar__save" :disabled="isSaving || !canSave || outputSemanticInvalid || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="onSave">{{ isSaving ? '保存中...' : '保存' }}</button>
+        <details class="designer-advanced" data-testid="designer-advanced" @click="closeAdvancedMenu" @keydown="closeAdvancedMenu">
+          <summary>更多操作</summary><div class="designer-advanced__menu" aria-label="工作流高级操作">
         <button data-testid="properties-button" class="designer-toolbar__btn" @click="propertiesOpen = true">属性</button>
         <button data-testid="results-button" class="designer-toolbar__btn" :disabled="!definition || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="ioSchemaDialog?.open('output')">{{ definition?.kind === 'chat' ? 'Answer 出口' : '返回结果' }}</button>
         <button data-testid="secrets-button" class="designer-toolbar__btn" @click="secretsDialog?.open()">Secrets</button>
         <button data-testid="yaml-preview-button" class="designer-toolbar__btn" @click="dslPreview?.open()">预览</button>
         <button v-if="canEdit" data-testid="dsl-import-button" class="designer-toolbar__btn" :disabled="topologyReadonly || edgeDialogOpen" @click="openImportDsl">导入</button>
-        <button v-if="canEdit" data-testid="preflight-button" class="designer-toolbar__btn" :disabled="!canSave || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="onPreflight">{{ isValidating ? '预检中...' : '预检（不保存）' }}</button>
         <button v-if="!isNewMode" data-testid="catalog-button" class="designer-toolbar__btn" :disabled="edgeDialogOpen || isDirty || isSaving || isValidating || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="loadCatalog">读取已保存目录</button>
         <span data-testid="catalog-status">{{ catalog ? '权威目录' : '暂定候选' }}</span>
-        <button v-if="canEdit" data-testid="save-button" class="designer-toolbar__btn designer-toolbar__save" :disabled="isSaving || !canSave || outputSemanticInvalid || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="onSave">{{ isSaving ? '保存中...' : '保存' }}</button>
+        <button data-testid="advanced-json-button" class="app-btn app-btn--secondary" @click="advancedJsonOpen = true">高级工作流 JSON</button>
+          </div>
+        </details>
       </div>
+    <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="designer.refreshPublished()" @issue="onLocatedIssueClick($event)" />
     </div>
+    <button v-if="fieldIssues.length || jsonInvalid || nodeJsonInvalid || draftBlockers.length" type="button" class="designer-problems" data-testid="workspace-problems" @click="rightOpen = true; issuesExpanded = true">问题 · {{ fieldIssues.length + Number(jsonInvalid) + Number(nodeJsonInvalid) + draftBlockers.length }}</button>
+    <p v-if="designer.publicationRefreshRequired.value" role="alert" data-testid="publication-refresh-required">发布已完成，正文状态待刷新。<button class="app-btn app-btn--secondary" :disabled="isSaving" @click="designer.refreshPublished()">重试刷新</button></p>
+    <p v-if="descriptorState.error.value" data-testid="descriptors-error" role="status" class="designer-draft-blockers">{{ descriptorState.error.value }} <button type="button" class="app-btn app-btn--secondary" data-testid="descriptors-retry" @click="descriptorState.refresh()">重试</button></p>
+    <p v-else-if="descriptorState.loading.value" data-testid="descriptors-loading" role="status" class="designer-draft-blockers">正在加载节点配置…</p>
+
+    <p v-if="isNewMode" data-testid="debug-create-first">临时调试前请先创建并保存工作流一次。</p>
+
+
+    <WorkflowWorkspace v-model:right-open="rightOpen" v-model:bottom-open="bottomOpen" :bottom-available="!!(completedRunId || liveRunId)">
+      <template #canvas>
+      <WorkflowCanvas ref="canvas" :topology-target="topologyTarget" :adjust-loop-key="adjustLoopKey" @adjust-loop="adjustLoop" @adjacent-add="onAdjacentAdd" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="canvasNodes" :edges="canvasEdges" :readonly="!!pendingMembership || designer.publicationRefreshRequired.value || edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid" @delete-nodes="requestNodeDeletion" @update:nodes="onCanvasNodes" @update:edges="onCanvasEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu">
+        <template #branches><BranchPanel v-if="definition" :definition="definition" :revision="designer.revision.value" :source="selectedNodeId" :readonly="topologyReadonly || edgeDialogOpen || nodeConfigOpen || !!pendingAdd" @reorder="reorderBranches" @edit="editBranch" @remove="removeBranch" /></template>
+      </WorkflowCanvas>
+      </template>
+      <template #right>
+      <details :open="issuesExpanded" class="designer-problem-details" @toggle="issuesExpanded = ($event.target as HTMLDetailsElement).open"><summary>问题与编辑状态</summary>
     <div v-if="fieldIssues.length || jsonInvalid || nodeJsonInvalid" data-testid="field-errors" class="designer-field-errors">
-      <div v-if="jsonInvalid">JSON 解析失败、嵌套结构不可编辑或不是完整 v2 定义；请修正原文。</div>
+      <div v-if="jsonInvalid"><button class="app-btn app-btn--secondary" @click="advancedJsonOpen = true">打开高级 JSON 修复</button>JSON 解析失败、嵌套结构不可编辑或不是完整 v2 定义；请修正原文。</div>
       <div v-if="nodeJsonInvalid">节点 JSON 结构无效或 key 无法原子改写；请修正原文</div>
       <button v-for="(issue, index) in fieldIssues" :key="index" class="designer-field-errors__item" @click="onLocatedIssueClick(issue)">
         {{ issue.field }}: {{ issue.message }}
       </button>
     </div>
-    <p v-if="designer.publicationRefreshRequired.value" role="alert" data-testid="publication-refresh-required">发布已完成，正文状态待刷新。<button class="app-btn app-btn--secondary" :disabled="isSaving" @click="designer.refreshPublished()">重试刷新</button></p>
-    <p v-if="descriptorState.error.value" data-testid="descriptors-error" role="status" class="designer-draft-blockers">{{ descriptorState.error.value }} <button type="button" class="app-btn app-btn--secondary" data-testid="descriptors-retry" @click="descriptorState.refresh()">重试</button></p>
-    <p v-else-if="descriptorState.loading.value" data-testid="descriptors-loading" role="status" class="designer-draft-blockers">正在加载节点配置…</p>
     <p v-if="draftBlockers.length" data-testid="draft-blockers" role="status" class="designer-draft-blockers">编辑暂不可用：{{ draftBlockersText }}。处理完成后即可继续添加节点、连线或保存。</p>
-    <p v-if="isNewMode" data-testid="debug-create-first">临时调试前请先创建并保存工作流一次。</p>
-    <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="designer.refreshPublished()" @issue="onLocatedIssueClick($event)" />
-    <WorkflowRunOverlay v-if="(completedRunId || liveRunId) && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId ?? liveRunId!" :live-instances="liveInstances" :live-version="liveVersion" :live-active="liveActive" :node-names="Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)]))" @loaded="completedInstances = $event" @select-node="onSelectNode" />
-    <WorkflowWorkspace v-model:right-open="rightOpen" v-model:bottom-open="bottomOpen" :bottom-available="false">
-      <template #canvas>
-      <WorkflowCanvas ref="canvas" :adjust-loop-key="adjustLoopKey" @adjust-loop="adjustLoop" @adjacent-add="onAdjacentAdd" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="canvasNodes" :edges="canvasEdges" :readonly="!!pendingMembership || designer.publicationRefreshRequired.value || edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid" @delete-nodes="requestNodeDeletion" @update:nodes="onCanvasNodes" @update:edges="onCanvasEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu">
-        <template #branches><BranchPanel v-if="definition" :definition="definition" :revision="designer.revision.value" :source="selectedNodeId" :readonly="topologyReadonly || edgeDialogOpen || nodeConfigOpen || !!pendingAdd" @reorder="reorderBranches" @edit="editBranch" @remove="removeBranch" /></template>
-      </WorkflowCanvas>
-      </template>
-      <template #right>
-      <section class="designer-json-panel" data-workflow-draft>
+        <p v-if="!fieldIssues.length && !jsonInvalid && !nodeJsonInvalid && !draftBlockers.length">暂无问题</p>
+      </details>
+      <div ref="topologyTarget" class="designer-topology-target" />
         <nav v-if="edges.length" class="designer-edge-list" aria-label="按声明顺序选择边">
           <strong>边 · 按声明顺序</strong>
           <ol>
@@ -827,14 +866,16 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
             </li>
           </ol>
         </nav>
-        <h2>{{ selectedEdge ? `边 ${selectedEdgeId}` : '工作流定义' }}</h2>
-        <details v-if="previewDefinition"><summary>预检规范化副本（未保存）</summary><pre>{{ JSON.stringify(previewDefinition, null, 2) }}</pre><pre>{{ JSON.stringify(previewWarnings, null, 2) }}</pre></details>
-        <p>完整 DSL v2 JSON；状态和版本由服务器管理。</p>
-        <div v-if="selectedEdge"><pre data-testid="edge-json">{{ JSON.stringify(selectedEdge, null, 2) }}</pre><button class="app-btn app-btn--secondary" :disabled="topologyReadonly" @click="edgeDialogOpen = true">编辑边</button><button class="app-btn app-btn--danger" :disabled="topologyReadonly" @click="removeEdge">删除边</button></div>
-        <textarea v-else data-testid="workflow-json" :value="jsonText" :readonly="!canEdit || isSaving || designer.publicationRefreshRequired.value" spellcheck="false" @input="onDocumentInput" />
-      </section>
+      <div v-if="selectedEdge"><pre data-testid="edge-json">{{ JSON.stringify(selectedEdge, null, 2) }}</pre><button class="app-btn app-btn--secondary" :disabled="topologyReadonly" @click="edgeDialogOpen = true">编辑边</button><button class="app-btn app-btn--danger" :disabled="topologyReadonly" @click="removeEdge">删除边</button></div>
+      <p v-if="!definition?.nodes.length">暂无节点，使用“添加节点”开始编排。</p>
+      </template>
+      <template #bottom>
+    <WorkflowRunOverlay v-if="(completedRunId || liveRunId) && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId ?? liveRunId!" :live-instances="liveInstances" :live-version="liveVersion" :live-active="liveActive" :node-names="Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)]))" @loaded="completedInstances = $event" @select-node="onSelectNode" />
       </template>
     </WorkflowWorkspace>
+    <WorkflowAdvancedJsonDialog :open="advancedJsonOpen" :text="jsonText" :invalid="jsonInvalid" :readonly="!canEdit || isSaving || designer.publicationRefreshRequired.value" @request-close="advancedJsonOpen = false" @input="onDocumentInput" @draft-input="onDraftInputCapture" @draft-change="onDraftInputCapture">
+      <details v-if="previewDefinition"><summary>预检规范化副本（未保存）</summary><pre>{{ JSON.stringify(previewDefinition, null, 2) }}</pre><pre>{{ JSON.stringify(previewWarnings, null, 2) }}</pre></details>
+    </WorkflowAdvancedJsonDialog>
     <WorkflowSnippetDialog v-if="snippet.visible.value" :state="snippet" :node-names="definition ? Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)])) : null" />
     <ConditionEdgeDialog v-if="selectedEdge && edgeDialogOpen" v-model="edgeDialogOpen" :edge="selectedEdge" :definition="definition ?? undefined" :catalog="catalog" :consumer="{ node_key: selectedEdge.source, field_path: ['edges', selectedEdgeId?.replace('v2-edge-', '') ?? '', 'condition'], phase: 'edge-condition', binding_mode: 'ref' }" :node-names="definition?.nodes.map(n => ({ key: n.key, name: nodeLabelOf(definition, n.key) })) ?? []" :readonly="topologyReadonly" @confirm="onEdgeConfirm" />
     <CanvasContextMenu :visible="menuVisible" :x="menuX" :y="menuY" :items="menuItems" @action="onMenuAction" @close="closeContextMenu" />
@@ -893,17 +934,27 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
 .designer-toolbar__btn:disabled { opacity: .5; cursor: not-allowed; }
 .designer-toolbar__save { border-color: var(--color-primary-500); background: var(--color-primary-500); color: var(--color-text-on-solid); }
 .designer-toolbar__save:disabled { border-color: var(--color-border-default); background: var(--color-bg-subtle); color: var(--color-text-tertiary); }
-.designer-toolbar__version { font-size: 12px; color: var(--color-text-secondary); }
 .designer-field-errors { padding: 6px 16px; background: var(--el-color-danger-light-9); color: var(--color-danger-600); }
 .designer-field-errors__item { display: block; border: 0; background: none; color: inherit; cursor: pointer; text-align: left; }
 .designer-draft-blockers { position: relative; margin: 0; padding: 6px 16px; font-size: 12px; background: var(--color-bg-subtle); color: var(--color-text-secondary); border-bottom: 1px solid var(--color-border-default); }
-.designer-body { isolation: isolate; display: flex; flex: 1; min-height: 0; }
-.designer-json-panel { box-sizing: border-box; height: 100%; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; }
 .designer-edge-list { max-height: 200px; overflow-y: auto; font-size: 12px; margin-bottom: 12px; }
 .designer-edge-list ol { list-style: none; padding: 0; }
 .designer-edge-list button { width: 100%; text-align: left; margin-bottom: 4px; }
-.designer-json-panel h2 { margin: 0; font-size: 14px; }
-.designer-json-panel p { font-size: 12px; color: var(--color-text-secondary); }
-.designer-json-panel textarea { flex: 1; min-height: 200px; resize: horizontal; font-family: monospace; font-size: 12px; }
 .designer-node-json { width: 100%; min-height: 180px; margin-top: 12px; resize: vertical; font-family: monospace; font-size: 12px; }
+</style>
+
+<style scoped>
+.designer-toolbar { flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
+.designer-toolbar__actions { gap: 6px; margin-left: auto; }
+.designer-toolbar__actions > .app-btn, .designer-toolbar__btn { white-space: nowrap; }
+.designer-advanced { position: relative; font-size: 12px; }
+.designer-advanced > summary { cursor: pointer; padding: 6px 10px; border: 1px solid var(--color-border-control); border-radius: var(--radius-md); white-space: nowrap; }
+.designer-advanced__menu { position: absolute; z-index: 40; top: calc(100% + 6px); right: 0; width: 220px; max-height: 60dvh; overflow: auto; padding: 8px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-bg-raised); box-shadow: var(--shadow-md); display: flex; flex-direction: column; gap: 6px; }
+.designer-advanced__menu button { text-align: left; }
+.designer-problems { flex-shrink: 0; text-align: left; border: 0; padding: 4px 12px; background: var(--color-danger-50); color: var(--color-danger-600); cursor: pointer; }
+.designer-problem-details { font-size: 12px; margin-bottom: 12px; }
+.designer-topology-target { margin-bottom: 12px; }
+.designer-problem-details .designer-field-errors { padding: 6px; overflow-wrap: anywhere; }
+.designer-problem-details .designer-draft-blockers { padding: 6px; overflow-wrap: anywhere; }
+@media (max-width: 1100px) { .designer-toolbar__actions { flex-wrap: wrap; margin-left: 0; } }
 </style>
