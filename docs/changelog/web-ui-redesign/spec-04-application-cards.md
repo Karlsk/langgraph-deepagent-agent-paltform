@@ -1,6 +1,6 @@
 # Spec 04：工作流与应用卡片入口
 
-> 状态：已批准实施；04A已验收，待卡片编码；预算：3 人天。前置：[共同门槛](README.md#2-强制前置门槛)、[spec 02](spec-02-navigation-shell.md)、[spec 03](spec-03-form-surfaces.md)、[spec 04A](spec-04a-pagination.md)。
+> 状态：已实施并通过范围内七维验收（2026-10-17）；预算：3 人天。前置：[共同门槛](README.md#2-强制前置门槛)、[spec 02](spec-02-navigation-shell.md)、[spec 03](spec-03-form-surfaces.md)、[spec 04A](spec-04a-pagination.md)。
 
 ## 1. 交付
 
@@ -26,10 +26,10 @@ T04-06：直接消费04A已验收的分页composable及表格兼容协议，不�
 
 ## 4. 任务
 
-- [ ] UI04-A：RED覆盖卡片菜单隔离、共享分页接入及App跳转pin身份。
-- [ ] UI04-B：创建卡片网格并消费04A分页，不重写WebAgentTable。
-- [ ] UI04-C：迁移工作流/Agent/只读总览，精简字段并保留全部业务操作。
-- [ ] UI04-D：定向与全量门禁、双主题网格/键盘/长名称浏览器验收。
+- [x] UI04-A：RED覆盖卡片菜单隔离、共享分页接入及App跳转pin身份。
+- [x] UI04-B：创建卡片网格并消费04A分页，不重写WebAgentTable。
+- [x] UI04-C：迁移工作流/Agent/只读总览，精简字段并保留全部业务操作。
+- [x] UI04-D：定向与全量门禁、双主题网格/键盘/长名称浏览器验收。
 
 ## 5. 验收
 
@@ -51,3 +51,9 @@ T04-06：直接消费04A已验收的分页composable及表格兼容协议，不�
 [五任务实施计划](../../superpowers/plans/2026-10-17-web-ui-redesign-spec-04.md)包含公共Card/Grid与全量读取保护、工作流精简、Agent分页卡片、只读总览及独立验收；直接消费04A，不重写表格分页。Agent当前无description字段，显示“暂无描述”，不复用system_prompt；工作流ID/entry放已有summary的高级信息。总览使用全量/apps统计，并至多一份全量/workflows核对全部绑定，不N+1读取详情；App pin与图当前版本独立显示，不新增历史画布或pin升级。
 
 菜单采用现有Element Plus成熟浮层；创建/发布/编辑/删除/试运行仍沿已有API和流程。deepagents总览仅到现有Agent列表，当前无实体选中编辑机制，不新造接口或query。沿用当前会话实施、每份spec一次末尾独立整段复核、本地当前分支、无worktree；证据仅本地ignored `evidence/spec-04/`。用户已确认两份计划，04A已验收，接下来顺序实施本spec。
+
+## 8. 验收收口（2026-10-17）
+
+用户确认计划后依次完成04A和本spec；实现基线`98b1b8cb`，卡片交付`a15eb3a7`、`6d4f2f37`、`2bc1a4d7`、`8d6734bd`，浏览器集中修复`cfd64254`。最终1667项/179文件通过，type-check/build通过，9个核心模块行覆盖率均100%；三页双主题五尺寸30组合、两种菜单双主题五尺寸20组合及分页/绑定/焦点实测通过。完整条目、证据及限制见[验收报告](spec-04-verification.md)。
+
+一次独立整段复核无Critical/Important；浏览器发现的Escape/弹窗焦点问题已用三项RED→GREEN修复并重跑最终门禁。保留一个非阻断建议：统计区首次读取及过滤后刷新失败尚无独立占位/旧数据标记，列表加载/错误提示仍明确；建议独立小改加两条测试，估计20–40分钟。未扩展后端、历史兼容或真实模型测试。原始证据仅本地ignored `evidence/spec-04/`，保持当前分支；后续05–11未实施。

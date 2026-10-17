@@ -292,3 +292,32 @@ interface PageResult<T> { items: T[]; total: number; page: number; pageSize: num
 侧栏身份是 App 作用域的只读投影：设计器/API 提供已有定义，日志/监测仅在缺少当前身份时
 共享现有 summary；按 ID 和 generation 忽略过期响应，不回写编辑文档。未知状态/版本明确显示
 未知；新建辅助入口保持禁用，直至原有保存流程成功并进入已建设计路由。
+
+
+### 公共资源卡片与列表（Web UI Spec04）
+
+`WebAgentResourceCard` 只展示 title/identityLabel/description/状态及 metadata/icon 槽，
+主入口为原生按钮并覆盖卡片主体，菜单独立使用 Element Plus dropdown；`open` 与
+`action(key)` 交由包装组件/页面处理。actions 含 key/label/disabled/loading/danger/hint，
+未知、禁用或 pending 动作不派发。Escape 使用 vendor handleClose 并返回触发按钮；
+打开确认框/详情前先聚焦稳定按钮，关闭后正确返回。不要新增手写浮层或卡片写 API。
+
+`WebAgentResourceGrid` 接收 loading/error/hasData/filtered/emptyMessage，发出 retry，
+default 槽放卡片、create 槽复用原按钮或链接；显示加载、错误、空列表、无匹配及旧结果。
+网格使用最小280px弹性列，390px单列，长元信息可换行、摘要最多两行；无描述显示
+“暂无描述”，不能用 system_prompt、凭据或工具输入填补。稳定 key 使用资源原有 ID。
+
+服务端分页列表直接消费 `usePagination`，不再通过 Table 私有状态取数据；保留既有 API
+投影、keyword300ms防抖与删除后 refresh。全量列表使用
+`useLatestList<T>(api, { immediate? })`，返回 rows/loading/error/refresh():Promise<void>，
+默认挂载读取；generation覆盖success/error/finally及卸载，失败保留最近成功数组，不重复toast。
+它不做分页，不修改全局request生命周期。
+
+Workflow 卡显示实体kind/状态/版本/节点数，ID/entry移入已有summary高级信息；
+Agent卡显示App引擎/版本与资源数量或workflow pin。总览 `/apps` 全量统计，本地过滤
+不改统计；每次最多一次 `/workflows` 汇总核对绑定，不逐卡详情。workflow App只按精确
+workflow_id进入当前图，pin不作为历史画布参数；空绑定、目标缺失、目录失败分别提示。
+deepagents到现有Agent管理页，总览创建仅导航，管理页仍负责原表单/发布/删除。
+
+验收与已知非阻断统计展示建议见
+[Spec04报告](../docs/changelog/web-ui-redesign/spec-04-verification.md)。

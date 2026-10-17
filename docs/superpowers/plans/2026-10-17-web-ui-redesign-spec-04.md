@@ -82,14 +82,17 @@ Grid props `loading:boolean;error?:unknown;hasData:boolean;filtered:boolean;empt
 
 **Interfaces:** 输出本阶段卡片/网格迁移规范供Spec05复用，04A已冻结协议不重写。没有后续资源页或画布布局实施。
 
-- [ ] 最终全量单次带V8覆盖，受影响核心逐模块行≥80，type-check/build exit0；API/payload/参数投影、认证/DSL/后端/依赖/路由范围审计。保留04A table/slot/Chat/权限/回收站/单页总览消费者回归；性能只冒烟请求计数/无N+1，不宣称生产负载SLO。
-- [ ] 使用专属loopback fake和浏览器验证三页×两主题×1440×900/1280×800/1920×1080/768×900/390×844共30组合：长名称/连续ID/模型引用、两行摘要、无溢出、创建卡/菜单边界。真实EP dropdown鼠标/键盘Enter/方向键/Tab/Escape、外部点击及焦点恢复；菜单删除确认/取消/发布pending不能主入口；新建工作流仍进入未保存页面。
-- [ ] 浏览器另检：Agent快速关键词/分页旧响应和删除归一；三个列表loading/空/无匹配/error重试与筛选保留；总览App pin≠图version、缺失/空绑定/目录失败反馈、deepagents与workflow正确导航；task试运行和chat不调用task；只fake无真实设备/LLM/DB。console/network留回执，控制台异常逐项解释。
-- [ ] 单次fresh-context完整Spec04 review，覆盖Task1–4及全部Review Focus/04A接口；重评级，Critical/Important集中一次TDD修复并重跑全量，Minor及Declined逐条记录裁决/成本，不重复派相同范围review。
-- [ ] **删除scratch前**持久保存/核对日志、任务映射、指纹、复核、裁决和浏览器证据；rdp-verification适用七维全PASS后同步原Spec/导航/报告/README，保留历史边界及未测事项。仅清理本轮owned页/视口/服务，保留evidence；本地提交`docs(web): verify application card delivery`，沿用保留当前分支，不push/merge。后续05–11仍未实施。
+- [x] 最终全量单次带V8覆盖，受影响核心逐模块行≥80，type-check/build exit0；API/payload/参数投影、认证/DSL/后端/依赖/路由范围审计。保留04A table/slot/Chat/权限/回收站/单页总览消费者回归；性能只冒烟请求计数/无N+1，不宣称生产负载SLO。
+- [x] 使用专属loopback fake和浏览器验证三页×两主题×1440×900/1280×800/1920×1080/768×900/390×844共30组合：长名称/连续ID/模型引用、两行摘要、无溢出、创建卡/菜单边界。真实EP dropdown鼠标/键盘Enter/方向键/Tab/Escape、外部点击及焦点恢复；菜单删除确认/取消/发布pending不能主入口；新建工作流仍进入未保存页面。
+- [x] 浏览器另检：Agent快速关键词/分页旧响应和删除归一；三个列表loading/空/无匹配/error重试与筛选保留；总览App pin≠图version、缺失/空绑定/目录失败反馈、deepagents与workflow正确导航；task试运行和chat不调用task；只fake无真实设备/LLM/DB。console/network留回执，控制台异常逐项解释。
+- [x] 单次fresh-context完整Spec04 review，覆盖Task1–4及全部Review Focus/04A接口；重评级，Critical/Important集中一次TDD修复并重跑全量，Minor及Declined逐条记录裁决/成本，不重复派相同范围review。
+- [x] **删除scratch前**持久保存/核对日志、任务映射、指纹、复核、裁决和浏览器证据；rdp-verification适用七维全PASS后同步原Spec/导航/报告/README，保留历史边界及未测事项。仅清理本轮owned页/视口/服务，保留evidence；本地提交`docs(web): verify application card delivery`，沿用保留当前分支，不push/merge。后续05–11仍未实施。
 
 ## 自检与批准门禁
 
 UI04-A→Task1–4；B→Task1/3；C→Task2–4；D→Task5。T04-01→1–4，02→2/3/4，03→1–4，04→2/3，05→4，06→1–5。Task3/4共用AgentAppCard props/事件，Table与卡片共用已验收04A hook；全量hook与分页hook职责分开。五类Review Focus均有具体测试/浏览器归属。计划已自检，不派重复计划评审；当前仅准备，待用户同时审阅04A/04计划确认后依序实施。
 
 批准记录：用户于2026-10-17明确“确认实施”，两份计划依04A→04顺序执行，沿用inline及阶段末尾一次独立复核，不再重复请求实施批准。
+
+
+完成记录（2026-10-17）：Task1–4及Task5完成；04A前置已于98b1b8cb关闭，卡片最终代码cfd64254。唯一独立整段复核无重要/严重问题；一次集中浏览器TDD修复3项焦点回归，1667/179/type/build及9模块行100%通过。最终30布局+20菜单矩阵、分页/状态/绑定/创建/键盘实测完成。报告与唯一裁决见[Spec04验收](../../changelog/web-ui-redesign/spec-04-verification.md)，MinorM1明确保留，D1/D2由执行者完成；证据持久保存后仅清理本轮scratch/服务/页，证据仍本地ignored。
