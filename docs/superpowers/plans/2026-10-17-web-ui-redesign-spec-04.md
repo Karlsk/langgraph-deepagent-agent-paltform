@@ -1,6 +1,6 @@
 # Web UI Spec04 工作流与应用卡片 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. 沿用当前会话实施及每份spec最后一次fresh-context独立整段复核，不逐任务派发代理。
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking. 沿用当前会话实施及每份spec最后一次fresh-context独立整段复核，不逐任务派发代理。
 
 **Goal:** 以统一卡片网格承载工作流、Agent管理和AgentApp只读总览，保留各自数据源、身份与生命周期。
 
@@ -40,9 +40,9 @@ Grid props `loading:boolean;error?:unknown;hasData:boolean;filtered:boolean;empt
 
 `useLatestList<T>(api:()=>Promise<T[]>, options?:{immediate?:boolean})`返回`rows:Ref<T[]>;loading:Ref<boolean>;error:Ref<unknown>;refresh():Promise<void>`；默认immediate=true，私有generation/卸载保护，只缓存本hook最近成功数组，失败不toast。供全量页面使用，不更改全局useRequest或服务端分页hook。
 
-- [ ] RED：Card主体/Enter事件与菜单各action互斥，禁用/loading动作不派发，description缺失为空态而非系统提示；metadata/icon正常传递。Grid首次loading/error/空/无匹配/旧数据刷新错误各有独立状态，创建入口可访问。真实菜单焦点/几何由Task5验证，单元按规范stub EP边界。
-- [ ] RED：latest-list A/B乱序success/failure/finally、卸载不安装、保留最近成功rows并明确error、无重复toast。最小实现generation；Card采用EP dropdown/command，危险色/禁用/焦点token，不能手写第二套menu焦点平台。
-- [ ] `npm --prefix agent-web run test -- tests/components/web-agent-resource-card.spec.ts tests/components/web-agent-resource-grid.spec.ts tests/composables/use-latest-list.spec.ts --maxWorkers=2` GREEN，type-check exit0。提交`feat(web): add shared resource card surfaces`。
+- [x] RED：Card主体/Enter事件与菜单各action互斥，禁用/loading动作不派发，description缺失为空态而非系统提示；metadata/icon正常传递。Grid首次loading/error/空/无匹配/旧数据刷新错误各有独立状态，创建入口可访问。真实菜单焦点/几何由Task5验证，单元按规范stub EP边界。
+- [x] RED：latest-list A/B乱序success/failure/finally、卸载不安装、保留最近成功rows并明确error、无重复toast。最小实现generation；Card采用EP dropdown/command，危险色/禁用/焦点token，不能手写第二套menu焦点平台。
+- [x] `npm --prefix agent-web run test -- tests/components/web-agent-resource-card.spec.ts tests/components/web-agent-resource-grid.spec.ts tests/composables/use-latest-list.spec.ts --maxWorkers=2` GREEN，type-check exit0。提交`feat(web): add shared resource card surfaces`。
 
 ## Task 2：工作流卡片精简与创建入口（UI04-A/C；T04-01–04/06）
 
