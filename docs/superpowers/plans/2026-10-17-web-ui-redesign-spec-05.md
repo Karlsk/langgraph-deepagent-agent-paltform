@@ -71,14 +71,14 @@
 
 **Interfaces:** Task1–3三个包装卡各自事件不交叉；统一Card/Grid/分页/FormSection/useFormSubmission不改变已验收接口；后续06–11不实施。
 
-- [ ] 参数化集成回归运行真实三页+API投影：21条末页删除只读page3→page2，keyword300ms+迟到A/B、size20/刷新保合法筛选、无新wire参数；三页loading/empty/no-match/error/retry，查看操作不额外逐卡取正文/探活。既有Table/Chat/权限/回收站/04统计补修回归保留。
-- [ ] 最终一次全量test带V8覆盖与测试时长，所有本轮受影响业务核心模块逐模块行≥80%；type-check/build exit0。只样式触及的辅助报告记录适用范围，其业务回归同样保留。审计API、auth、router、DSL、backend与依赖无改动；性能只冒烟计数/有界补读，不宣称真实模型/生产负载SLO。
-- [ ] 专属loopback fake浏览器：三页×两主题×1440×900/1280×800/1920×1080/768×900/390×844共30布局与30菜单边界组合；长名称/摘要/模型、零绑定、错误、Tab/Enter/方向键/Escape、外部点击及菜单→确认/辅助dialog→关闭焦点恢复。长表单三区与env/header/args行、可见操作区、嵌套dialog滚动；MCP健康未知/失败/成功与count、stdio预览/同步、工具目录/调用、技能正文/生成取消/回填/报告、子代理测试/历史/详情均用fake。记录实际console/network与预期故障，不调用真实工具/文件工作区/LLM/DB。
-- [ ] 一次fresh-context完整Spec05独立review覆盖Task1–3及五项Review Focus；按用户实际影响重评级，Critical/Important集中一轮TDD修复并重跑最终门禁；Minor及全部Declined逐项裁决/成本持久记录，不重复同范围review。
-- [ ] **清理scratch前**保存可读日志、任务映射、复核、裁决、源/测试/配置/依赖指纹及浏览器证据，再以rdp-verification逐项验收适用七维。全部必需项PASS/有依据N/A后更新原Spec任务/当前状态、导航、报告与规范；历史实验保留时点。仅清理owned临时页/视口/服务/本计划scratch，evidence保留ignored；提交`docs(web): verify resource card delivery`，保持本地分支不push/merge。
+- [x] 参数化集成回归运行真实三页+API投影：21条末页删除只读page3→page2，keyword300ms+迟到A/B、size20/刷新保合法筛选、无新wire参数；三页loading/empty/no-match/error/retry，查看操作不额外逐卡取正文/探活。既有Table/Chat/权限/回收站/04统计补修回归保留。
+- [x] 最终一次全量test带V8覆盖与测试时长，所有本轮受影响业务核心模块逐模块行≥80%；type-check/build exit0。只样式触及的辅助报告记录适用范围，其业务回归同样保留。审计API、auth、router、DSL、backend与依赖无改动；性能只冒烟计数/有界补读，不宣称真实模型/生产负载SLO。
+- [x] 专属loopback fake浏览器：三页×两主题×1440×900/1280×800/1920×1080/768×900/390×844共30布局与30菜单边界组合；长名称/摘要/模型、零绑定、错误、Tab/Enter/方向键/Escape、外部点击及菜单→确认/辅助dialog→关闭焦点恢复。长表单三区与env/header/args行、可见操作区、嵌套dialog滚动；MCP健康未知/失败/成功与count、stdio预览/同步、工具目录/调用、技能正文/生成取消/回填/报告、子代理测试/历史/详情均用fake。记录实际console/network与预期故障，不调用真实工具/文件工作区/LLM/DB。
+- [x] 一次fresh-context完整Spec05独立review覆盖Task1–3及五项Review Focus；按用户实际影响重评级，Critical/Important集中一轮TDD修复并重跑最终门禁；Minor及全部Declined逐项裁决/成本持久记录，不重复同范围review。
+- [x] **清理scratch前**保存可读日志、任务映射、复核、裁决、源/测试/配置/依赖指纹及浏览器证据，再以rdp-verification逐项验收适用七维。全部必需项PASS/有依据N/A后更新原Spec任务/当前状态、导航、报告与规范；历史实验保留时点。仅清理owned临时页/视口/服务/本计划scratch，evidence保留ignored；提交`docs(web): verify resource card delivery`，保持本地分支不push/merge。
 
 ## 自检与批准门禁
 
 UI05-A→Task1–3，B→1，C→2/3，D→4；T05-01/02/06→1–4，03→1，04→2，05→3。三个页面稳定key=name，Card事件与各Task的消费者一致；分页只消费04A，表单只用03，API字段来自当前DTO。没有新增公开后端协议/业务状态机。四任务约原预算3人天；执行时若超预算，先记录并缩小/拆分而非删除验收。计划已自检，不派额外计划review。
 
-用户已于2026-10-17确认实施，当前执行获批计划。用户已选择的inline、当前分支、无worktree、末尾一次独立复核继续有效；请审阅这份具体计划并确认后实施。
+用户已于2026-10-17确认实施，四任务已完成。inline、当前分支、无worktree、末尾一次独立复核已执行；最终1728项/186文件、type/build及30组浏览器布局/30组菜单通过。详见[验收报告](../../changelog/web-ui-redesign/spec-05-verification.md)。
