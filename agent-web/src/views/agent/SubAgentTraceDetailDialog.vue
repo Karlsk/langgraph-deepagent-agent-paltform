@@ -8,13 +8,13 @@
  * - 事件字段契约见后端 `app/services/agents/run_tracer.py`；
  * - 长文本后端已做 20000 字符截断，前端仅加滚动容器。
  */
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 import {
   getSubAgentTrace,
   type TraceEvent,
+  type SubAgentTraceDetail,
 } from '@/api/subagents'
-import { useRequest } from '@/composables/useRequest'
 
 /* -------------------------------------------------------------------------- */
 /*  Props / Emits                                                              */
@@ -34,25 +34,35 @@ const emit = defineEmits<{
 /*  数据加载                                                                   */
 /* -------------------------------------------------------------------------- */
 
-const { data: detail, loading, execute } = useRequest(getSubAgentTrace)
-
+const detail = ref<SubAgentTraceDetail | null>(null)
+const expandedSeqs = ref<number[]>([])
+const loading = ref(false)
+const error = ref(false)
+let generation = 0
+let disposed = false
+onBeforeUnmount(() => {disposed = true; generation++})
 async function loadDetail(): Promise<void> {
-  if (props.traceId === null) {
-    return
-  }
-  await execute(props.agentName, props.traceId)
+  if (!props.modelValue || props.traceId === null || disposed) return
+  const request = ++generation
+  const name = props.agentName
+  const traceId = props.traceId
+  const current = () => !disposed && props.modelValue && name === props.agentName && traceId === props.traceId && request === generation
+  loading.value = true
+  error.value = false
+  try {
+    const response = await getSubAgentTrace(name, traceId)
+    if (current()) detail.value = response
+  } catch { if (current()) error.value = true }
+  finally { if (current()) loading.value = false }
 }
-
-/** 弹窗打开且 traceId 有效时加载；切换 traceId 也重新加载 */
-watch(
-  () => [props.modelValue, props.traceId],
-  ([visible]) => {
-    if (visible) {
-      void loadDetail()
-    }
-  },
-  { immediate: true },
-)
+watch(() => [props.modelValue, props.agentName, props.traceId], () => {
+  generation++
+  detail.value = null
+  expandedSeqs.value = []
+  error.value = false
+  loading.value = false
+  if (props.modelValue) void loadDetail()
+}, {immediate:true, flush:'sync'})
 
 /* -------------------------------------------------------------------------- */
 /*  事件流渲染辅助                                                             */
@@ -70,7 +80,7 @@ const sortedEvents = computed<TraceEvent[]>(() =>
 )
 
 /** 当前展开的事件 seq 集合；默认全部折叠 */
-const expandedSeqs = ref<number[]>([])
+
 
 function toggleEvent(seq: number): void {
   const index = expandedSeqs.value.indexOf(seq)
@@ -159,6 +169,8 @@ function durationLabel(seconds: number): string {
 }
 
 function closeDialog(): void {
+  generation++
+  loading.value = false
   emit('update:modelValue', false)
 }
 </script>
@@ -167,12 +179,14 @@ function closeDialog(): void {
   <el-dialog
     :model-value="modelValue"
     :title="`执行详情 — ${agentName} #${traceId ?? ''}`"
-    width="960px"
+    width="min(960px, calc(100vw - 32px))"
     append-to-body
     :close-on-click-modal="false"
-    @update:model-value="emit('update:modelValue', $event)"
+    @update:model-value="closeDialog"
   >
     <div v-loading="loading" class="subagent-trace-detail">
+      <p v-if="loading" role="status">详情加载中…</p>
+      <div v-if="error" role="alert">详情加载失败。<el-button @click="loadDetail">重试</el-button></div>
       <template v-if="detail">
         <div class="subagent-trace-detail__columns">
           <!-- 左栏：事件流 -->

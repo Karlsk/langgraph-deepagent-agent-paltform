@@ -12,13 +12,16 @@
  *
  * 单行操作后 `tableRef.refresh()` 拉全量，保证后端 422 → 401 等场景下数据一致。
  */
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Search } from '@element-plus/icons-vue'
 import type { FormRules } from 'element-plus'
 
 import WebAgentFormDialog from '@/components/WebAgentFormDialog.vue'
 import { useFormSubmission } from '@/composables/useFormSubmission'
-import WebAgentTable from '@/components/WebAgentTable.vue'
-import type { TableColumnConfig } from '@/components/WebAgentTable.vue'
+import WebAgentResourceGrid from '@/components/WebAgentResourceGrid.vue'
+import WebAgentFormSection from '@/components/WebAgentFormSection.vue'
+import SubAgentResourceCard from './SubAgentResourceCard.vue'
+import { usePagination } from '@/composables/usePagination'
 import {
   createSubAgent,
   deleteSubAgent,
@@ -39,24 +42,20 @@ import SubAgentTestDialog from '@/views/agent/SubAgentTestDialog.vue'
 import SubAgentTraceHistoryDialog from '@/views/agent/SubAgentTraceHistoryDialog.vue'
 import SubAgentTraceDetailDialog from '@/views/agent/SubAgentTraceDetailDialog.vue'
 
-const columns: TableColumnConfig[] = [
-  { label: '名称', prop: 'name', width: 160, slot: 'name' },
-  { label: '描述', prop: 'description', slot: 'description' },
-  { label: '何时使用', prop: 'when_to_use', slot: 'whenToUse' },
-  { label: '版本', prop: 'version', width: 80 },
-  { label: '工具数', prop: 'allowed_tools', width: 90, slot: 'toolCount' },
-  { label: '技能', prop: 'skill_names', width: 90, slot: 'skillNames' },
-  { label: 'MCP 服务', prop: 'mcp_server_names', width: 100, slot: 'mcpServerNames' },
-  { label: '模型', prop: 'model', width: 180, slot: 'model' },
-  { label: '操作', prop: 'actions', width: 260, slot: 'actions' },
-]
-
 /** 表格数据源：直接透传到 listSubAgentsPage，由后端做分页 / 关键字过滤 */
 async function api(query: PageQuery): Promise<PageResult<SubAgentRow>> {
   return listSubAgentsPage(query)
 }
 
-const tableRef = ref<{ refresh: () => void }>()
+const keyword = ref('')
+const queryPayload = ref<Record<string, unknown>>({keyword:''})
+let debounceTimer: ReturnType<typeof setTimeout> | null = null
+watch(keyword, value => {
+  if (debounceTimer !== null) clearTimeout(debounceTimer)
+  debounceTimer = setTimeout(() => {queryPayload.value = {keyword:value}; debounceTimer = null}, 300)
+})
+onBeforeUnmount(() => { if (debounceTimer !== null) clearTimeout(debounceTimer) })
+const {rows, total, page, pageSize, loading, error, setPage, setPageSize, refresh} = usePagination({api,query:queryPayload})
 const dialogRef = ref<InstanceType<typeof WebAgentFormDialog>>()
 const dialogVisible = ref(false)
 const formSubmission = useFormSubmission(dialogRef, dialogVisible)
@@ -342,7 +341,7 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
   if (!submission.isCurrent()) return
   dialogRef.value?.close()
   notifySuccess(`已保存：${name}`)
-  tableRef.value?.refresh()
+  void refresh()
 }
 
 function handleDelete(row: SubAgentRow): void {
@@ -354,45 +353,10 @@ function handleDelete(row: SubAgentRow): void {
     { title: '删除确认', successMessage: '已删除' },
   )
   void confirmAndDelete().then((done) => {
-    if (done) tableRef.value?.refresh()
+    if (done) void refresh()
   })
 }
 
-/** allowed_tools 数组展示：null → 「—」（继承父应用）；非空 → 「N 项」 */
-function toolCountText(row: SubAgentRow): string {
-  if (!row.allowed_tools || row.allowed_tools.length === 0) {
-    return '—'
-  }
-  return `${row.allowed_tools.length} 项`
-}
-
-/**
- * skill_names 数组展示：
- * - null → 「继承」（继承父 AgentApp 全集）；
- * - [] → 「无」（显式不绑定）；
- * - 非空 → 「N 项」。
- */
-function skillNamesText(row: SubAgentRow): string {
-  if (row.skill_names === null || row.skill_names === undefined) {
-    return '继承'
-  }
-  if (row.skill_names.length === 0) {
-    return '无'
-  }
-  return `${row.skill_names.length} 项`
-}
-
-function mcpServerNamesText(row: SubAgentRow): string {
-  if (!row.mcp_server_names || row.mcp_server_names.length === 0) {
-    return '—'
-  }
-  return `${row.mcp_server_names.length} 项`
-}
-
-/** 模型展示：null → 「继承父应用」；否则显示 provider/model 引用 */
-function modelLabel(row: SubAgentRow): string {
-  return row.model ?? '继承父应用'
-}
 </script>
 
 <template>
@@ -412,43 +376,15 @@ function modelLabel(row: SubAgentRow): string {
     </header>
 
     <section class="content-card page-view__body">
-      <WebAgentTable ref="tableRef" :columns="columns" :api="api">
-        <template #name="{ row }">
-          <span class="subagent-name">{{ (row as SubAgentRow).name }}</span>
-        </template>
-        <template #description="{ row }">
-          <span class="subagent-description">{{ (row as SubAgentRow).description }}</span>
-        </template>
-        <template #whenToUse="{ row }">
-          <span class="subagent-when-to-use">{{ (row as SubAgentRow).when_to_use }}</span>
-        </template>
-        <template #toolCount="{ row }">
-          <span>{{ toolCountText(row as SubAgentRow) }}</span>
-        </template>
-        <template #skillNames="{ row }">
-          <span>{{ skillNamesText(row as SubAgentRow) }}</span>
-        </template>
-        <template #mcpServerNames="{ row }">
-          <span>{{ mcpServerNamesText(row as SubAgentRow) }}</span>
-        </template>
-        <template #model="{ row }">
-          <span class="subagent-model">{{ modelLabel(row as SubAgentRow) }}</span>
-        </template>
-        <template #actions="{ row }">
-          <el-button link type="primary" size="small" @click="openTestDialog(row as SubAgentRow)">
-            测试
-          </el-button>
-          <el-button link type="primary" size="small" @click="openHistoryDialog(row as SubAgentRow)">
-            历史
-          </el-button>
-          <el-button link type="primary" size="small" @click="handleEdit(row as SubAgentRow)">
-            编辑
-          </el-button>
-          <el-button link type="danger" size="small" @click="handleDelete(row as SubAgentRow)">
-            删除
-          </el-button>
-        </template>
-      </WebAgentTable>
+      <div class="subagent-toolbar">
+        <el-input v-model="keyword" class="subagent-toolbar__search" placeholder="按名称模糊搜索" clearable><template #prefix><el-icon><Search /></el-icon></template></el-input>
+        <el-button class="app-btn app-btn--secondary" :loading="loading" @click="refresh">刷新</el-button>
+      </div>
+      <WebAgentResourceGrid :loading="loading" :error="error" :has-data="rows.length > 0" :filtered="!!queryPayload.keyword" empty-message="还没有子代理，点击新建开始配置。" @retry="refresh">
+        <template #create><button type="button" @click="handleCreate">新建子代理</button></template>
+        <SubAgentResourceCard v-for="row in rows" :key="row.name" :agent="row" @edit="handleEdit(row)" @test="openTestDialog(row)" @history="openHistoryDialog(row)" @remove="handleDelete(row)" />
+      </WebAgentResourceGrid>
+      <el-pagination class="subagent-pagination" :current-page="page" :page-size="pageSize" :total="total" layout="total, sizes, prev, pager, next" @current-change="setPage" @size-change="setPageSize" />
     </section>
 
     <WebAgentFormDialog
@@ -460,6 +396,7 @@ function modelLabel(row: SubAgentRow): string {
       @submit="handleSubmit"
     >
       <template #default="{ form, mode }">
+        <WebAgentFormSection title="基础信息">
         <el-form-item label="名称" prop="name">
           <el-input
             v-model="form.name"
@@ -473,6 +410,8 @@ function modelLabel(row: SubAgentRow): string {
         <el-form-item label="何时使用" prop="when_to_use">
           <el-input v-model="form.when_to_use" placeholder="什么场景下让 AgentApp 委派给此子代理" />
         </el-form-item>
+        </WebAgentFormSection>
+        <WebAgentFormSection title="模型与提示词">
         <el-form-item label="系统提示" prop="system_prompt">
           <el-input
             v-model="form.system_prompt"
@@ -481,6 +420,32 @@ function modelLabel(row: SubAgentRow): string {
             placeholder="子代理的角色设定与行为约束"
           />
         </el-form-item>
+        <el-form-item label="模型" prop="model">
+          <el-select
+            v-model="form.model"
+            filterable
+            clearable
+            :loading="optionsLoading"
+            no-data-text="暂无可用模型（请先在 模型管理 页启用 provider 并添加 model）"
+            placeholder="留空继承父应用（默认 default/default）"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="option in modelOptions"
+              :key="option.value"
+              :label="option.label"
+              :value="option.value"
+            >
+              <span class="subagent-model-option__ref">{{ option.label }}</span>
+              <span class="subagent-model-option__provider">{{ option.providerName }}</span>
+            </el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="最大轮次" prop="max_turns">
+          <el-input-number v-model="form.max_turns" :min="1" :max="50" placeholder="正整数；留空继承父应用" />
+        </el-form-item>
+        </WebAgentFormSection>
+        <WebAgentFormSection title="资源">
         <el-form-item label="允许的工具" prop="allowed_tools">
           <el-select
             v-model="form.allowed_tools"
@@ -529,30 +494,6 @@ function modelLabel(row: SubAgentRow): string {
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="模型" prop="model">
-          <el-select
-            v-model="form.model"
-            filterable
-            clearable
-            :loading="optionsLoading"
-            no-data-text="暂无可用模型（请先在 模型管理 页启用 provider 并添加 model）"
-            placeholder="留空继承父应用（默认 default/default）"
-            style="width: 100%"
-          >
-            <el-option
-              v-for="option in modelOptions"
-              :key="option.value"
-              :label="option.label"
-              :value="option.value"
-            >
-              <span class="subagent-model-option__ref">{{ option.label }}</span>
-              <span class="subagent-model-option__provider">{{ option.providerName }}</span>
-            </el-option>
-          </el-select>
-        </el-form-item>
-        <el-form-item label="最大轮次" prop="max_turns">
-          <el-input-number v-model="form.max_turns" :min="1" :max="50" placeholder="正整数；留空继承父应用" />
-        </el-form-item>
         <el-form-item label="关联技能" prop="skill_names">
           <el-select
             v-model="form.skill_names"
@@ -574,6 +515,7 @@ function modelLabel(row: SubAgentRow): string {
             />
           </el-select>
         </el-form-item>
+        </WebAgentFormSection>
       </template>
     </WebAgentFormDialog>
 
@@ -627,4 +569,7 @@ function modelLabel(row: SubAgentRow): string {
   color: var(--color-text-tertiary);
   font-size: 12px;
 }
+.subagent-toolbar { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:16px; }
+.subagent-toolbar__search { width:min(280px, 100%); }
+.subagent-pagination { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:16px; }
 </style>

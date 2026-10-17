@@ -7,13 +7,12 @@
  *   避免三层弹窗嵌套状态耦合；
  * - 请求失败由 request.ts 全局拦截器提示，本组件收敛为空数据，不重复 toast。
  */
-import { ref, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 
 import {
   listSubAgentTraces,
   type SubAgentTraceSummary,
 } from '@/api/subagents'
-import { useRequest } from '@/composables/useRequest'
 
 /* -------------------------------------------------------------------------- */
 /*  Props / Emits                                                              */
@@ -39,35 +38,39 @@ const page = ref(1)
 const total = ref(0)
 const rows = ref<SubAgentTraceSummary[]>([])
 
-const { loading, execute } = useRequest(listSubAgentTraces)
-
+const loading = ref(false)
+const error = ref(false)
+let generation = 0
+let disposed = false
+onBeforeUnmount(() => {disposed = true; generation++})
 async function loadPage(nextPage: number): Promise<void> {
-  const result = await execute(props.agentName, { page: nextPage, pageSize: PAGE_SIZE })
-  // 失败时 execute 返回 null：保留旧数据（首次加载则维持空），避免 UI 闪烁
-  if (result === null) {
-    return
-  }
-  rows.value = result.items
-  total.value = result.total
-  page.value = result.page
+  if (!props.modelValue || disposed) return
+  const request = ++generation
+  const name = props.agentName
+  const current = () => !disposed && props.modelValue && props.agentName === name && request === generation
+  loading.value = true
+  error.value = false
+  try {
+    const result = await listSubAgentTraces(name, {page:nextPage,pageSize:PAGE_SIZE})
+    if (!current()) return
+    rows.value = result.items
+    total.value = result.total
+    page.value = result.page
+  } catch { if (current()) error.value = true }
+  finally { if (current()) loading.value = false }
 }
-
-/** 弹窗打开时重置到第 1 页并拉取；关闭不清空数据（下次打开重新拉取即可） */
-watch(
-  () => props.modelValue,
-  (visible) => {
-    if (visible) {
-      void loadPage(1)
-    }
-  },
-  { immediate: true },
-)
-
-/* -------------------------------------------------------------------------- */
-/*  行为                                                                       */
-/* -------------------------------------------------------------------------- */
-
+watch(() => [props.modelValue, props.agentName], () => {
+  generation++
+  rows.value = []
+  total.value = 0
+  page.value = 1
+  loading.value = false
+  error.value = false
+  if (props.modelValue) void loadPage(1)
+}, {immediate:true, flush:'sync'})
 function closeDialog(): void {
+  generation++
+  loading.value = false
   emit('update:modelValue', false)
 }
 
@@ -99,12 +102,14 @@ function createdLabel(iso: string): string {
   <el-dialog
     :model-value="modelValue"
     :title="`测试历史 — ${agentName}`"
-    width="880px"
+    width="min(880px, calc(100vw - 32px))"
     append-to-body
     :close-on-click-modal="false"
-    @update:model-value="emit('update:modelValue', $event)"
+    @update:model-value="closeDialog"
   >
     <div v-loading="loading" class="subagent-trace-history">
+      <p v-if="loading" role="status">历史加载中…</p>
+      <div v-if="error" role="alert">历史加载失败。<el-button @click="loadPage(page)">重试</el-button></div>
       <el-table :data="rows" size="small" empty-text="暂无测试记录">
         <el-table-column prop="id" label="ID" width="64" />
         <el-table-column prop="status" label="状态" width="80">

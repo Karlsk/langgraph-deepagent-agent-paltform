@@ -163,7 +163,7 @@ function pageResult(items: SubAgentTraceSummary[], page = 1, total = items.lengt
 }
 
 beforeEach(() => {
-  vi.clearAllMocks()
+  vi.resetAllMocks()
   apiMock.listSubAgentTraces.mockResolvedValue(pageResult(TRACE_ROWS.map((row) => ({ ...row }))))
 })
 
@@ -240,4 +240,16 @@ describe('SubAgentTraceHistoryDialog 测试历史弹窗', () => {
     await wrapper.find('.dialog-close-stub').trigger('click')
     expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
   })
+})
+
+it('loads the new agent and prevents old success/finally from installing traces',async()=>{
+ let old!:(v:unknown)=>void;let current!:(v:unknown)=>void;apiMock.listSubAgentTraces.mockImplementationOnce(()=>new Promise(r=>old=r)).mockImplementationOnce(()=>new Promise(r=>current=r))
+ const w=mountDialog();await w.setProps({agentName:'other-agent'});expect(apiMock.listSubAgentTraces).toHaveBeenLastCalledWith('other-agent',{page:1,pageSize:10})
+ const report=(text:string)=>({items:[{...TRACE_ROWS[0],prompt:text}],page:1,pageSize:10,total:1})
+ old(report('STALE_HISTORY'));await flushPromises();expect(w.text()).not.toContain('STALE_HISTORY');expect(w.text()).toContain('加载中')
+ current(report('CURRENT_HISTORY'));await flushPromises();expect(w.text()).toContain('CURRENT_HISTORY');w.unmount()
+})
+it('prevents an older page response from replacing the current page',async()=>{
+ let old!:(v:unknown)=>void;let current!:(v:unknown)=>void;apiMock.listSubAgentTraces.mockImplementationOnce(()=>new Promise(r=>old=r)).mockImplementationOnce(()=>new Promise(r=>current=r))
+ const w=mountDialog();await w.get('.el-pagination-stub').trigger('click');current({items:[{...TRACE_ROWS[0],prompt:'PAGE_TWO'}],page:2,pageSize:10,total:21});await flushPromises();old({items:[{...TRACE_ROWS[0],prompt:'PAGE_ONE'}],page:1,pageSize:10,total:21});await flushPromises();expect(w.text()).toContain('PAGE_TWO');expect(w.text()).not.toContain('PAGE_ONE');w.unmount()
 })

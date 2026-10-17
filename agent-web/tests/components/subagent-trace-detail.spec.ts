@@ -140,7 +140,7 @@ function mountDetail(traceId: number | null = 1, visible = true): VueWrapper {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks()
+  vi.resetAllMocks()
   apiMock.getSubAgentTrace.mockResolvedValue({ ...DETAIL, events: DETAIL.events.map((e) => ({ ...e })) })
 })
 
@@ -244,4 +244,15 @@ describe('SubAgentTraceDetailDialog 追踪详情弹窗', () => {
     expect(wrapper.text()).toContain('未加载到追踪数据。')
     expect(wrapper.find('.subagent-trace-detail__event-list').exists()).toBe(false)
   })
+})
+
+it('reloads the same trace ID for a different agent and rejects the previous result',async()=>{
+ let old!:(v:unknown)=>void;let current!:(v:unknown)=>void;apiMock.getSubAgentTrace.mockImplementationOnce(()=>new Promise(r=>old=r)).mockImplementationOnce(()=>new Promise(r=>current=r))
+ const w=mountDetail();await w.setProps({agentName:'other-agent'});expect(apiMock.getSubAgentTrace).toHaveBeenLastCalledWith('other-agent',1)
+ old({...DETAIL,final_message:'STALE_DETAIL'});await flushPromises();expect(w.text()).not.toContain('STALE_DETAIL');expect(w.text()).toContain('加载中')
+ current({...DETAIL,final_message:'CURRENT_DETAIL'});await flushPromises();expect(w.text()).toContain('CURRENT_DETAIL');w.unmount()
+})
+it('clears detail between visibility cycles and ignores a closed request',async()=>{
+ let old!:(v:unknown)=>void;apiMock.getSubAgentTrace.mockImplementationOnce(()=>new Promise(r=>old=r)).mockResolvedValue({...DETAIL,final_message:'NEW_DETAIL'})
+ const w=mountDetail();await w.setProps({modelValue:false});await w.setProps({modelValue:true});await flushPromises();old({...DETAIL,final_message:'STALE_DETAIL'});await flushPromises();expect(w.text()).toContain('NEW_DETAIL');expect(w.text()).not.toContain('STALE_DETAIL');w.unmount()
 })

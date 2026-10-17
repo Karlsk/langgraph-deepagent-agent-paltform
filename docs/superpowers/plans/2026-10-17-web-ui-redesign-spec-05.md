@@ -60,10 +60,10 @@
 
 **Interfaces:** SubAgentResourceCard props `{agent:SubAgentRow}`，emit `edit/test/history/remove:[]`；primary编辑；仅展示description/版本/模型/绑定数。现有`open-trace(traceId)`、`open-detail(traceId)`及agentName/traceId props保持，父页仍持有详情入口；不新建运行/追踪协议。
 
-- [ ] RED：原精确create/patch/required/未知模型工具回填/命名空间/新旧提交隔离、删除取消与test/history→detail入口保留。卡片不包含system_prompt；`skill_names:null`显示继承，`[]`显示0技能；max_turns提交0仍为0，null仍null，空数组投影保持既有payload规则。
-- [ ] RED：现有keyword API前端接入300ms防抖，timer卸载清理，page/size/query/refresh交给04A；测试/历史/详情切agent（含相同traceId）、关闭重开/卸载及页码乱序不展示旧结果、不清新loading/error。样例与trace数据沿原接口，零真实LLM。
-- [ ] 最小实现Card/Grid/共享分页与工具栏搜索/刷新/创建卡；长表单按“基础信息”“模型与提示词”“资源”分区，现有绑定选择和数值约束不改。辅助dialog只补目标/周期请求守卫及窄屏滚动，不改trace后端或运行状态机。
-- [ ] GREEN：`npm --prefix agent-web run test -- tests/components/subagent-resource-card.spec.ts tests/components/subagent-list.spec.ts tests/components/subagent-test-dialog.spec.ts tests/components/subagent-trace-history.spec.ts tests/components/subagent-trace-detail.spec.ts tests/views/form-surfaces-cross-path.spec.ts --maxWorkers=2`、`run type-check` exit0；提交`feat(web): migrate subagent resources to cards`。
+- [x] RED：原精确create/patch/required/未知模型工具回填/命名空间/新旧提交隔离、删除取消与test/history→detail入口保留。卡片不包含system_prompt；`skill_names:null`显示继承，`[]`显示0技能；max_turns提交0仍为0，null仍null，空数组投影保持既有payload规则。
+- [x] RED：现有keyword API前端接入300ms防抖，timer卸载清理，page/size/query/refresh交给04A；测试/历史/详情切agent（含相同traceId）、关闭重开/卸载及页码乱序不展示旧结果、不清新loading/error。样例与trace数据沿原接口，零真实LLM。
+- [x] 最小实现Card/Grid/共享分页与工具栏搜索/刷新/创建卡；长表单按“基础信息”“模型与提示词”“资源”分区，现有绑定选择和数值约束不改。辅助dialog只补目标/周期请求守卫及窄屏滚动，不改trace后端或运行状态机。
+- [x] GREEN：`npm --prefix agent-web run test -- tests/components/subagent-resource-card.spec.ts tests/components/subagent-list.spec.ts tests/components/subagent-test-dialog.spec.ts tests/components/subagent-trace-history.spec.ts tests/components/subagent-trace-detail.spec.ts tests/views/form-surfaces-cross-path.spec.ts --maxWorkers=2`、`run type-check` exit0；提交`feat(web): migrate subagent resources to cards`。
 
 ## Task 4：联合回归、独立复核、浏览器与文档收口（UI05-D；T05-01–06）
 

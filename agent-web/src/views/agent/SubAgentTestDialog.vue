@@ -10,7 +10,7 @@
  * - 失败：由 request.ts 全局拦截器 ElMessage.error 提示；本组件不重复 toast；
  * - 受 RATE_LIMIT_SUBAGENT_TEST 限流（默认 5 次/分钟）。
  */
-import { ref, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 
 import { testSubAgent, type SubAgentTestResult } from '@/api/subagents'
 import { notifySuccess } from '@/utils/notify'
@@ -37,38 +37,34 @@ const promptText = ref<string>('')
 const submitting = ref(false)
 const result = ref<SubAgentTestResult | null>(null)
 
-/** 弹窗打开时重置状态；agentName 变化时同步刷新（同一弹窗复用打开不同 agent） */
-watch(
-  () => props.modelValue,
-  (visible) => {
-    if (visible) {
-      promptText.value = ''
-      result.value = null
-      submitting.value = false
-    }
-  },
-)
-
-/* -------------------------------------------------------------------------- */
-/*  行为                                                                       */
-/* -------------------------------------------------------------------------- */
-
+let generation = 0
+let disposed = false
+onBeforeUnmount(() => {disposed = true; generation++})
+watch(() => [props.modelValue, props.agentName], () => {
+  generation++
+  promptText.value = ''
+  result.value = null
+  submitting.value = false
+}, {immediate:true, flush:'sync'})
 function closeDialog(): void {
+  generation++
+  submitting.value = false
   emit('update:modelValue', false)
 }
-
 async function handleSubmit(): Promise<void> {
   const text = promptText.value.trim()
-  if (text.length === 0) {
-    return
-  }
+  if (!text || submitting.value || !props.modelValue || disposed) return
+  const request = ++generation
+  const name = props.agentName
+  const current = () => !disposed && props.modelValue && props.agentName === name && request === generation
   submitting.value = true
   try {
-    result.value = await testSubAgent(props.agentName, { prompt: text })
-    notifySuccess(`已测试：${props.agentName}`)
-  } finally {
-    submitting.value = false
-  }
+    const response = await testSubAgent(name, {prompt:text})
+    if (!current()) return
+    result.value = response
+    notifySuccess(`已测试：${name}`)
+  } catch { /* request layer owns error notification */ }
+  finally { if (current()) submitting.value = false }
 }
 
 function durationLabel(seconds: number): string {
@@ -88,10 +84,10 @@ function handleOpenTrace(): void {
   <el-dialog
     :model-value="modelValue"
     :title="`测试子代理 — ${agentName}`"
-    width="640px"
+    width="min(640px, calc(100vw - 32px))"
     append-to-body
     :close-on-click-modal="false"
-    @update:model-value="emit('update:modelValue', $event)"
+    @update:model-value="closeDialog"
   >
     <div class="subagent-test-dialog">
       <p class="subagent-test-dialog__notice">

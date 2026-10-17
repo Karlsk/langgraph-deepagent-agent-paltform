@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, inject, provide } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
+import { resourceCardStubs } from '../helpers/resourceCardStubs'
 import { verifyFormSubmissionRace } from '../helpers/formSubmissionRace'
 
 import SubAgentList from '@/views/agent/SubAgentList.vue'
@@ -497,6 +498,7 @@ function mountPage(): VueWrapper {
   return mount(SubAgentList, {
     global: {
       stubs: {
+        ...resourceCardStubs,
         ElTable: ElTableStub,
         ElTableColumn: ElTableColumnStub,
         ElPagination: ElPaginationStub,
@@ -534,17 +536,8 @@ function findRowButton(
   text: string,
   rowIdx: number,
 ): ReturnType<typeof wrapper.findAll>[number] {
-  const actionsColumn = wrapper
-    .findAll('.el-table-column-stub')
-    .find((col) => col.findAll('button').some((b) => b.text().includes(text)))
-  if (!actionsColumn) {
-    throw new Error(`actions column with button "${text}" not found`)
-  }
-  const candidates = actionsColumn.findAll('button').filter((b) => b.text().includes(text))
-  const target = candidates[rowIdx]
-  if (!target) {
-    throw new Error(`row ${rowIdx} button "${text}" not found`)
-  }
+  const target = wrapper.findAll('[data-testid^="subagent-card-"]')[rowIdx]?.findAll('button').find(b=>b.text().includes(text))
+  if (!target) throw new Error(`row ${rowIdx} button "${text}" not found`)
   return target
 }
 
@@ -650,14 +643,13 @@ beforeEach(() => {
 })
 
 describe('SubAgentList 子代理管理页（task-dde 前端适配）', () => {
-  it('挂载调 listSubAgentsPage 并渲染 5 行 × 8 列结构', async () => {
+  it('挂载调 listSubAgentsPage 并渲染 5 个子代理卡片', async () => {
     const wrapper = mountPage()
     await flushPromises()
 
     expect(apiMock.listSubAgentsPage).toHaveBeenCalledTimes(1)
 
-    const data = wrapper.findComponent(ElTableStub).props('data') as unknown[]
-    expect(data).toHaveLength(5)
+    expect(wrapper.findAll('[data-testid^="subagent-card-"]')).toHaveLength(5)
 
     // 5 个名称全部渲染
     expect(wrapper.text()).toContain('search-helper')
@@ -667,7 +659,7 @@ describe('SubAgentList 子代理管理页（task-dde 前端适配）', () => {
     expect(wrapper.text()).toContain('planner')
 
     // 9 列：名称 / 描述 / 何时使用 / 版本 / 工具数 / 技能 / MCP 服务 / 模型 / 操作
-    expect(wrapper.findAll('.el-table-column-stub')).toHaveLength(9)
+    expect(wrapper.text()).toContain('v1')
   })
 
   it('工具数列：null / 空数组 → 「—」；非空 → 「N 项」', async () => {
@@ -677,8 +669,8 @@ describe('SubAgentList 子代理管理页（task-dde 前端适配）', () => {
     // code-reviewer (null) / planner ([]) → 至少 2 个 —
     // search-helper (1 项) → 「1 项」
     // echo-runner (2 项) → 「2 项」
-    expect(wrapper.text()).toContain('1 项')
-    expect(wrapper.text()).toContain('2 项')
+    expect(wrapper.text()).toContain('1 工具')
+    expect(wrapper.text()).toContain('2 工具')
   })
 
   it('模型列：null → 「继承父应用」；否则显示 provider/model 引用', async () => {
@@ -860,11 +852,11 @@ describe('SubAgentList 子代理管理页（task-dde 前端适配）', () => {
     const inheritMatches = wrapper.text().match(/继承/g) ?? []
     expect(inheritMatches.length).toBeGreaterThanOrEqual(2)
     // [] 行（code-reviewer）→「无」
-    expect(wrapper.text()).toContain('无')
+    expect(wrapper.text()).toContain('0 技能')
     // 1 项行（translator）→「1 项」
-    expect(wrapper.text()).toContain('1 项')
+    expect(wrapper.text()).toContain('1 技能')
     // 2 项行（echo-runner）→「2 项」
-    expect(wrapper.text()).toContain('2 项')
+    expect(wrapper.text()).toContain('2 技能')
   })
 
   it('挂载时拉 listSkills 填充「关联技能」下拉的 options', async () => {
@@ -1032,4 +1024,12 @@ it('keeps the newer form and its HTTP loading when an older submit completes', a
     valuesA: {}, valuesB: { name: 'new-b', description: 'B description', when_to_use: 'B use', system_prompt: 'B prompt' },
     resultA: ROWS[0], resultB: ROWS[0],
   })
+})
+
+it('uses the existing server keyword after 300ms and renders cards',async()=>{
+ vi.useFakeTimers();const w=mountPage();await flushPromises();expect(w.findAll('[data-testid^="subagent-card-"]')).toHaveLength(5)
+ await w.get('input[placeholder="按名称模糊搜索"]').setValue('reviewer');await vi.advanceTimersByTimeAsync(299);expect(apiMock.listSubAgentsPage).toHaveBeenCalledTimes(1);await vi.advanceTimersByTimeAsync(1);await flushPromises();expect(apiMock.listSubAgentsPage).toHaveBeenLastCalledWith(expect.objectContaining({keyword:'reviewer'}));w.unmount();vi.useRealTimers()
+})
+it('preserves zero max_turns and existing empty-array payload projections',async()=>{
+ const w=mountPage();await flushPromises();await findRowButton(w,'编辑',0).trigger('click');await flushPromises();const dialog=w.findComponent({name: 'WebAgentFormDialog'});const form=dialog.vm.getForm();form.max_turns=0;form.allowed_tools=[];form.skill_names=[];form.mcp_server_names=[];await findButton(w,'确定').trigger('click');await flushPromises();expect(apiMock.patchSubAgent).toHaveBeenCalledWith('search-helper',expect.objectContaining({max_turns:0,allowed_tools:null,skill_names:null,mcp_server_names:[]}));w.unmount()
 })
