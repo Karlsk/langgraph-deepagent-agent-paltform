@@ -15,6 +15,7 @@ import type { FormRules } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 
 import WebAgentFormDialog from '@/components/WebAgentFormDialog.vue'
+import { useFormSubmission } from '@/composables/useFormSubmission'
 import WebAgentFormSection from '@/components/WebAgentFormSection.vue'
 import WebAgentTable from '@/components/WebAgentTable.vue'
 import type { TableColumnConfig } from '@/components/WebAgentTable.vue'
@@ -60,6 +61,7 @@ watch(keyword, (value) => {
 const tableRef = ref<{ refresh: () => void }>()
 const dialogRef = ref<InstanceType<typeof WebAgentFormDialog>>()
 const dialogVisible = ref(false)
+const formSubmission = useFormSubmission(dialogRef, dialogVisible)
 const editingId = ref<number | null>(null)
 
 interface ToolOption {
@@ -119,12 +121,12 @@ const rules: FormRules = {
 
 function handleCreate(): void {
   editingId.value = null
-  dialogRef.value?.open()
+  formSubmission.open()
 }
 
 function handleEdit(row: PermissionGroupRow): void {
   editingId.value = row.id
-  dialogRef.value?.open({
+  formSubmission.open({
     name: row.name,
     description: row.description,
     tool_names: [...row.tool_names],
@@ -139,7 +141,7 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
 
   if (!name) return
 
-  dialogRef.value?.setSubmitting(true)
+  const submission = formSubmission.begin()
   try {
     if (editingId.value !== null) {
       const payload: PermissionGroupPatchPayload = { description, tool_names: toolNames }
@@ -149,9 +151,10 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
       await createPermissionGroup(payload)
     }
   } finally {
-    dialogRef.value?.setSubmitting(false)
+    submission.finish()
   }
 
+  if (!submission.isCurrent()) return
   dialogRef.value?.close()
   notifySuccess(`已保存：${name}`)
   tableRef.value?.refresh()

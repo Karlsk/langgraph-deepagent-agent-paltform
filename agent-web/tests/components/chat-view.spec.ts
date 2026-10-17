@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, inject, provide } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
+import { verifyFormSubmissionRace } from '../helpers/formSubmissionRace'
 
 import ChatView from '@/views/chat/ChatView.vue'
 import type { SessionRead } from '@/api/sessions'
@@ -652,5 +653,17 @@ describe('ChatView 列展示', () => {
       name: 'chatSession',
       params: { sessionId: 's-001' },
     })
+  })
+})
+
+
+it('keeps the newer form and its HTTP loading when an older submit completes', async () => {
+  await verifyFormSubmissionRace({
+    mount: mountPage,
+    openA: wrapper => findRowButton(wrapper, '重命名', 0).trigger('click'),
+    openB: wrapper => findButton(wrapper, '新建会话').trigger('click'),
+    apiA: sessionsMock.updateSession, apiB: sessionsMock.createSession,
+    valuesA: {}, valuesB: { name: 'new-b', agent_app_id: 1 },
+    resultA: ROWS[0], resultB: ROWS[0],
   })
 })

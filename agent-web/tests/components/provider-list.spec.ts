@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, inject, provide } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
+import { verifyFormSubmissionRace } from '../helpers/formSubmissionRace'
 
 import ProviderList from '@/views/provider/ProviderList.vue'
 import type {
@@ -708,5 +709,16 @@ describe('ProviderList 软删除文案与回收站入口（task-4e6 前端适配
     await findButton(wrapper, '回收站').trigger('click')
 
     expect(routerPushMock).toHaveBeenCalledWith('/llm/trash')
+  })
+})
+
+it('keeps the newer form and its HTTP loading when an older submit completes', async () => {
+  await verifyFormSubmissionRace({
+    mount: mountPage,
+    openA: wrapper => findRowButton(wrapper, '编辑', 0).trigger('click'),
+    openB: wrapper => findButton(wrapper, '新增提供商').trigger('click'),
+    apiA: apiMock.updateProvider, apiB: apiMock.createProvider,
+    valuesA: {}, valuesB: { name: 'new-b', type: 'OLLAMA', base_url: 'http://localhost:11434', api_key: '' },
+    resultA: ROWS[0]!.provider, resultB: ROWS[0]!.provider,
   })
 })

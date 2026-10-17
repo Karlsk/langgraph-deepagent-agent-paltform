@@ -15,6 +15,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import type { FormRules } from 'element-plus'
 
 import WebAgentFormDialog from '@/components/WebAgentFormDialog.vue'
+import { useFormSubmission } from '@/composables/useFormSubmission'
 import ModelDiscoverDialog from '@/views/provider/ModelDiscoverDialog.vue'
 import {
   createProviderModel,
@@ -47,6 +48,8 @@ const models = ref<ModelConfigRow[]>([])
 const loading = ref(false)
 const dialogRef = ref<InstanceType<typeof WebAgentFormDialog>>()
 const innerDialogVisible = ref(false)
+const formSubmission = useFormSubmission(dialogRef, innerDialogVisible, () => [props.modelValue, props.providerName])
+watch(() => [props.modelValue, props.providerName], () => { innerDialogVisible.value = false }, { flush: 'sync' })
 const editingName = ref<string | null>(null)
 const discoverVisible = ref(false)
 /** ANTHROPIC provider 不支持上游 /models 端点：禁用以避免 422。 */
@@ -107,7 +110,7 @@ function handleCreate(): void {
   formState.context_size = null
   formState.enabled = true
   // 用 WebAgentFormDialog.open() 透传空对象作为 reset；再让模板对 create 模式显示字段
-  dialogRef.value?.open()
+  formSubmission.open()
 }
 
 function handleEdit(row: ModelConfigRow): void {
@@ -117,7 +120,7 @@ function handleEdit(row: ModelConfigRow): void {
   formState.context_size = row.context_size
   formState.enabled = row.enabled
   // 透传整行作为 initial data：WebAgentFormDialog 走 edit 模式（name disabled）
-  dialogRef.value?.open({
+  formSubmission.open({
     name: row.name,
     model_id: row.model_id,
     context_size: row.context_size,
@@ -141,7 +144,7 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
     return
   }
 
-  dialogRef.value?.setSubmitting(true)
+  const submission = formSubmission.begin()
   try {
     if (editingName.value !== null) {
       const payload: Partial<ModelConfigCreatePayload> = {
@@ -160,9 +163,10 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
       await createProviderModel(props.providerName, payload)
     }
   } finally {
-    dialogRef.value?.setSubmitting(false)
+    submission.finish()
   }
 
+  if (!submission.isCurrent()) return
   dialogRef.value?.close()
   notifySuccess(`已保存：${name}`)
   await refresh()

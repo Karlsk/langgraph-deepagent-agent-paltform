@@ -27,6 +27,7 @@ import type { FormRules } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 
 import WebAgentFormDialog from '@/components/WebAgentFormDialog.vue'
+import { useFormSubmission } from '@/composables/useFormSubmission'
 import WebAgentTable from '@/components/WebAgentTable.vue'
 import type { TableColumnConfig } from '@/components/WebAgentTable.vue'
 import McpServerToolsDialog from '@/views/mcp/McpServerToolsDialog.vue'
@@ -129,6 +130,7 @@ watch(keyword, (value) => {
 const tableRef = ref<{ refresh: () => void }>()
 const dialogRef = ref<InstanceType<typeof WebAgentFormDialog>>()
 const dialogVisible = ref(false)
+const formSubmission = useFormSubmission(dialogRef, dialogVisible)
 const editingName = ref<string | null>(null)
 /** 编辑模式快照：用于 patch diff（仅发送实际修改的字段） */
 const editSnapshot = ref<McpFormSnapshot | null>(null)
@@ -361,7 +363,7 @@ function handleCreate(): void {
   editSnapshot.value = null
   // 创建态不传 data，避免 WebAgentFormDialog 切到 edit 模式（mode 决定 name 是否 disabled）；
   // 预填 transport/enabled 走 getForm() 拿 reactive 表单引用写入，Vue 响应式触发 v-if 切换。
-  dialogRef.value?.open()
+  formSubmission.open()
   const form = dialogRef.value?.getForm()
   if (form) {
     form.transport = 'stdio'
@@ -374,7 +376,7 @@ function handleEdit(row: McpServerRow): void {
   const initial = formFromRow(row)
   // WebAgentFormDialog.open() 形参类型是 Record<string, unknown>；McpFormShape
   // 是结构化类型，先转 unknown 再展开为 Record 让 TS 类型对齐（运行时本就兼容）。
-  dialogRef.value?.open({ ...(initial as unknown as Record<string, unknown>) })
+  formSubmission.open({ ...(initial as unknown as Record<string, unknown>) })
   editSnapshot.value = snapshotFromForm(initial)
 }
 
@@ -485,7 +487,7 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
     return
   }
 
-  dialogRef.value?.setSubmitting(true)
+  const submission = formSubmission.begin()
   try {
     if (editingName.value === null) {
       // ===== 创建模式：组装完整 payload =====
@@ -514,6 +516,7 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
         payload.headers = cleanEnv(form.headers ?? {})
       }
       await createMcpServer(payload)
+      if (!submission.isCurrent()) return
       notifySuccess(`已保存：${name}`)
     } else {
       // ===== 编辑模式：仅携带变化的字段（避免 422 nothing to update） =====
@@ -566,12 +569,14 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
       if (current.description !== snapshot.description) patch.description = current.description
       if (current.enabled !== snapshot.enabled) patch.enabled = current.enabled
       await patchMcpServer(editingName.value, patch)
+      if (!submission.isCurrent()) return
       notifySuccess(`已保存：${editingName.value}`)
     }
   } finally {
-    dialogRef.value?.setSubmitting(false)
+    submission.finish()
   }
 
+  if (!submission.isCurrent()) return
   dialogRef.value?.close()
   editSnapshot.value = null
   tableRef.value?.refresh()

@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, inject, provide } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
+import { verifyFormSubmissionRace } from '../helpers/formSubmissionRace'
 
 import PermissionGroupList from '@/views/settings/PermissionGroupList.vue'
 import type {
@@ -537,4 +538,16 @@ it('groups the short permission form into basic information and approval rules',
   expect(sections.map(section => section.get('h3').text())).toEqual(['基础信息', '审批规则'])
   expect(sections.map(section => section.findAll('.el-form-item-stub').length)).toEqual([2, 1])
   wrapper.unmount()
+})
+
+
+it('keeps the newer form and its HTTP loading when an older submit completes', async () => {
+  await verifyFormSubmissionRace({
+    mount: mountPage,
+    openA: wrapper => findRowButton(wrapper, '编辑', 0).trigger('click'),
+    openB: wrapper => findButton(wrapper, '新建权限组').trigger('click'),
+    apiA: apiMock.patchPermissionGroup, apiB: apiMock.createPermissionGroup,
+    valuesA: {}, valuesB: { name: 'new-b', description: 'B description', tool_names: [] },
+    resultA: ROWS[0], resultB: ROWS[0],
+  })
 })

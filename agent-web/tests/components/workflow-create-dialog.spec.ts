@@ -240,3 +240,39 @@ describe('WorkflowCreateDialog 提交', () => {
     expect(wrapper.find('.el-dialog-stub').exists()).toBe(true)
   })
 })
+
+it('ignores an old preflight completion while a new create dialog is submitting', async () => {
+  let resolveA!: (rows: unknown[]) => void
+  let resolveB!: (rows: unknown[]) => void
+  listWorkflowsMock.mockImplementationOnce(() => new Promise(done => { resolveA = done }))
+  listWorkflowsMock.mockImplementationOnce(() => new Promise(done => { resolveB = done }))
+  const wrapper = mountDialog()
+  try {
+    await open(wrapper)
+    await field(wrapper, 'create-name').setValue('A')
+    await field(wrapper, 'create-workflow-id').setValue('workflow-a')
+    await confirmButton(wrapper).trigger('click')
+    await flushPromises()
+    const dialog = wrapper.findComponent({ name: 'WebAgentFormDialog' })
+    dialog.vm.close()
+    await flushPromises()
+    await open(wrapper)
+    await field(wrapper, 'create-name').setValue('B')
+    await field(wrapper, 'create-workflow-id').setValue('workflow-b')
+    await confirmButton(wrapper).trigger('click')
+    await flushPromises()
+    resolveA([])
+    await flushPromises()
+    expect(wrapper.emitted('created')).toBeUndefined()
+    expect(dialog.props('modelValue')).toBe(true)
+    expect(confirmButton(wrapper).attributes('data-loading')).toBe('true')
+    resolveB([])
+    await flushPromises()
+    expect(wrapper.emitted('created')).toEqual([[{ workflowId: 'workflow-b', kind: 'task', name: 'B', description: '' }]])
+  } finally {
+    resolveA?.([])
+    resolveB?.([])
+    await flushPromises()
+    wrapper.unmount()
+  }
+})

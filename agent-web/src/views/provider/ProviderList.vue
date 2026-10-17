@@ -19,6 +19,7 @@ import { Delete } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
 
 import WebAgentFormDialog from '@/components/WebAgentFormDialog.vue'
+import { useFormSubmission } from '@/composables/useFormSubmission'
 import WebAgentTable from '@/components/WebAgentTable.vue'
 import type { TableColumnConfig } from '@/components/WebAgentTable.vue'
 import ProviderModelDialog from '@/views/provider/ProviderModelDialog.vue'
@@ -89,6 +90,7 @@ const router = useRouter()
 const tableRef = ref<{ refresh: () => void }>()
 const dialogRef = ref<InstanceType<typeof WebAgentFormDialog>>()
 const dialogVisible = ref(false)
+const formSubmission = useFormSubmission(dialogRef, dialogVisible)
 const editingName = ref<string | null>(null)
 
 /** ProviderModelDialog 状态：保存当前弹窗对应的 provider 名 + 类型，控制弹窗可见性 */
@@ -121,13 +123,13 @@ const rules: FormRules = {
 /** 弹窗内的 api_key 校验：在 WebAgentFormDialog.validate 后由 handleSubmit 二次校验 */
 function handleCreate(): void {
   editingName.value = null
-  dialogRef.value?.open()
+  formSubmission.open()
 }
 
 function handleEdit(row: ProviderRowWithMeta): void {
   editingName.value = row.provider.name
   // 编辑回填：name/type/base_url 直接来自行；api_key 留空 → 提交时省略 auth_config
-  dialogRef.value?.open({
+  formSubmission.open({
     name: row.provider.name,
     type: row.provider.type,
     base_url: row.provider.base_url,
@@ -168,7 +170,7 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
     return
   }
 
-  dialogRef.value?.setSubmitting(true)
+  const submission = formSubmission.begin()
   try {
     if (editingName.value !== null) {
       // 编辑：name 不可改，仅修改 type / base_url / auth_config（省略 = 保留）
@@ -192,9 +194,10 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
       await createProvider(payload)
     }
   } finally {
-    dialogRef.value?.setSubmitting(false)
+    submission.finish()
   }
 
+  if (!submission.isCurrent()) return
   dialogRef.value?.close()
   notifySuccess(`已保存：${name}`)
   tableRef.value?.refresh()

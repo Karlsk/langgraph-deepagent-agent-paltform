@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, inject, provide } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
+import { verifyFormSubmissionRace } from '../helpers/formSubmissionRace'
 
 import ProviderModelDialog from '@/views/provider/ProviderModelDialog.vue'
 import type { ModelConfigRow } from '@/api/provider'
@@ -441,4 +442,29 @@ describe('ProviderModelDialog 模型管理弹窗', () => {
     )
     expect(apiMock.listProviderModels).toHaveBeenCalledTimes(2)
   })
+})
+
+it('keeps the newer form and its HTTP loading when an older submit completes', async () => {
+  await verifyFormSubmissionRace({
+    mount: () => mountDialog('openai-prod', true),
+    openA: wrapper => findRowButton(wrapper, '编辑', 0).trigger('click'),
+    openB: wrapper => findButton(wrapper, '新增模型').trigger('click'),
+    apiA: apiMock.updateProviderModel, apiB: apiMock.createProviderModel,
+    valuesA: {}, valuesB: { name: 'new-b', model_id: 'model-b', context_size: 0, enabled: false },
+    resultA: MODELS[0], resultB: MODELS[0],
+  })
+})
+
+it.each(['provider', 'visibility'] as const)('closes an inner editor when its owning provider %s changes', async change => {
+  const wrapper = mountDialog('openai-prod', true)
+  await flushPromises()
+  await findRowButton(wrapper, '编辑', 0).trigger('click')
+  await flushPromises()
+  const dialog = wrapper.findComponent({ name: 'WebAgentFormDialog' })
+  expect(dialog.props('modelValue')).toBe(true)
+  await wrapper.setProps(change === 'provider' ? { providerName: 'another-provider' } : { modelValue: false })
+  // The unit outer dialog unmounts slots on close; inspect the new child after reopening.
+  if (change === 'visibility') await wrapper.setProps({ modelValue: true })
+  expect(wrapper.findComponent({ name: 'WebAgentFormDialog' }).props('modelValue')).toBe(false)
+  wrapper.unmount()
 })

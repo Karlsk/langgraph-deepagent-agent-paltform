@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, inject, provide } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
+import { verifyFormSubmissionRace } from '../helpers/formSubmissionRace'
 
 import SubAgentList from '@/views/agent/SubAgentList.vue'
 import type {
@@ -1019,5 +1020,16 @@ describe('SubAgentList 子代理管理页（task-dde 前端适配）', () => {
     expect(detailStub.exists()).toBe(true)
     expect(detailStub.attributes('data-agent-name')).toBe('search-helper')
     expect(detailStub.attributes('data-trace-id')).toBe('7')
+  })
+})
+
+it('keeps the newer form and its HTTP loading when an older submit completes', async () => {
+  await verifyFormSubmissionRace({
+    mount: mountPage,
+    openA: wrapper => findRowButton(wrapper, '编辑', 0).trigger('click'),
+    openB: wrapper => findButton(wrapper, '新建子代理').trigger('click'),
+    apiA: apiMock.patchSubAgent, apiB: apiMock.createSubAgent,
+    valuesA: {}, valuesB: { name: 'new-b', description: 'B description', when_to_use: 'B use', system_prompt: 'B prompt' },
+    resultA: ROWS[0], resultB: ROWS[0],
   })
 })

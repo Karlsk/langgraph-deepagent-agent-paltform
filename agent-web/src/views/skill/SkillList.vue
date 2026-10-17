@@ -15,6 +15,7 @@ import type { FormRules } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 
 import WebAgentFormDialog from '@/components/WebAgentFormDialog.vue'
+import { useFormSubmission } from '@/composables/useFormSubmission'
 import WebAgentTable from '@/components/WebAgentTable.vue'
 import type { TableColumnConfig } from '@/components/WebAgentTable.vue'
 import SkillContentDialog from '@/views/skill/SkillContentDialog.vue'
@@ -78,11 +79,15 @@ watch(keyword, (value) => {
 const tableRef = ref<{ refresh: () => void }>()
 const dialogRef = ref<InstanceType<typeof WebAgentFormDialog>>()
 const dialogVisible = ref(false)
+const formSubmission = useFormSubmission(dialogRef, dialogVisible)
 const editingName = ref<string | null>(null)
+const bodyLoading = ref(false)
 let contentGeneration = 0
 let bodyRevision = 0
 watch(() => dialogRef.value?.getForm().body, () => { bodyRevision++ }, { flush: 'sync' })
-watch(dialogVisible, visible => { if (!visible) contentGeneration++ }, { flush: 'sync' })
+watch(dialogVisible, visible => {
+  if (!visible) { contentGeneration++; bodyLoading.value = false }
+}, { flush: 'sync' })
 onBeforeUnmount(() => { contentGeneration++ })
 
 /** 查看正文弹窗状态 */
@@ -190,23 +195,25 @@ const rules: FormRules = {
 
 function handleCreate(): void {
   contentGeneration++
+  bodyLoading.value = false
   editingName.value = null
   currentDescription.value = ''
-  dialogRef.value?.open()
+  formSubmission.open()
 }
 
 /**
- * 打开编辑弹窗：先开弹窗（body 字段显示「加载中…」占位文案），再异步拉 body 内容回填，
+ * 打开编辑弹窗：先开弹窗并显示独立加载提示（正文值为空），再异步拉 body 内容回填，
  * 避免大段 markdown 一次性手动复制到表单。错误由统一拦截器提示。
  */
 async function handleEdit(row: SkillRow): Promise<void> {
   const request = ++contentGeneration
+  bodyLoading.value = true
   editingName.value = row.name
   currentDescription.value = row.description
-  dialogRef.value?.open({
+  formSubmission.open({
     name: row.name,
     description: row.description,
-    body: '加载中…',
+    body: '',
   } satisfies SkillFormShape)
   const revision = bodyRevision
   const canApply = () => request === contentGeneration && dialogVisible.value && revision === bodyRevision
@@ -222,6 +229,8 @@ async function handleEdit(row: SkillRow): Promise<void> {
     if (form && canApply()) {
       form.body = ''
     }
+  } finally {
+    if (request === contentGeneration && dialogVisible.value) bodyLoading.value = false
   }
 }
 
@@ -263,7 +272,7 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
     return
   }
 
-  dialogRef.value?.setSubmitting(true)
+  const submission = formSubmission.begin()
   try {
     if (editingName.value !== null) {
       // 编辑：name 不可改，同时更新 description + body（与后端 PATCH 语义一致；
@@ -275,9 +284,10 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
       await createSkill(payload)
     }
   } finally {
-    dialogRef.value?.setSubmitting(false)
+    submission.finish()
   }
 
+  if (!submission.isCurrent()) return
   dialogRef.value?.close()
   notifySuccess(`已保存：${name}`)
   tableRef.value?.refresh()
@@ -400,6 +410,7 @@ function truncatedDescription(text: string): string {
           />
         </el-form-item>
         <el-form-item label="正文" prop="body">
+          <p v-if="bodyLoading" class="app-form-help" role="status">正文加载中，可直接填写正文。</p>
           <div class="skill-body-toolbar">
             <span class="skill-body-toolbar__tip">
               {{ mode === 'create'

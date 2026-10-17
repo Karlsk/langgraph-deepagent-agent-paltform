@@ -16,6 +16,7 @@ import { onMounted, ref } from 'vue'
 import type { FormRules } from 'element-plus'
 
 import WebAgentFormDialog from '@/components/WebAgentFormDialog.vue'
+import { useFormSubmission } from '@/composables/useFormSubmission'
 import WebAgentTable from '@/components/WebAgentTable.vue'
 import type { TableColumnConfig } from '@/components/WebAgentTable.vue'
 import {
@@ -58,6 +59,7 @@ async function api(query: PageQuery): Promise<PageResult<SubAgentRow>> {
 const tableRef = ref<{ refresh: () => void }>()
 const dialogRef = ref<InstanceType<typeof WebAgentFormDialog>>()
 const dialogVisible = ref(false)
+const formSubmission = useFormSubmission(dialogRef, dialogVisible)
 const editingName = ref<string | null>(null)
 
 /** 测试运行弹窗状态 */
@@ -245,12 +247,12 @@ const rules: FormRules = {
 
 function handleCreate(): void {
   editingName.value = null
-  dialogRef.value?.open()
+  formSubmission.open()
 }
 
 function handleEdit(row: SubAgentRow): void {
   editingName.value = row.name
-  dialogRef.value?.open({
+  formSubmission.open({
     name: row.name,
     description: row.description,
     when_to_use: row.when_to_use,
@@ -324,7 +326,7 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
     return
   }
 
-  dialogRef.value?.setSubmitting(true)
+  const submission = formSubmission.begin()
   try {
     const { create, patch } = buildPayload(form)
     if (editingName.value !== null) {
@@ -334,9 +336,10 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
       await createSubAgent(create)
     }
   } finally {
-    dialogRef.value?.setSubmitting(false)
+    submission.finish()
   }
 
+  if (!submission.isCurrent()) return
   dialogRef.value?.close()
   notifySuccess(`已保存：${name}`)
   tableRef.value?.refresh()

@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, inject, provide } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
+import { verifyFormSubmissionRace } from '../helpers/formSubmissionRace'
 
 import SkillList from '@/views/skill/SkillList.vue'
 import type {
@@ -540,7 +541,7 @@ describe('SkillList 技能管理页（task-4e6 CRUD 前端适配）', () => {
     await flushPromises()
 
     await findRowButton(wrapper, '编辑', 0).trigger('click')
-    // handleEdit 是 async：先 open 弹窗（body='加载中…'），再 await getSkillContent 回填
+    // handleEdit 是 async：先 open 弹窗（body=''，独立加载提示），再 await getSkillContent 回填
     await flushPromises()
     await flushPromises()
 
@@ -965,9 +966,11 @@ describe.each(['success', 'failure'] as const)('late skill body %s', outcome => 
     const body = wrapper.findAll('textarea')[1]!
     await body.setValue('user typed then reconsidered')
     await body.setValue(finalBody)
+    expect(wrapper.find('[role="status"]').exists()).toBe(true)
     settle()
     await flushPromises()
     expect(body.element).toHaveProperty('value', finalBody)
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
     expect(apiMock.patchSkill).not.toHaveBeenCalled()
     wrapper.unmount()
   })
@@ -996,7 +999,7 @@ describe.each(['success', 'failure'] as const)('late skill body %s', outcome => 
     if (action !== 'unmount') wrapper.unmount()
   })
 })
-it('clears the untouched loading placeholder when the current body request fails', async () => {
+it('keeps the body empty when the current body request fails', async () => {
   apiMock.getSkillContent.mockRejectedValueOnce(new Error('read unavailable'))
   const wrapper = mountPage()
   await flushPromises()
@@ -1004,4 +1007,38 @@ it('clears the untouched loading placeholder when the current body request fails
   await flushPromises()
   expect(wrapper.findAll('textarea')[1]!.element).toHaveProperty('value', '')
   wrapper.unmount()
+})
+
+
+it('keeps the newer form and its HTTP loading when an older submit completes', async () => {
+  await verifyFormSubmissionRace({
+    mount: mountPage,
+    openA: wrapper => findRowButton(wrapper, '编辑', 0).trigger('click'),
+    openB: wrapper => findButton(wrapper, '新建技能').trigger('click'),
+    apiA: apiMock.patchSkill, apiB: apiMock.createSkill,
+    valuesA: {}, valuesB: { name: 'new-b', description: 'B description', body: 'B body' },
+    resultA: ROWS[0], resultB: ROWS[0],
+  })
+})
+
+it('never submits a loading indicator as skill body and allows a real manually supplied body', async () => {
+  let finishRead!: (value: SkillContentRead) => void
+  apiMock.getSkillContent.mockImplementationOnce(() => new Promise(done => { finishRead = done }))
+  const wrapper = mountPage()
+  try {
+    await flushPromises()
+    await findRowButton(wrapper, '编辑', 0).trigger('click')
+    await findButton(wrapper, '确定').trigger('click')
+    await flushPromises()
+    expect(apiMock.patchSkill).not.toHaveBeenCalled()
+    expect(wrapper.get('[role="status"]').text()).toContain('正文加载中')
+    await wrapper.get('textarea[placeholder^="请输入 SKILL.md 正文"]').setValue('Actual user body')
+    await findButton(wrapper, '确定').trigger('click')
+    await flushPromises()
+    expect(apiMock.patchSkill).toHaveBeenCalledExactlyOnceWith('pdf-reader', { description: ROWS[0]!.description, body: 'Actual user body' })
+  } finally {
+    finishRead?.({ name: 'pdf-reader', content: 'late original body' })
+    await flushPromises()
+    wrapper.unmount()
+  }
 })

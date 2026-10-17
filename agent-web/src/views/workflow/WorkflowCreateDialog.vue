@@ -19,6 +19,7 @@ import { ref, watch } from 'vue'
 import type { FormRules } from 'element-plus'
 
 import WebAgentFormDialog from '@/components/WebAgentFormDialog.vue'
+import { useFormSubmission } from '@/composables/useFormSubmission'
 import { listWorkflows } from '@/api/workflow'
 import { notifyError } from '@/utils/notify'
 
@@ -34,6 +35,7 @@ const KINDS = [
 
 const dialogRef = ref<InstanceType<typeof WebAgentFormDialog>>()
 const visible = ref(false)
+const formSubmission = useFormSubmission(dialogRef, visible)
 const idTouched = ref(false)
 let stopNameWatch: (() => void) | null = null
 
@@ -63,7 +65,7 @@ function slug(name: string): string {
 function open(): void {
   stopNameWatch?.()
   idTouched.value = false
-  dialogRef.value?.open()
+  formSubmission.open()
   const form = dialogRef.value?.getForm()
   if (!form) return
   form.kind = 'task'
@@ -86,22 +88,24 @@ function watchName(form: Record<string, unknown>): () => void {
 async function onSubmit(data: Record<string, unknown>): Promise<void> {
   const dialog = dialogRef.value
   if (!dialog) return
-  dialog.setSubmitting(true)
+  const submission = formSubmission.begin()
   const workflowId = String(data.workflow_id ?? '').trim()
   const kind: 'task' | 'chat' = data.kind === 'chat' ? 'chat' : 'task'
   const name = String(data.name ?? '').trim()
   const description = String(data.description ?? '').trim()
   try {
     const existing = await listWorkflows()
+    if (!submission.isCurrent()) return
     if (existing.some((row) => row.workflow_id === workflowId)) {
       notifyError(`Workflow ID「${workflowId}」已存在；保存会整体覆盖同名工作流，请换一个 ID`)
-      dialog.setSubmitting(false)
+      submission.finish()
       return
     }
   } catch {
     // 预检失败不阻断：错误提示由统一请求层承担，保存时后端仍会拒绝冲突。
   }
-  dialog.setSubmitting(false)
+  if (!submission.isCurrent()) return
+  submission.finish()
   visible.value = false
   emit('created', { workflowId, kind, name, description })
 }

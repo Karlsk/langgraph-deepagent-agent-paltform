@@ -20,6 +20,7 @@ import { useRouter } from 'vue-router'
 import type { FormRules } from 'element-plus'
 
 import WebAgentFormDialog from '@/components/WebAgentFormDialog.vue'
+import { useFormSubmission } from '@/composables/useFormSubmission'
 import WebAgentTable from '@/components/WebAgentTable.vue'
 import type { TableColumnConfig } from '@/components/WebAgentTable.vue'
 import { listAgentApps, type AgentAppRow } from '@/api/agentapps'
@@ -112,6 +113,7 @@ function createdAtLabel(row: SessionRead): string {
 
 const dialogRef = ref<InstanceType<typeof WebAgentFormDialog>>()
 const dialogVisible = ref(false)
+const formSubmission = useFormSubmission(dialogRef, dialogVisible)
 /** 编辑模式持有目标 session_id；null 表示新建 */
 const editingSessionId = ref<string | null>(null)
 
@@ -126,12 +128,12 @@ const rules: FormRules = {
 
 function handleCreate(): void {
   editingSessionId.value = null
-  dialogRef.value?.open()
+  formSubmission.open()
 }
 
 function handleRename(row: SessionRead): void {
   editingSessionId.value = row.session_id
-  dialogRef.value?.open({
+  formSubmission.open({
     agent_app_id: row.agent_app_id,
     name: row.name,
   } satisfies SessionFormShape)
@@ -139,7 +141,7 @@ function handleRename(row: SessionRead): void {
 
 async function handleSubmit(data: Record<string, unknown>): Promise<void> {
   const form = data as unknown as Partial<SessionFormShape>
-  dialogRef.value?.setSubmitting(true)
+  const submission = formSubmission.begin()
   try {
     if (editingSessionId.value !== null) {
       const name = (form.name ?? '').trim()
@@ -157,9 +159,10 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
       })
     }
   } finally {
-    dialogRef.value?.setSubmitting(false)
+    submission.finish()
   }
 
+  if (!submission.isCurrent()) return
   dialogRef.value?.close()
   notifySuccess(editingSessionId.value !== null ? '已重命名' : '已创建会话')
   editingSessionId.value = null

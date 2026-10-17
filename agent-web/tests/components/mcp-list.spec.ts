@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, inject, provide } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
+import { verifyFormSubmissionRace } from '../helpers/formSubmissionRace'
 
 import McpList from '@/views/mcp/McpList.vue'
 import type {
@@ -715,5 +716,17 @@ describe('McpList MCP 管理页（task-ccc 前端适配）', () => {
     )
     // 刷新：第二次 listMcpServersPage
     expect(apiMock.listMcpServersPage).toHaveBeenCalledTimes(2)
+  })
+})
+
+
+it('keeps the newer form and its HTTP loading when an older submit completes', async () => {
+  await verifyFormSubmissionRace({
+    mount: mountPage,
+    openA: wrapper => findRowButton(wrapper, '编辑', 0).trigger('click'),
+    openB: wrapper => findButton(wrapper, '新建 MCP').trigger('click'),
+    apiA: apiMock.patchMcpServer, apiB: apiMock.createMcpServer,
+    valuesA: { description: 'A changed' }, valuesB: { name: 'new-b', transport: 'stdio', command: 'python', args: [], env: {}, enabled: true },
+    resultA: ROWS[0], resultB: ROWS[0],
   })
 })

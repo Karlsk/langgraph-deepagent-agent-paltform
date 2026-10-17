@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, inject, provide } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
+import { verifyFormSubmissionRace } from '../helpers/formSubmissionRace'
 
 import AgentList from '@/views/agent/AgentList.vue'
 import type {
@@ -1049,5 +1050,17 @@ describe('shared form sections and delayed options', () => {
     expect(mcpMock.listToolCatalog).toHaveBeenCalledTimes(1)
     expect(apiMock.createAgentApp).not.toHaveBeenCalled()
     wrapper.unmount()
+  })
+})
+
+
+it('keeps the newer form and its HTTP loading when an older submit completes', async () => {
+  await verifyFormSubmissionRace({
+    mount: mountPage,
+    openA: wrapper => findRowButton(wrapper, '编辑', 0).trigger('click'),
+    openB: wrapper => findButton(wrapper, '新建 Agent').trigger('click'),
+    apiA: apiMock.patchAgentApp, apiB: apiMock.createAgentApp,
+    valuesA: {}, valuesB: { name: 'new-b', system_prompt: 'B prompt' },
+    resultA: ROWS[0], resultB: ROWS[0],
   })
 })

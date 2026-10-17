@@ -22,6 +22,7 @@ import type { FormRules } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 
 import WebAgentFormDialog from '@/components/WebAgentFormDialog.vue'
+import { useFormSubmission } from '@/composables/useFormSubmission'
 import WebAgentFormSection from '@/components/WebAgentFormSection.vue'
 import WebAgentTable from '@/components/WebAgentTable.vue'
 import type { TableColumnConfig } from '@/components/WebAgentTable.vue'
@@ -84,6 +85,7 @@ watch(keyword, (value) => {
 const tableRef = ref<{ refresh: () => void }>()
 const dialogRef = ref<InstanceType<typeof WebAgentFormDialog>>()
 const dialogVisible = ref(false)
+const formSubmission = useFormSubmission(dialogRef, dialogVisible)
 /** 编辑中的应用 id；null 表示创建态 */
 const editingId = ref<number | null>(null)
 /** 编辑中的应用是否已发布（弹窗内提示回退 draft 语义） */
@@ -318,7 +320,7 @@ const rules: FormRules = {
 function handleCreate(): void {
   editingId.value = null
   editingPublished.value = false
-  dialogRef.value?.open()
+  formSubmission.open()
   // open() 不带 data → formModel 为空；落创建态默认值（engine 必须显式为 deepagents）
   Object.assign(dialogRef.value?.getForm() ?? {}, createFormDefaults())
 }
@@ -326,7 +328,7 @@ function handleCreate(): void {
 function handleEdit(row: AgentAppRow): void {
   editingId.value = row.id
   editingPublished.value = row.status === 'published'
-  dialogRef.value?.open({
+  formSubmission.open({
     name: row.name,
     engine: row.engine,
     workflow_id: row.workflow_id ?? '',
@@ -423,7 +425,7 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
     return
   }
 
-  dialogRef.value?.setSubmitting(true)
+  const submission = formSubmission.begin()
   try {
     const { create, patch } = buildPayload(form)
     if (editingId.value !== null) {
@@ -433,9 +435,10 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
       await createAgentApp(create)
     }
   } finally {
-    dialogRef.value?.setSubmitting(false)
+    submission.finish()
   }
 
+  if (!submission.isCurrent()) return
   dialogRef.value?.close()
   notifySuccess(`已保存：${name}`)
   tableRef.value?.refresh()
