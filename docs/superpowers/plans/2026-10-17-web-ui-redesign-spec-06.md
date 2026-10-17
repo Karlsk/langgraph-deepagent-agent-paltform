@@ -1,6 +1,6 @@
 # Web UI Spec06 提供商与模型界面 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. 沿用当前会话实施，阶段末尾一次fresh-context整段独立复核，不逐任务派代理。
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking. 沿用当前会话实施，阶段末尾一次fresh-context整段独立复核，不逐任务派代理。
 
 **Goal:** 提供商接公共卡片和分页，模型管理/发现/回收站保留紧凑表格与原业务，并让弹窗、异步操作和确认始终归属正确目标。
 
@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - 当前基线`workflow-reimp`/`256a67e8`，干净；workflow-config01–04/Web01–05+04A已完成。381源/测试/配置/依赖指纹匹配当前05复验：1728/186通过、type/build通过；本阶段新跑定向51/6通过3.00s。沿用inline、本地当前分支、无worktree、本地conventional commits；不push/merge/deploy。产品未上线，单一当前契约，无历史兼容/迁移。
-- 生产改动仅`agent-web/src/views/provider/`；相关测试、规范/计划/验收文档随任务交付。不改backend/API路径参数payload/认证/request/provider解析/模型装配/router/依赖/共享Card/Grid/Table/FormDialog/usePagination。HTTP全部通过原API。
+- 生产改动为`agent-web/src/views/provider/`，以及用户2026-10-18明确批准的`agent-web/src/api/provider.ts`可选本地isCurrent转发；相关测试、规范/计划/验收文档随任务交付。不改backend/API路径参数payload/认证/request/provider解析/模型装配/router/依赖/共享Card/Grid/Table/FormDialog/usePagination。HTTP全部通过原API。
 - **已确认范围（2026-10-17）：** 用户明确选择“按现有能力收口，不新增恢复”。T06-02及验收4已同步为现有查看详情、永久删除及原确认；不添加恢复按钮或后端接口。用户随后明确“开始实施”，四任务计划已批准；并要求再次核实已有回收站能力。
 - 原接口`ProviderRowWithMeta {provider:ProviderRow;model_count:number;health:ProviderHealthSnapshot}`足够卡片；model_count统计enabled且non-deleted模型，文案为“已启用模型”，不当总模型数。0显示0、缺失显示未知，health UNKNOWN显示未探测，enabled与health分开；不逐provider读取详情/模型来拼卡片、不自动探活、不伪造时间。
 - 主入口模型管理；菜单编辑/测试连接/软删除。disabled时测试disabled及可读原因，handler同样guard，其他操作不受影响；per-provider测试pending，捕获id/name/配置快照及请求token，编辑/软删或观察到配置变化/卸载使旧响应失效。结果沿原POST test→通知→刷新分页行健康，不新增持久健康缓存或改服务端探测语义。
@@ -34,7 +34,7 @@
 
 ## Task 1：提供商卡片、真实分页及原凭据/探活（UI06-A/B；T06-01/02/03/05）
 
-**Files:** 新`agent-web/src/views/provider/ProviderResourceCard.vue`、`agent-web/tests/components/provider-resource-card.spec.ts`、`agent-web/tests/fixtures/provider-surfaces.ts`；改`ProviderList.vue`和`tests/components/provider-list.spec.ts`。不改provider.ts。
+**Files:** 新`agent-web/src/views/provider/ProviderResourceCard.vue`、`agent-web/tests/components/provider-resource-card.spec.ts`、`agent-web/tests/fixtures/provider-surfaces.ts`；改`ProviderList.vue`和`tests/components/provider-list.spec.ts`。首轮不改provider.ts；集中补修按2026-10-18批准增加可选本地isCurrent，HTTP契约保持。
 
 **Interfaces:** ProviderResourceCard props `{row:ProviderRowWithMeta;testing?:boolean}`，emits `models/edit/test/remove:[]`；消费04 Card/Grid及04A usePagination冻结接口。主models→现有ProviderModelDialog，三个菜单事件只进相应处理函数，stable key=provider.id。仅在所属页面内部管理probe身份，不作为公开DTO或存储。
 
@@ -47,7 +47,7 @@
 
 **Files:** 改`agent-web/src/views/provider/ProviderModelDialog.vue`、`ModelDiscoverDialog.vue`及现有`tests/components/provider-model-dialog.spec.ts`、`model-discover-dialog.spec.ts`。共享FormDialog不变。
 
-**Interfaces:** ProviderModelDialog原props `{providerName:string;providerType?:ProviderType;modelValue:boolean}`、emit update:modelValue；ModelDiscoverDialog原props `{providerName:string;modelValue:boolean}`、emit update:modelValue/created 保持。`list/create/update/deleteProviderModel`和discoverProviderModels签名/payload不变。
+**Interfaces:** ProviderModelDialog原props `{providerName:string;providerType?:ProviderType;modelValue:boolean}`、emit update:modelValue；ModelDiscoverDialog原props `{providerName:string;modelValue:boolean}`、emit update:modelValue/created 保持。`list/create/update/deleteProviderModel`和discoverProviderModels的HTTP契约/payload不变；集中补修按2026-10-18批准增加可选本地isCurrent。
 
 - [x] RED：保留现有11项模型与8项发现用例（CRUD/取消/提交及列表归属等），补充ANTHROPIC入口、context_size=0/null、enabled:false、name/model_id/ref身份区分，以及模型列表失败error/retry不当无模型；A/B/关闭重开晚success/error/finally及卸载不装旧结果。内层关闭不重读父数据，宿主关闭/换名同时关闭两个子dialog。
 - [x] RED：发现A慢→B较新/关闭重开、两次fetch乱序、晚失败不清B数据/选中/pending。`selection-change`只选当前结果，fetch开始按原规则清选择；取消不create。批量捕获A和targets后props切B，所有create仍`('A',{name:id,model_id:id,enabled:true})`，不向B写；旧batch完成不emit当前created/不通知新目标/不清新creating，当前全成功/全失败/部分失败原文案与created规则保持。
@@ -67,25 +67,27 @@
 
 ## Task 4：联合验收、整段复核与文档收口（UI06-D；T06-01–05）
 
-**Files:** 新`agent-web/tests/views/provider-pagination.spec.ts`；更新本Spec、共享README/前端README、计划，新增`docs/changelog/web-ui-redesign/spec-06-verification.md`。唯一账本与原始证据`evidence/spec-06/`。
+**Files:** 新`agent-web/tests/views/provider-pagination.spec.ts`、`provider-request-ownership.spec.ts`及`tests/provider-api-context.spec.ts`；更新本Spec、共享README/前端README、计划，新增`docs/changelog/web-ui-redesign/spec-06-verification.md`。唯一账本与原始证据`evidence/spec-06/`。
 
 **Interfaces:** Task1卡片→原模型dialog、Task2原created→所属模型refresh、Task3原hard-deleted→当前回收站refresh，事件及DTO不扩展。后续07–11不实施。
 
-- [ ] 参数化真实ProviderList+API投影验证21条末页唯一项软删page3→2有界补读、keyword300ms+A/B晚响应、size20/刷新保query、loading/empty/no-match/error/retry、零自动test/详情/模型N+1；回收站本地分页与硬删headers原测试仍在。普通模型列表与批量不转卡片。
-- [ ] 最终全量Vitest一次带V8及耗时/JSON报告，所有本轮触及业务核心逐模块行≥80%，type-check/build exit0；按受影响失败/修复才重跑门禁。审计backend/API/request/auth/router/解析装配/依赖无修改。单元测试TCP/fetch guard隔离真实网络/模型；性能只报告有界补读/无N+1/时长，不声明生产SLO。
-- [ ] 专属loopback fake：活跃卡片与回收站两页×两主题×1440×900/1280×800/1920×1080/768×900/390×844共20布局，活跃菜单10组合；额外两主题390/768及桌面模型管理→编辑/发现、长表格/多模型/endpoint/ref、滚动/选中/hover/disabled/0/UNKNOWN、Tab/Enter/方向键/Escape逐层关闭、内层关闭焦点回原父按钮且父数据保留、软删取消及硬删输入错名/取消/错误。模型fetch/create及测试connection均fake，不调用真实上游/凭据/LLM/数据库或删除真实数据；记录实际.el-dialog边界、console/network，不能只量overlay或把零面板当通过。
-- [ ] 一次fresh-context整段最终代码复核覆盖完整变更及五项Review Focus，Critical/Important按真实影响分级后集中一轮TDD修复+全量门禁；无二次同范围review。全部Declined逐项裁决及成本、Minor延期逐项保存并在最终答复完整列出；轮次耗尽不降级阻断项。
-- [ ] **清scratch前**持久保存可读命令/退出码、任务映射、复核包/裁决、源/测试/配置/依赖指纹及浏览器截图。随后rdp-verification逐项验收七维；所有必需PASS或有依据N/A后同步Spec/README/报告/计划真实状态。只清本计划owned页/视口/主题/服务/scratch，evidence保留忽略；提交`docs(web): verify provider surface delivery`，最后finishing按既定保持当前分支，不push/merge。
+- [x] 参数化真实ProviderList+API投影验证21条末页唯一项软删page3→2有界补读、keyword300ms+A/B晚响应、size20/刷新保query、loading/empty/no-match/error/retry、零自动test/详情/模型N+1；回收站本地分页与硬删headers原测试仍在。普通模型列表与批量不转卡片。
+- [x] 最终全量Vitest一次带V8及耗时/JSON报告，所有本轮触及业务核心逐模块行≥80%，type-check/build exit0；按受影响失败/修复才重跑门禁。审计backend/request/auth/router/解析装配/依赖无修改；API仅批准的本地isCurrent转发。单元测试TCP/fetch guard隔离真实网络/模型；性能只报告有界补读/无N+1/时长，不声明生产SLO。
+- [x] 专属loopback fake：活跃卡片与回收站两页×两主题×1440×900/1280×800/1920×1080/768×900/390×844共20布局，活跃菜单10组合；额外两主题390/768及桌面模型管理→编辑/发现、长表格/多模型/endpoint/ref、滚动/选中/hover/disabled/0/UNKNOWN、Tab/Enter/方向键/Escape逐层关闭、内层关闭焦点回原父按钮且父数据保留、软删取消及硬删输入错名/取消/错误。模型fetch/create及测试connection均fake，不调用真实上游/凭据/LLM/数据库或删除真实数据；记录实际.el-dialog边界、console/network，不能只量overlay或把零面板当通过。
+- [x] 一次fresh-context整段最终代码复核覆盖完整变更及五项Review Focus，Critical/Important按真实影响分级后集中一轮TDD修复+全量门禁；无二次同范围review。全部Declined逐项裁决及成本、Minor延期逐项保存并在最终答复完整列出；轮次耗尽不降级阻断项。
+- [x] **清scratch前**持久保存可读命令/退出码、任务映射、复核包/裁决、源/测试/配置/依赖指纹及浏览器截图。随后rdp-verification逐项验收七维；所有必需PASS或有依据N/A后同步Spec/README/报告/计划真实状态。只清本计划owned页/视口/主题/服务/scratch，evidence保留忽略；提交`docs(web): verify provider surface delivery`，最后finishing按既定保持当前分支，不push/merge。
 
 ## 自检与批准
 
 覆盖UI06-A→Task1/2/3、B→1、C→2/3、D→4，T06-01→1/4、02→1/3/4、03→1/2/4、04→2/3/4、05→1–4。Card主models与原dialog消费者一致；模型created及trash hard-deleted签名未变；所有共用接口复用03/04/04A，无新资源契约。五类Review Focus各有拥有者与对应回归。预算2–3人天的既有领域展示及身份修正，无新provider服务或运行状态机。
 
-**当前：用户已明确批准开始实施。** 再核实确认已有软删除、墓碑列表/详情/模型与永久删除；无恢复端点。后端同名创建自动清墓碑，页面旧提示随Task1纠正。沿用inline/当前分支/无worktree/末尾一次整段复核。
+**当前：四任务已完成实施与验收，见Spec06验证报告。** 再核实确认已有软删除、墓碑列表/详情/模型与永久删除；无恢复端点。后端同名创建自动清墓碑，页面旧提示随Task1纠正。沿用inline/当前分支/无worktree/末尾一次整段复核。
 
 
-## 整段复核后的进度
+## 整段复核与最终关闭（2026-10-18）
 
-`256a67e8..2e2d9145`已提交四个实现提交；1772项/189文件、type/build与浏览器通过属于该快照。一次fresh-context复核发现0 Critical、2 Important、0 Minor。选择错位的集中修复RED→GREEN完成（15项），本批次targets快照不变、当前选择允许继续更新。旧HTTP失败需API包装转发现有isCurrent，因本计划文件与签名限制已请求用户最小范围扩展，答复前不改API。新真实拦截器回归为3失败/1通过，保留可复现待修复证据。Task4及最终验收未完成，后续响应到达后沿用本轮集中修复，不重新整段review。
+一次fresh-context复核发现0 Critical、2 Important、0 Minor，按计划集中一轮修复。选择错位修复`8311d5c6`，RED→GREEN15项，当前改选不改变执行中targets快照。用户明确批准API包装可选isCurrent扩展后，旧HTTP错误归属修复`20596746`；真实Axios/interceptor10项RED9失败/1通过→GREEN10通过，另4项API边界契约锁定原字段和确认头。
 
-全部Declined及成本保存在唯一账本与验证记录：恢复按用户排除；未观察的远端同名重建需要后端实体版本前置条件，当前name寻址无法保证。无延期Minor。完整可读证据保存在ignored evidence/spec-06/，本计划scratch在最终门禁关闭前保留以便继续。
+最终受验代码`256a67e8..20596746`，1787项/191文件、type-check/build、7模块逐模块行97.2%–100%通过。首次补修API行79.72%未达到80，补充契约测试后重跑最终全量通过，未以旧结果冒充新证据。20页面/10菜单/6嵌套/6墓碑详情及两项补修真实浏览器通过；回调补修无CSS/布局结构变化，原几何证据继续适用。无第二次同范围review。
+
+全部Declined及成本：恢复按用户排除，无undelete入口但现有查看/永久删除保留；未观察的跨客户端同名删除重建仍依当前name写接口，缺少实体版本前置条件不能保证隐藏并发下后续写入仍指向旧实体。无延期Minor。完整复核、账本、源/测试/环境指纹、命令和截图保存在本地ignored evidence/spec-06/，先持久保存后清本计划scratch及owned服务/页，主题/视口恢复；rdp-verification七维报告PASS。按既定保留当前分支、本地提交，不push/merge。

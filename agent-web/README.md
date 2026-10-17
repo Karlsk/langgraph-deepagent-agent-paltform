@@ -333,3 +333,14 @@ MCP卡的启用与最近探测健康独立；列表DTO没有工具计数，未�
 技能“生成正文”菜单进入原编辑和生成流程，生成回填草稿后仍需保存；正文自动加载不当手写冲突，等待期间手写修改保留并提示。单条同步loading按name，最近发起操作拥有共享报告；目录预览/应用/结果保持原语义。子代理摘要使用description，卡片区分技能null继承和[]=0，提交仍沿用既有空工具/技能数组→null、空MCP→[]与显式0规则。表单依次分基础信息、连接/正文或模型提示词、资源等区段；辅助报告和调用弹窗使用有界视口宽度。
 
 验收与限制见[Spec05验证报告](../docs/changelog/web-ui-redesign/spec-05-verification.md)；原始测试/截图只保留本地ignored evidence。
+
+
+### Spec06 提供商与模型界面（2026-10-18）
+
+ProviderList复用Card/Grid/usePagination，名称为模型管理主入口，菜单保留编辑、测试连接和软删除；服务端名称搜索300ms防抖。卡片按provider.id稳定标识，enabled与health独立，model_count标注“已启用模型”；0保持0，缺失/UNKNOWN明确未知或未探测，不逐卡读取详情或模型。仅展示api_key_masked，编辑密钥初始为空，留空不提交auth_config，非空才替换；OLLAMA创建可省略空密钥。
+
+模型和墓碑列表保留紧凑表格及正式ref，不用显示名/model_id拼引用。模型管理外层有界，列表独立滚动，内层编辑/发现位于父工具栏下；关闭内层后恢复焦点、父数据和滚动。宿主关闭/换目标同时关闭两个内层。串行批量创建开始固定provider及targets，之后改选只供下一批使用；宿主变化不撤销已开始批次，也不将旧结果装入新周期。
+
+本轮提供商API包装接受可选的本地isCurrent回调，透传现有request上下文，隔离旧错误通知和认证重放；不进入HTTP参数/payload，不改变request.ts或认证策略。页面/表单/模型/墓碑用已有目标、周期和请求序号提供该回调。回收站继续全量GET后本地筛选分页，模型硬删成功刷新当前子表；精确名称确认、hard=true和X-Confirm-Hard-Delete保留，无恢复入口。
+
+隐藏的跨客户端同名删除重建仍受当前按名称写接口限制，需后端实体版本条件才能保证身份。验收与完整裁决见[Spec06验证报告](../docs/changelog/web-ui-redesign/spec-06-verification.md)；原始日志/截图仅本地ignored evidence。
