@@ -10,7 +10,7 @@
 
 **Spec:** [Spec07](../../changelog/web-ui-redesign/spec-07-workspace-canvas.md)，上位 [共享规则](../../changelog/web-ui-redesign/README.md)、workflow-config-redesign 总设计及 CONTRACT-v2 §4.19–4.22。
 
-**状态:** 2026-10-18 最新代码探索及计划自检完成；用户已确认宿主过渡内容，**用户已明确“确认开始实施”，本计划获批，实施进行中**。基准 `workflow-reimp/4784adc7`，工作区原干净；当前本地分支、无 worktree。
+**状态:** 2026-10-18 最新代码探索及计划自检完成；用户已确认宿主过渡内容，**计划已获用户确认，四任务实施及范围内七维验收完成，见[验证报告](../../changelog/web-ui-redesign/spec-07-verification.md)**。基准 `workflow-reimp/4784adc7`，工作区原干净；当前本地分支、无 worktree。
 
 ## Global Constraints
 
@@ -86,18 +86,23 @@
 
 **Interfaces:** 接Task1–3的宿主slots/展示投影与原事件；不扩展共享请求/API/auth/composable签名。原动作结果、保存规范化/刷新、Task live/executed/audit及片段history继续原路径。
 
-- [ ] RED→GREEN：真实主视图+VueFlow模拟服务验证加载旧坐标→开合/resize/主题→DSL/ui_layout/dirty/history不变；真实连线payload、条件重复边重排/保存reload顺序、Loop容器带成员一次位移/undo、片段应用一次undo。运行中折叠再开不卸载、不增加任务请求/监听，不丢多轮/子流实例；跨workflow清旧状态，迟到数据不回写新宿主。
-- [ ] 定向门禁：`npm --prefix agent-web run test -- tests/views/workflow-workspace-cross-path.spec.ts tests/components/workflow-canvas-real-flow.spec.ts tests/views/workflow-designer-real-flow.spec.ts tests/views/workflow-editor-history.spec.ts tests/views/workflow-p6-sse-cross-path.spec.ts tests/views/workflow-snippet-real-flow.spec.ts --maxWorkers=2`及type-check；提交 `test(web): verify workflow workspace orchestration`。
-- [ ] 最终全量 `npm --prefix agent-web run test -- --coverage --coverage.provider=v8 --coverage.reporter=text --coverage.reporter=json-summary --coverage.reporter=json --reporter=default --reporter=json --maxWorkers=2`，reportsDirectory/outputFile指向本地Spec07 evidence。逐模块行≥80%，JSON记录慢项；`npm --prefix agent-web run type-check`后顺序`run build`，保存退出码。Node网络guard沿用；Vue/TS范围不机械运行Python编译/后端DB门禁，报告N/A依据；若实际越界则先停受影响范围。
-- [ ] 真实浏览器仅owned loopback fake：两主题×1440×900/1280×800/1920×1080/768×900，共8组布局，另两主题390×844检查既有入口/关闭与无全页溢出（不要求手机编排）。默认侧栏200/右380/底收起，测实际`.vue-flow` CSS宽高，1440≥760×600、1280宽≥600；1440/1280测resize上下限及父区临界尺寸，768测侧栏收起/右覆盖可关闭。两主题底部展开/resize后画布高≥240，矮视口互斥覆盖、独立scroll、Controls/MiniMap不重叠。
-- [ ] 两主题1440及768实际鼠标/handle验证拖拽、缩放/平移、左右连线、Ctrl/Command多选、Loop整体移动/成员预览取消和确认、撤销重做一次原子、条件分支顺序、添加预览与片段往返；开合右面板/主题/底部时viewport transform保持（用户明确fit或原显式定位除外）。保留旧布局，保存reload不重排节点。
-- [ ] 浏览器高级菜单→JSON错稿→关闭重开/继续修复→保存；属性/IO/Secrets/节点配置及debug真实浮层可达，Tab/Enter/Escape/焦点恢复、文本undo优先和中文composition不触发画布快捷键。实际输入法无法自动化的部分明确区分真实手测与composition事件模拟，不据模拟冒称OS IME通过。长名称/安全URL摘要/未知节点/多轮失败+成功与子流实例、dirty试运行被阻断、保存失败重试均有证据。console/network无新增异常，预期合成错误单列。
-- [ ] 一次fresh-context整段独立代码复核覆盖完整变更/跨Task接口及五项Review Focus。真实分级Critical/Important集中TDD修复并重跑受影响门禁；后续只针对修复复核，不重复同范围整段review。保留所有Declined理由/成本及延期Minor，阻断未清不能宣布通过。
-- [ ] **清执行器临时workspace前**，将命令/退出码、任务映射、裁决/复核、代码/测试/依赖/环境指纹和浏览器截图复制到项目evidence并核对可读；随后回rdp-imp，按acceptance.md交接rdp-verification七维验收。全部必需PASS或有依据N/A后同步Spec任务框/当前状态、导航、报告、计划和前端规范，提交 `docs(web): verify workflow workspace delivery`。
-- [ ] 最后才按finishing流程执行既定“保留当前本地分支”，不push/merge；只关闭owned测试页、恢复原主题/视口、停止并核实owned服务与清自己的scratch。evidence不删除、不force-add，用户文档/凭据/数据不清理。
+- [x] RED→GREEN：真实主视图+VueFlow模拟服务验证加载旧坐标→开合/resize/主题→DSL/ui_layout/dirty/history不变；真实连线payload、条件重复边重排/保存reload顺序、Loop容器带成员一次位移/undo、片段应用一次undo。运行中折叠再开不卸载、不增加任务请求/监听，不丢多轮/子流实例；跨workflow清旧状态，迟到数据不回写新宿主。
+- [x] 定向门禁：`npm --prefix agent-web run test -- tests/views/workflow-workspace-cross-path.spec.ts tests/components/workflow-canvas-real-flow.spec.ts tests/views/workflow-designer-real-flow.spec.ts tests/views/workflow-editor-history.spec.ts tests/views/workflow-p6-sse-cross-path.spec.ts tests/views/workflow-snippet-real-flow.spec.ts --maxWorkers=2`及type-check；提交 `test(web): verify workflow workspace orchestration`。
+- [x] 最终全量 `npm --prefix agent-web run test -- --coverage --coverage.provider=v8 --coverage.reporter=text --coverage.reporter=json-summary --coverage.reporter=json --reporter=default --reporter=json --maxWorkers=2`，reportsDirectory/outputFile指向本地Spec07 evidence。逐模块行≥80%，JSON记录慢项；`npm --prefix agent-web run type-check`后顺序`run build`，保存退出码。Node网络guard沿用；Vue/TS范围不机械运行Python编译/后端DB门禁，报告N/A依据；若实际越界则先停受影响范围。
+- [x] 真实浏览器仅owned loopback fake：两主题×1440×900/1280×800/1920×1080/768×900，共8组布局，另两主题390×844检查既有入口/关闭与无全页溢出（不要求手机编排）。默认侧栏200/右380/底收起，测实际`.vue-flow` CSS宽高，1440≥760×600、1280宽≥600；1440/1280测resize上下限及父区临界尺寸，768测侧栏收起/右覆盖可关闭。两主题底部展开/resize后画布高≥240，矮视口互斥覆盖、独立scroll、Controls/MiniMap不重叠。
+- [x] 两主题1440及768实际鼠标/handle验证拖拽、缩放/平移、左右连线、Ctrl/Command多选、Loop整体移动/成员预览取消和确认、撤销重做一次原子、条件分支顺序、添加预览与片段往返；开合右面板/主题/底部时viewport transform保持（用户明确fit或原显式定位除外）。保留旧布局，保存reload不重排节点。
+- [x] 浏览器高级菜单→JSON错稿→关闭重开/继续修复→保存；属性/IO/Secrets/节点配置及debug真实浮层可达，Tab/Enter/Escape/焦点恢复、文本undo优先和中文composition不触发画布快捷键。实际输入法无法自动化的部分明确区分真实手测与composition事件模拟，不据模拟冒称OS IME通过。长名称/安全URL摘要/未知节点/多轮失败+成功与子流实例、dirty试运行被阻断、保存失败重试均有证据。console/network无新增异常，预期合成错误单列。
+- [x] 一次fresh-context整段独立代码复核覆盖完整变更/跨Task接口及五项Review Focus。真实分级Critical/Important集中TDD修复并重跑受影响门禁；后续只针对修复复核，不重复同范围整段review。保留所有Declined理由/成本及延期Minor，阻断未清不能宣布通过。
+- [x] **清执行器临时workspace前**，将命令/退出码、任务映射、裁决/复核、代码/测试/依赖/环境指纹和浏览器截图复制到项目evidence并核对可读；随后回rdp-imp，按acceptance.md交接rdp-verification七维验收。全部必需PASS或有依据N/A后同步Spec任务框/当前状态、导航、报告、计划和前端规范，提交 `docs(web): verify workflow workspace delivery`。
+- [x] 最后才按finishing流程执行既定“保留当前本地分支”，不push/merge；只关闭owned测试页、恢复原主题/视口、停止并核实owned服务与清自己的scratch。evidence不删除、不force-add，用户文档/凭据/数据不清理。
 
 ## 自检与交付批准
 
 覆盖：UI07-A→1/2/3，B→1/2，C→3，D→4；T07-01→2/4、02→1/2/4、03→1/4、04→3/4、05→3/4、06→2/3/4；六项验收均由定向行为+真实浏览器/全量门禁承担。Task1只交布局；Task2决定内容路由并保留所有业务owner；Task3只改节点展示；Task4联合验收与收口。接口前后一致，不引入新业务状态机或后续设置/运行结果/变量功能。
 
 宿主过渡方案已获用户确认；此确认仅针对该选择，**具体书面计划已于2026-10-18获用户明确“确认开始实施”批准**。批准后采用已保留执行方式和工作区，不再重问同一选择。
+
+
+## 交付记录（2026-10-18）
+
+实现提交cc46d41f、9a7384e3、21051ea5、2440acdf，整段复核两项Important集中修复2d7a434c。最终1835/197、type5.32s/build7.22s通过，11触及生产模块行100%，原始V8函数/分支数据与浏览器限制如实保留。一次fresh-context整段复核后未再重复整段评审；12组实际EP焦点/背景Delete/关闭恢复及4组历史鼠标关闭通过。其余双主题布局/实际编排矩阵、全部裁决与七维证据见验证报告。保持当前本地分支、无worktree、无push/merge；evidence本地保留并忽略。

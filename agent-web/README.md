@@ -344,3 +344,14 @@ ProviderList复用Card/Grid/usePagination，名称为模型管理主入口，菜
 本轮提供商API包装接受可选的本地isCurrent回调，透传现有request上下文，隔离旧错误通知和认证重放；不进入HTTP参数/payload，不改变request.ts或认证策略。页面/表单/模型/墓碑用已有目标、周期和请求序号提供该回调。回收站继续全量GET后本地筛选分页，模型硬删成功刷新当前子表；精确名称确认、hard=true和X-Confirm-Hard-Delete保留，无恢复入口。
 
 隐藏的跨客户端同名删除重建仍受当前按名称写接口限制，需后端实体版本条件才能保证身份。验收与完整裁决见[Spec06验证报告](../docs/changelog/web-ui-redesign/spec-06-verification.md)；原始日志/截图仅本地ignored evidence。
+
+
+### Spec07 工作流画布工作台（2026-10-18）
+
+设计器为紧凑工具栏、中央画布、右侧结构/问题宿主和默认收起的底部运行实例宿主。私有WorkflowWorkspace仅管理组件内尺寸和开关：右侧默认380px、320–480px，受实际父区及最小画布宽限制；空间不足或768px切覆盖，矮视口右/底互斥。独立滚动、可关闭及键盘resize，关闭恢复可见入口；使用v-show/inert保留业务组件。尺寸、主题和开合不写DSL、dirty/history/storage，不自动fitView。
+
+保存、预检、原Task/Chat、发布、版本保持原守卫；属性/IO/Secrets/导入导出在高级菜单，关闭菜单先建立稳定焦点再打开原弹窗。版本历史可重复点击关闭，加载中也可关闭且不重发请求。高级JSON移入私有弹窗，父仍持有原文与invalid；转发Teleport后的input/change capture，关闭不丢错误草稿，仍阻断保存、运行及离页。节点配置、临时调试和Task执行继续原modal，后续08–10另行接入，不放空占位入口。
+
+普通卡片border-box220px，一行安全摘要与聚合状态；Loop保留成员包围区域，Note保留用户尺寸。HTTP只显示method和origin，隐藏userinfo及全部path/query/hash；Python不显示代码，子流显示目标/pin，不从运行样本推导声明。多轮失败与成功同时保留，完整run/execution/iteration/子流记录在原Overlay。开始、真实output与END分别展示；匿名左右handle保留原source/target、边condition、声明顺序及来源身份，旧坐标/zoom不重排。Control/Command多选不会打开节点配置。
+
+见[Spec07验证报告](../docs/changelog/web-ui-redesign/spec-07-verification.md)。最终1835项/197文件、type-check/build通过；原始证据仅本地ignored evidence。OS输入法人工操作及真实后端/上游负载未在本轮验证。
