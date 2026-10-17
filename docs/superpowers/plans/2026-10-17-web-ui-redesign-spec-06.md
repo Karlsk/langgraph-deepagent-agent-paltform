@@ -91,3 +91,14 @@
 最终受验代码`256a67e8..20596746`，1787项/191文件、type-check/build、7模块逐模块行97.2%–100%通过。首次补修API行79.72%未达到80，补充契约测试后重跑最终全量通过，未以旧结果冒充新证据。20页面/10菜单/6嵌套/6墓碑详情及两项补修真实浏览器通过；回调补修无CSS/布局结构变化，原几何证据继续适用。无第二次同范围review。
 
 全部Declined及成本：恢复按用户排除，无undelete入口但现有查看/永久删除保留；未观察的跨客户端同名删除重建仍依当前name写接口，缺少实体版本前置条件不能保证隐藏并发下后续写入仍指向旧实体。无延期Minor。完整复核、账本、源/测试/环境指纹、命令和截图保存在本地ignored evidence/spec-06/，先持久保存后清本计划scratch及owned服务/页，主题/视口恢复；rdp-verification七维报告PASS。按既定保留当前分支、本地提交，不push/merge。
+
+
+## 复验后追加修复（2026-10-18）
+
+用户再次验证发现一项新的同周期刷新P2，并明确“修复”。原整段复核的两项结论保留；本轮仅针对新问题复核，不重复整段review或改变四任务范围。
+
+- [x] `ProviderTrashDetailDialog.modelApi`增加独立读取序号，与原宿主可见周期组合；读取刷新不使已开始的永久删除owner失效，HTTP接口、精确名称确认、headers、request.ts和后端不变。
+- [x] 永久回归增加同一详情连续删除两个模型、后发刷新成功后旧500/401到达的两项真实拦截器测试。RED2failed/10passed；GREEN相关38/3通过。断言旧错误不弹提示、不refresh/clear/reset/router，较新列表保留。
+- [x] 补修后全量1789项/191文件、type-check8.08s/build10.96s、七模块行97.2%–100%通过；最慢1.473s。证据为本地ignored `overlap-fix-*`、`coverage-overlap-fix/`及`vitest-overlap-fix.json`，原证据不覆盖。388份指纹仅本次两个文件变化，浏览器几何证据复用于未变模板/样式，未新跑浏览器。
+
+补修提交`67c58963`；针对性独立复核0 Critical/Important/Minor。[验证报告](../../changelog/web-ui-redesign/spec-06-verification.md)与唯一账本已同步。两个范围裁决保持，沿用当前分支本地提交，无worktree、不推送合并。
