@@ -276,16 +276,17 @@ describe('EndNode 终止节点', () => {
   })
 })
 
-it('renders multiple completed instances on one node without replacing their identity', async () => {
+it('renders a bounded aggregate and preserves the multiple completed invocation records', async () => {
   const data = { node: { key: 'body', name: 'Body', type: 'python', inputs: {}, config: {}, outputs: [], is_answer: false }, executionInstances: [
     { id: 1, execution_id: '1', instance_id: 'root:1', run_id: 'root', node_key: 'body', node_type: 'python', status: 'success', iteration_index: 0, parent_run_id: null },
     { id: 2, execution_id: '2', instance_id: 'root:2', run_id: 'root', node_key: 'body', node_type: 'python', status: 'failed', iteration_index: 1, parent_run_id: null },
     { id: 3, execution_id: '3', instance_id: 'child:3', run_id: 'child', node_key: 'nested', node_type: 'python', status: 'success', iteration_index: null, parent_run_id: 'root' },
   ] }
   const wrapper = mount(WorkflowNode as Component, { props: { data } })
-  expect(wrapper.findAll('[data-instance-id]')).toHaveLength(3)
-  expect(wrapper.text()).toContain('轮次 0')
-  expect(wrapper.text()).toContain('轮次 1')
-  expect(wrapper.text()).toContain('failed')
-  expect(wrapper.text()).toContain('子流')
+  expect(wrapper.findAll('[data-instance-id]')).toHaveLength(0)
+  expect(wrapper.get('[data-testid="node-execution-summary"]').text()).toContain('3 次')
+  expect(wrapper.get('[data-testid="node-execution-summary"]').text()).toContain('失败 1')
+  expect(wrapper.get('[data-testid="node-execution-summary"]').text()).toContain('成功 2')
+  expect(data.executionInstances.map(row => row.instance_id)).toEqual(['root:1', 'root:2', 'child:3'])
+  wrapper.unmount()
 })

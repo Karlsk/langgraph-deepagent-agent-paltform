@@ -73,12 +73,12 @@
 
 **Interfaces:** 纯函数 `nodeSummary(node:NodeV2DTO):string`；`executionSummary(instances:readonly CanvasExecution[]):{total:number;failed:number;running:number;success:number;other:number}`。只消费已有字段，不请求provider或子流详情、不解析运行样本；Canvas现有nodes/edges/executions和connect payload保持，展示字段不进入applyV2Graph文档。聚合不改projectLiveInstance/projectAuditInstances身份或保存数据。
 
-- [ ] RED：摘要按实际文档：LLM/react优先config.provider_ref，其次显式model_name，否则未配置；HTTP从inputs.method/url读取，静态http(s)仅显示方法与origin/省略路径，剥userinfo、全部query/hash，模板/ref/非法URL给不含原值的动态/不可用标签。Python只显示代码节点及行数、不显示代码；子流仅config.workflow_id/version，缺pin标未钉选；Loop模式/body成员数/最大次数、output结果键。未知类型不序列化inputs/config，名称/摘要title均不带被隐藏原始值。
-- [ ] RED：同一canvas_key多个run/execution/iteration/sub_run混合，聚合保留失败、运行中和其他状态计数，最后成功不清失败；空实例不称执行成功。卡片不渲染完整实例列表，原完整记录由Overlay呈现且身份/轮次/父子流全部保留。调整`workflow-instance-labels`从卡内完整清单契约改为“卡片聚合+Overlay完整身份”联合断言，不删除身份覆盖。
-- [ ] RED：普通、Loop外层、开始和END handle位置左右；保持既有无handle-id及同一source/target connect payload。输出仍是真实output节点，开始只input/entry展示、END只终止展示；不生成伪执行节点。旧图nodes位置/zoom/重复edges/未知字段投影和保存不变，readonly不发编辑。
-- [ ] 运行新增纯函数及节点测试，确认失败对应展示/端口/实例要求。
-- [ ] 最小实现220px中性底色卡片、类型图标/一行摘要/长名称ellipsis与完整名称title；类型色用于图标/小标记、选择/失败/运行边框明确。Loop保留实测成员包围区域及原成员调整按钮，不把容器强制220px；头部精简，完整实例列表移出。Note保留尺寸/文本/缩放resize行为。连接线、点阵、Controls/MiniMap用既有token，局部定位避免重叠，不改全局主题语义。
-- [ ] GREEN：`tests/workflow/node-presentation.spec.ts tests/components/workflow-node-presentation.spec.ts tests/components/workflow-canvas.spec.ts tests/components/workflow-instance-labels.spec.ts tests/components/workflow-topology-v2.spec.ts tests/components/workflow-run-overlay.spec.ts tests/views/workflow-loop-containers.spec.ts`及type-check exit0；提交 `feat(web): refine workflow node cards and horizontal ports`。
+- [x] RED：摘要按实际文档：LLM/react优先config.provider_ref，其次显式model_name，否则未配置；HTTP从inputs.method/url读取，静态http(s)仅显示方法与origin/省略路径，剥userinfo、全部query/hash，模板/ref/非法URL给不含原值的动态/不可用标签。Python只显示代码节点及行数、不显示代码；子流仅config.workflow_id/version，缺pin标未钉选；Loop模式/body成员数/最大次数、output结果键。未知类型不序列化inputs/config，名称/摘要title均不带被隐藏原始值。
+- [x] RED：同一canvas_key多个run/execution/iteration/sub_run混合，聚合保留失败、运行中和其他状态计数，最后成功不清失败；空实例不称执行成功。卡片不渲染完整实例列表，原完整记录由Overlay呈现且身份/轮次/父子流全部保留。调整`workflow-instance-labels`从卡内完整清单契约改为“卡片聚合+Overlay完整身份”联合断言，不删除身份覆盖。
+- [x] RED：普通、Loop外层、开始和END handle位置左右；保持既有无handle-id及同一source/target connect payload。输出仍是真实output节点，开始只input/entry展示、END只终止展示；不生成伪执行节点。旧图nodes位置/zoom/重复edges/未知字段投影和保存不变，readonly不发编辑。
+- [x] 运行新增纯函数及节点测试，确认失败对应展示/端口/实例要求。
+- [x] 最小实现220px中性底色卡片、类型图标/一行摘要/长名称ellipsis与完整名称title；类型色用于图标/小标记、选择/失败/运行边框明确。Loop保留实测成员包围区域及原成员调整按钮，不把容器强制220px；头部精简，完整实例列表移出。Note保留尺寸/文本/缩放resize行为。连接线、点阵、Controls/MiniMap用既有token，局部定位避免重叠，不改全局主题语义。
+- [x] GREEN：`tests/workflow/node-presentation.spec.ts tests/components/workflow-node-presentation.spec.ts tests/components/workflow-canvas.spec.ts tests/components/workflow-instance-labels.spec.ts tests/components/workflow-topology-v2.spec.ts tests/components/workflow-run-overlay.spec.ts tests/views/workflow-loop-containers.spec.ts`及type-check exit0；提交 `feat(web): refine workflow node cards and horizontal ports`。
 
 ## Task 4：联调、实际浏览器、整段复核与验收收口（UI07-D；T07-01–06）
 

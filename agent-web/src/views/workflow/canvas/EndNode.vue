@@ -6,7 +6,7 @@ import { Handle, Position } from '@vue-flow/core'
   <div class="end-node">
     <div class="end-node__icon">⏹</div>
     <div class="end-node__label">END</div>
-    <Handle type="target" :position="Position.Top" />
+    <Handle type="target" :position="Position.Left" />
   </div>
 </template>
 
@@ -19,7 +19,8 @@ import { Handle, Position } from '@vue-flow/core'
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 80px;
+  box-sizing: border-box;
+  width: 220px;
 }
 
 .end-node__icon {

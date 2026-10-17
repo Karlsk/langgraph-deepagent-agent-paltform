@@ -4,6 +4,7 @@ import { mount } from '@vue/test-utils'
 import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
 import WorkflowNode from '@/views/workflow/canvas/WorkflowNode.vue'
 import LoopContainerNode from '@/views/workflow/canvas/LoopContainerNode.vue'
+import WorkflowRunOverlay from '@/views/workflow/canvas/WorkflowRunOverlay.vue'
 import type { CanvasExecution } from '@/workflow/v2RunOverlay'
 vi.mock('@vue-flow/core', async original => ({ ...await original<typeof import('@vue-flow/core')>(), Handle: { template: '<span />' } }))
 const node = { key: 'same', type: 'future_plugin', name: 'Same name', inputs: {}, config: {}, outputs: [], is_answer: false }
@@ -15,13 +16,17 @@ it('labels a new debugging request accurately instead of claiming it is a persis
   expect(w.emitted('update:activeTab')?.at(-1)).toEqual(['debug'])
   w.unmount()
 })
-it.each([WorkflowNode, LoopContainerNode])('shows distinct run/execution/iteration/child identities on the canvas', component => {
-  const w = mount(component, { props: { data: { node, loopBounds: { width: 300, height: 200 }, executionInstances: [instance('run_a', 'exec1', 0, 'success'), instance('run_a', 'exec2', 1, 'failed'), instance('run_b', 'exec1', 0, 'success')] } } })
-  const rows = w.findAll('[data-instance-id]')
+it.each([WorkflowNode, LoopContainerNode])('keeps card aggregates bounded while the instance list preserves every execution identity', component => {
+  const executionInstances = [instance('run_a', 'exec1', 0, 'success'), instance('run_a', 'exec2', 1, 'failed'), instance('run_b', 'exec1', 0, 'success')]
+  const w = mount(component, { props: { data: { node, loopBounds: { width: 300, height: 200 }, executionInstances } } })
+  expect(w.findAll('[data-instance-id]')).toHaveLength(0)
+  expect(w.get('[data-testid="node-execution-summary"]').text()).toContain('失败 1')
+  const overlay = mount(WorkflowRunOverlay, { props: { workflowId: 'flow', runId: 'run_a', liveInstances: executionInstances } })
+  const rows = overlay.findAll('[data-testid="live-instance"]')
   expect(rows.map(row => row.attributes('data-instance-id'))).toEqual(['run_a:exec1', 'run_a:exec2', 'run_b:exec1'])
   expect(rows[0]!.text()).toContain('exec1')
   expect(rows[0]!.text()).toContain('child_run')
   expect(rows[1]!.text()).toContain('failed')
-  expect(rows[1]!.text()).toContain('1')
-  w.unmount()
+  expect(rows[1]!.text()).toContain('轮次 1')
+  overlay.unmount(); w.unmount()
 })

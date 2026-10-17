@@ -1,75 +1,53 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Handle, Position } from '@vue-flow/core'
 import type { NodeV2DTO } from '@/workflow/v2Model'
 import type { CanvasExecution } from '@/workflow/v2RunOverlay'
-import { computed } from 'vue'
+import { nodeSummary, executionSummary } from '@/workflow/nodePresentation'
 
 interface Props {
   data: { node: NodeV2DTO; loopOwners?: string[]; loopOwnerNames?: string[]; executionInstances?: CanvasExecution[]; displayLabel?: string; onAdd?: () => void }
 }
-
 const props = defineProps<Props>()
 const node = computed(() => props.data.node)
+const title = computed(() => props.data.displayLabel || node.value.name || node.value.key)
+const summary = computed(() => nodeSummary(node.value))
+const executions = computed(() => executionSummary(props.data.executionInstances ?? []))
+const icons: Record<string, string> = { llm: '🤖', react: '🧠', output: '🏁', http: '🌐', python: '🐍', subworkflow: '🧩' }
 </script>
 
 <template>
-  <div class="workflow-node" :class="`workflow-node--${node.type}`">
-    <div class="workflow-node__icon">
-      <span v-if="node.type === 'llm'">🤖</span>
-      <span v-else-if="node.type === 'output'">🏁</span>
-      <span v-else-if="node.type === 'http'">🌐</span>
-      <span v-else-if="node.type === 'python'">🐍</span>
-      <span v-else-if="node.type === 'subworkflow'">🧩</span>
-      <span v-else>⬡</span>
-    </div>
-    <div class="workflow-node__name">{{ data.displayLabel || node.name || ('key' in node ? node.key : '') }}<small v-if="'loopOwners' in data && data.loopOwners?.length" class="workflow-node__scope">body · {{ (data.loopOwnerNames ?? data.loopOwners).join(', ') }}</small></div>
-    <ul v-if="'executionInstances' in data && data.executionInstances?.length" class="workflow-node__instances">
-      <li v-for="instance in data.executionInstances" :key="instance.instance_id" :data-instance-id="instance.instance_id">
-        {{ instance.run_id }} / {{ instance.execution_id }} · {{ instance.status }}<span v-if="instance.iteration_index !== null"> · 轮次 {{ instance.iteration_index }}</span><span v-if="instance.parent_run_id"> · 子流 · 上级 {{ instance.parent_run_id }}</span><span v-if="instance.sub_run_id"> · 子流 {{ instance.sub_run_id }}</span>
-      </li>
-    </ul>
-    <button v-if="data.onAdd" type="button" class="workflow-node__add app-btn app-btn--secondary nodrag nopan" :data-testid="`node-add-${'key' in node ? node.key : ''}`" aria-label="在节点旁添加" @click.stop="data.onAdd()">＋</button>
-    <Handle type="target" :position="Position.Top" />
-    <Handle type="source" :position="Position.Bottom" />
+  <div class="workflow-node" :class="[`workflow-node--${node.type}`, { 'has-failed': executions.failed > 0, 'is-running': executions.running > 0, 'all-success': executions.total > 0 && executions.success === executions.total }]">
+    <header>
+      <span class="workflow-node__icon" aria-hidden="true">{{ icons[node.type] ?? '⬡' }}</span>
+      <strong class="workflow-node__name" :title="title">{{ title }}</strong>
+      <button v-if="data.onAdd" type="button" class="workflow-node__add app-btn app-btn--secondary nodrag nopan" :data-testid="`node-add-${node.key}`" aria-label="在节点旁添加" @click.stop="data.onAdd()">＋</button>
+    </header>
+    <p class="workflow-node__summary" :title="summary">{{ summary }}</p>
+    <small v-if="data.loopOwners?.length" class="workflow-node__scope" :title="(data.loopOwnerNames ?? data.loopOwners).join(', ')">body · {{ (data.loopOwnerNames ?? data.loopOwners).join(', ') }}</small>
+    <span v-if="executions.total" class="workflow-node__status" data-testid="node-execution-summary" role="status">
+      <span aria-hidden="true">{{ executions.failed ? '×' : executions.running ? '◷' : executions.success === executions.total ? '✓' : '○' }}</span>
+      {{ executions.total }} 次 · 失败 {{ executions.failed }} · 运行中 {{ executions.running }} · 成功 {{ executions.success }}<span v-if="executions.other"> · 其他 {{ executions.other }}</span>
+    </span>
+    <Handle type="target" :position="Position.Left" />
+    <Handle type="source" :position="Position.Right" />
   </div>
 </template>
 
 <style scoped>
-.workflow-node {
-  padding: 12px 16px;
-  border-radius: var(--radius-md);
-  border: 2px solid var(--color-node-llm);
-  background: var(--color-bg-surface);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 120px;
-}
-
-.workflow-node--llm {
-  border-color: var(--color-node-llm);
-}
-
-.workflow-node--http {
-  border-color: var(--color-node-http);
-}
-
-.workflow-node--python {
-  border-color: var(--color-node-python);
-}
-
-.workflow-node--subworkflow {
-  border-color: var(--color-node-subworkflow);
-}
-
-.workflow-node__icon {
-  font-size: 18px;
-}
-
-.workflow-node__instances { max-height: 120px; overflow: auto; font-size: 11px; padding-left: 16px; }
-.workflow-node__scope { display: block; font-weight: normal; color: var(--color-text-secondary); }
-.workflow-node__name {
-  font-weight: 500;
-  color: var(--color-text-primary);
-}
+.workflow-node { box-sizing: border-box; width: 220px; padding: 10px 12px; border-radius: var(--radius-lg); border: 1px solid var(--color-border-control); background: var(--color-bg-surface); color: var(--color-text-primary); }
+header { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.workflow-node__name { font-size: 13px; font-weight: 600; min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workflow-node__icon { flex-shrink: 0; font-size: 17px; }
+.workflow-node--llm .workflow-node__icon { color: var(--color-node-llm); }
+.workflow-node--http .workflow-node__icon { color: var(--color-node-http); }
+.workflow-node--python .workflow-node__icon { color: var(--color-node-python); }
+.workflow-node--subworkflow .workflow-node__icon { color: var(--color-node-subworkflow); }
+.workflow-node__summary { margin: 8px 0 0; font-size: 12px; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.workflow-node__scope { display: block; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-tertiary); }
+.workflow-node__status { display: block; margin-top: 6px; font-size: 10px; line-height: 1.5; color: var(--color-text-secondary); }
+.workflow-node__add { flex-shrink: 0; padding: 0 3px; min-height: 20px; }
+.workflow-node.all-success { border-color: var(--color-success-600); }
+.workflow-node.is-running { border-color: var(--color-primary-500); }
+.workflow-node.has-failed { border-color: var(--color-danger-600); }
 </style>

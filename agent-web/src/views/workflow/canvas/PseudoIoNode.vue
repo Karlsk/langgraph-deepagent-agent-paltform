@@ -13,7 +13,7 @@ const fieldCount = computed(() => props.data.fields.length)
     :class="[`pseudo-io-node--${data.io}`, { 'pseudo-io-node--invalid': data.invalid }]"
     data-testid="io-node-input"
   >
-    <Handle type="source" :position="Position.Bottom" />
+    <Handle type="source" :position="Position.Right" />
     <strong class="pseudo-io-node__title">开始</strong>
     <span class="pseudo-io-node__count">{{ fieldCount }} 个字段</span>
     <span class="pseudo-io-node__hint">用户输入 Schema</span>
@@ -29,7 +29,8 @@ const fieldCount = computed(() => props.data.fields.length)
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 148px;
+  box-sizing: border-box;
+  width: 220px;
   padding: 10px 14px;
   border: 1.5px dashed var(--color-border-control);
   border-radius: var(--radius-lg);

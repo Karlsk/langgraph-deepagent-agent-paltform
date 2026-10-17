@@ -3,24 +3,35 @@ import { computed } from 'vue'
 import { Handle, Position } from '@vue-flow/core'
 import type { NodeV2DTO } from '@/workflow/v2Model'
 import type { CanvasExecution } from '@/workflow/v2RunOverlay'
+import { nodeSummary, executionSummary } from '@/workflow/nodePresentation'
 const props = defineProps<{ data: { node: NodeV2DTO; displayLabel?: string; loopBounds: { width: number; height: number }; onAdjust?: () => void; onAdd?: () => void; adjusting?: boolean; executionInstances?: CanvasExecution[] } }>()
-const mode = computed(() => props.data.node.config.parallel === true ? 'parallel foreach' : props.data.node.config.while != null ? 'while' : 'foreach')
+const summary = computed(() => nodeSummary(props.data.node))
+const executions = computed(() => executionSummary(props.data.executionInstances ?? []))
 </script>
 <template>
-  <section class="loop-container" :data-testid="`loop-container-${data.node.key}`" :style="{ width: `${data.loopBounds.width}px`, height: `${data.loopBounds.height}px` }">
-    <header><strong>{{ data.displayLabel || data.node.name }}</strong> · {{ mode }} · 上限 {{ data.node.config.max_iterations ?? '未设置' }}
-      <button v-if="data.onAdjust" class="app-btn app-btn--secondary nodrag nopan" :data-testid="`loop-adjust-${data.node.key}`" @click.stop="data.onAdjust()">{{ data.adjusting ? '结束调整成员' : '调整成员' }}</button>
-      <button v-if="data.onAdd" class="app-btn app-btn--secondary nodrag nopan" :data-testid="`node-add-${data.node.key}`" @click.stop="data.onAdd()">＋</button>
-      <p>成员由显式 body 声明；内部执行顺序由连线决定。</p>
-      <ul v-if="data.executionInstances?.length"><li v-for="instance in data.executionInstances" :key="instance.instance_id" :data-instance-id="instance.instance_id">{{ instance.status }} · {{ instance.run_id }} / {{ instance.execution_id }}<span v-if="instance.iteration_index !== null"> · 轮次 {{ instance.iteration_index }}</span><span v-if="instance.sub_run_id"> · 子流 {{ instance.sub_run_id }}</span><span v-if="instance.parent_run_id"> · 子流 · 上级 {{ instance.parent_run_id }}</span></li></ul>
+  <section class="loop-container" :class="{ 'has-failed': executions.failed > 0, 'is-running': executions.running > 0 }" :data-testid="`loop-container-${data.node.key}`" :style="{ width: `${data.loopBounds.width}px`, height: `${data.loopBounds.height}px` }">
+    <header>
+      <strong :title="data.displayLabel || data.node.name">↻ {{ data.displayLabel || data.node.name }}</strong>
+      <p class="loop-summary" :title="summary">{{ summary }}</p>
+      <div class="loop-actions">
+        <button v-if="data.onAdjust" class="app-btn app-btn--secondary nodrag nopan" :data-testid="`loop-adjust-${data.node.key}`" @click.stop="data.onAdjust()">{{ data.adjusting ? '结束调整成员' : '调整成员' }}</button>
+        <button v-if="data.onAdd" class="app-btn app-btn--secondary nodrag nopan" :data-testid="`node-add-${data.node.key}`" aria-label="在循环旁添加" @click.stop="data.onAdd()">＋</button>
+      </div>
+      <span v-if="executions.total" data-testid="node-execution-summary" role="status">{{ executions.failed ? '×' : executions.running ? '◷' : '○' }} {{ executions.total }} 次 · 失败 {{ executions.failed }} · 运行中 {{ executions.running }} · 成功 {{ executions.success }}<span v-if="executions.other"> · 其他 {{ executions.other }}</span></span>
     </header>
-    <Handle type="target" :position="Position.Top" />
-    <Handle type="source" :position="Position.Bottom" />
+    <Handle type="target" :position="Position.Left" />
+    <Handle type="source" :position="Position.Right" />
   </section>
 </template>
 <style scoped>
-.loop-container { box-sizing: border-box; border: 2px dashed var(--color-border-control); border-radius: var(--radius-md); background: color-mix(in srgb, var(--color-bg-surface) 88%, transparent); }
-header { padding: 8px; font-size: 12px; max-width: 500px; }
-p { margin: 4px 0; }
-ul { max-height: 100px; overflow: auto; }
+.loop-container { box-sizing: border-box; border: 2px dashed var(--color-border-control); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--color-bg-surface) 88%, transparent); }
+header { box-sizing: border-box; padding: 8px 10px; width: 240px; max-width: 100%; font-size: 11px; }
+strong, .loop-summary { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+strong { font-size: 13px; }
+p { margin: 4px 0; color: var(--color-text-secondary); }
+.loop-actions { display: flex; gap: 4px; }
+.loop-actions .app-btn { min-height: 20px; padding: 1px 6px; font-size: 11px; }
+[role="status"] { display: block; margin-top: 4px; font-size: 10px; }
+.loop-container.is-running { border-color: var(--color-primary-500); }
+.loop-container.has-failed { border-color: var(--color-danger-600); }
 </style>
