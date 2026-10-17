@@ -1055,3 +1055,16 @@ it('opens the original edit and generation flow from the card menu without savin
  const w=mountPage();await flushPromises();expect(w.findAll('[data-testid^="skill-card-"]')).toHaveLength(5)
  await findRowButton(w,'生成正文',0).trigger('click');await flushPromises();expect(w.findAllComponents(ElDialogStub).some(d=>d.attributes('data-title')==='自动生成技能正文')).toBe(true);expect(apiMock.getSkillContent).toHaveBeenCalledWith('pdf-reader');expect(apiMock.patchSkill).not.toHaveBeenCalled();w.unmount()
 })
+
+it('allows the legal skill name constructor to synchronize without inherited pending state',async()=>{
+ apiMock.listSkillsPage.mockResolvedValueOnce({items:[{...ROWS[0],name:'constructor'}],total:1,page:1,pageSize:10})
+ const w=mountPage();await flushPromises();const sync=()=>w.get('[data-testid="skill-card-constructor"]').findAll('button').find(b=>b.text().includes('同步'))!
+ expect(sync().attributes('disabled')).toBeUndefined();await sync().trigger('click');await flushPromises();expect(apiMock.refreshSkill).toHaveBeenCalledWith('constructor');expect(sync().attributes('disabled')).toBeUndefined();w.unmount()
+})
+it.each(['content-first','generation-first'])('does not mistake a programmatic body load for a user edit: %s',async order=>{
+ let content!:(v:unknown)=>void;let generated!:(v:unknown)=>void
+ apiMock.getSkillContent.mockImplementationOnce(()=>new Promise(r=>content=r));apiMock.generateSkill.mockImplementationOnce(()=>new Promise(r=>generated=r))
+ const w=mountPage();await flushPromises();await findRowButton(w,'编辑',0).trigger('click');await flushPromises();await findButton(w,'自动生成').trigger('click');await flushPromises();await findButton(w,'生成草稿').trigger('click');await flushPromises()
+ if(order==='content-first'){content({name:'pdf-reader',content:'ORIGINAL_SERVER_BODY'});await flushPromises();generated({draft:'NEW_GENERATED_DRAFT'})}else{generated({draft:'NEW_GENERATED_DRAFT'});await flushPromises();content({name:'pdf-reader',content:'ORIGINAL_SERVER_BODY'})}
+ await flushPromises();expect((w.get('textarea[placeholder^="请输入 SKILL.md 正文"]').element as HTMLTextAreaElement).value).toBe('NEW_GENERATED_DRAFT');expect(w.text()).not.toContain('正文已修改');expect(apiMock.patchSkill).not.toHaveBeenCalled();w.unmount()
+})

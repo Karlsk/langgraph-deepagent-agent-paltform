@@ -743,3 +743,23 @@ it('discards a probe after a refreshed configuration hash changes and after edit
  await findButton(wrapper,'确定').trigger('click');await flushPromises()
  expect(wrapper.get('[data-testid="mcp-card-stdio-demo"]').text()).toContain('未探测');wrapper.unmount()
 })
+
+it.each(['cached','pending'])('permanently invalidates %s probe identity when a visible hash changes and returns',async state=>{
+ const w=mountPage();await flushPromises();let finish!:(v:McpToolInfo[])=>void
+ if(state==='pending')apiMock.listMcpServerTools.mockImplementationOnce(()=>new Promise(r=>finish=r));else apiMock.listMcpServerTools.mockResolvedValueOnce([])
+ await findRowButton(w,'测试连接',0).trigger('click');await flushPromises()
+ const page=(hash:string)=>({items:ROWS.map(row=>({...row,content_hash:hash})),total:ROWS.length,page:1,pageSize:10})
+ apiMock.listMcpServersPage.mockResolvedValueOnce(page('h2'));await findButton(w,'刷新').trigger('click');await flushPromises()
+ apiMock.listMcpServersPage.mockResolvedValueOnce({items:ROWS.map(r=>({...r})),total:ROWS.length,page:1,pageSize:10});await findButton(w,'刷新').trigger('click');await flushPromises()
+ if(state==='pending'){finish([]);await flushPromises()}
+ const card=w.get('[data-testid="mcp-card-stdio-demo"]');expect(card.text()).toContain('未探测');expect(card.text()).toContain('工具数未读取');expect(card.findAll('button').find(b=>b.text().includes('测试连接'))!.attributes('disabled')).toBeUndefined();w.unmount()
+})
+
+it('keeps successful cached health through same-hash refresh and ordinary page absence',async()=>{
+ const w=mountPage();await flushPromises();apiMock.listMcpServerTools.mockResolvedValueOnce([]);await findRowButton(w,'测试连接',0).trigger('click');await flushPromises();await findButton(w,'刷新').trigger('click');await flushPromises();expect(w.get('[data-testid="mcp-card-stdio-demo"]').text()).toContain('0 工具')
+ apiMock.listMcpServersPage.mockResolvedValueOnce({items:ROWS.slice(1),total:2,page:1,pageSize:10});await findButton(w,'刷新').trigger('click');await flushPromises();await findButton(w,'刷新').trigger('click');await flushPromises();expect(w.get('[data-testid="mcp-card-stdio-demo"]').text()).toContain('0 工具');w.unmount()
+})
+it('invalidates a deleted server probe before the same-name resource starts a new probe',async()=>{
+ const w=mountPage();await flushPromises();let old!:(v:McpToolInfo[])=>void;let current!:(v:McpToolInfo[])=>void;apiMock.listMcpServerTools.mockImplementationOnce(()=>new Promise(r=>old=r)).mockImplementationOnce(()=>new Promise(r=>current=r))
+ await findRowButton(w,'测试连接',0).trigger('click');await findRowButton(w,'删除',0).trigger('click');await flushPromises();await findRowButton(w,'测试连接',0).trigger('click');await flushPromises();old([]);await flushPromises();const card=()=>w.get('[data-testid="mcp-card-stdio-demo"]');expect(card().text()).toContain('工具数未读取');expect(card().findAll('button').find(b=>b.text().includes('测试连接'))!.attributes('disabled')).toBeDefined();current([]);await flushPromises();expect(card().text()).toContain('0 工具');w.unmount()
+})

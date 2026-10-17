@@ -52,7 +52,7 @@ function actionTagType(action: SkillRefreshAction): 'success' | 'info' | 'warnin
   <el-dialog
     :model-value="props.modelValue"
     title="磁盘同步报告"
-    width="560px"
+    width="min(560px, calc(100vw - 32px))"
     :close-on-click-modal="false"
     @update:model-value="emit('update:modelValue', $event)"
   >

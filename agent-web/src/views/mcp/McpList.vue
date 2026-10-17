@@ -122,10 +122,19 @@ const previewDialogVisible = ref(false)
 const previewReport = ref<StdioSyncReport | null>(null)
 
 /** 行级健康状态缓存（key=serverName） */
-const healthMap = reactive<Record<string, McpHealthView & { hash: string }>>({})
-const probes = reactive<Record<string, { id: number; hash: string }>>({})
+const healthMap = reactive<Record<string, McpHealthView & { hash: string }>>(Object.create(null))
+const probes = reactive<Record<string, { id: number; hash: string }>>(Object.create(null))
 let probeSequence = 0
 function invalidateProbe(name: string): void { delete healthMap[name]; delete probes[name] }
+// A visible configuration change permanently retires that probe identity, even
+// if the same content hash returns later. Absence from a page is not deletion.
+watch(rows, currentRows => {
+  for (const row of currentRows) {
+    const cached = healthMap[row.name]
+    const pending = probes[row.name]
+    if ((cached && cached.hash !== row.content_hash) || (pending && pending.hash !== row.content_hash)) invalidateProbe(row.name)
+  }
+}, {flush:'sync'})
 
 /** env / header 新增输入框临时值（form 外本地状态，避免污染 snapshot diff） */
 const newEnvKey = ref('')
@@ -844,7 +853,7 @@ function healthFor(row: McpServerRow): McpHealthView {
     <el-dialog
       v-model="previewDialogVisible"
       title="stdio manifest 同步预览"
-      width="720px"
+      width="min(720px, calc(100vw - 32px))"
     >
       <div v-if="previewReport" class="mcp-preview">
         <p class="mcp-preview__summary">

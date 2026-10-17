@@ -98,7 +98,7 @@ const refreshDialogVisible = ref(false)
 const refreshReport = ref<SkillRefreshReport | null>(null)
 
 const refreshingAll = ref(false)
-const syncing = reactive<Record<string, number>>({})
+const syncing = reactive<Record<string, number>>(Object.create(null))
 let reportGeneration = 0
 let syncSequence = 0
 const syncDialogVisible = ref(false)
@@ -210,7 +210,12 @@ async function handleEdit(row: SkillRow): Promise<void> {
     const content = await getSkillContent(row.name)
     const form = dialogRef.value?.getForm()
     if (form && canApply()) {
+      // This load is not a user edit. Advance an active generator's snapshot only
+      // when it still describes this untouched draft before the programmatic fill.
+      const snapshot = generationSnapshot
+      const followsLoad = snapshot?.generation === request && snapshot.revision === bodyRevision
       form.body = content.content
+      if (snapshot && followsLoad) snapshot.revision = bodyRevision
     }
   } catch {
     // 拉取失败：清空 body 让用户手动重试（错误提示已由全局拦截器弹）
