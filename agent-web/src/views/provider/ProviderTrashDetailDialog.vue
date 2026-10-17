@@ -78,7 +78,8 @@ async function modelApi(
   if (!props.provider) {
     return { items: [], total: 0, page: 1, pageSize: 10 }
   }
-  const rows = await listDeletedProviderModels(props.provider.name)
+  const owner = generation
+  const rows = await listDeletedProviderModels(props.provider.name, () => !disposed && props.modelValue && owner === generation)
   const pageSize = query.pageSize ?? 10
   const page = query.page ?? 1
   return {
@@ -123,7 +124,7 @@ async function handleHardDeleteModel(row: DeletedModelConfigRow): Promise<void> 
   pending.value = true
   try {
     if (!await confirmHardDelete('model', modelName) || !owner.current()) return
-    await hardDeleteProviderModel(owner.name, modelName)
+    await hardDeleteProviderModel(owner.name, modelName, owner.current)
     if (!owner.current()) return
     notifySuccess(`已永久删除模型：${modelName}`)
     void tableRef.value?.refresh()
@@ -141,7 +142,7 @@ async function handleHardDeleteProvider(): Promise<void> {
   pending.value = true
   try {
     if (!await confirmHardDelete('provider', owner.name) || !owner.current()) return
-    await hardDeleteProvider(owner.name)
+    await hardDeleteProvider(owner.name, owner.current)
     if (!owner.current()) return
     notifySuccess(`已永久删除提供商：${owner.name}`)
     emit('hard-deleted')

@@ -504,7 +504,7 @@ describe('ProviderList 模型提供商管理页（task-023 真实 API 版）', (
     )
     await flushPromises()
 
-    expect(apiMock.deleteProvider).toHaveBeenCalledWith('openai-prod')
+    expect(apiMock.deleteProvider).toHaveBeenCalledWith('openai-prod', expect.any(Function))
     // 刷新：第二次 listProvidersPage 调用
     expect(apiMock.listProvidersPage).toHaveBeenCalledTimes(2)
   })
@@ -533,7 +533,7 @@ describe('ProviderList 模型提供商管理页（task-023 真实 API 版）', (
     await findRowButton(wrapper, '测试连接', 0).trigger('click')
     await flushPromises()
 
-    expect(apiMock.testProviderConnection).toHaveBeenCalledWith('openai-prod')
+    expect(apiMock.testProviderConnection).toHaveBeenCalledWith('openai-prod', expect.any(Function))
     expect(elMessageFn).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'success', message: '已探测：缓慢（4800ms）' }),
     )
@@ -603,7 +603,7 @@ describe('ProviderList 模型提供商管理页（task-023 真实 API 版）', (
     expect(apiMock.updateProvider).toHaveBeenCalledWith('openai-prod', {
       type: 'OPENAI',
       base_url: 'https://api.openai.com/v2',
-    })
+    }, expect.any(Function))
     expect(elMessageFn).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'success', message: '已保存：openai-prod' }),
     )
@@ -625,7 +625,7 @@ describe('ProviderList 模型提供商管理页（task-023 真实 API 版）', (
       type: 'OPENAI',
       base_url: 'https://api.openai.com/v1',
       auth_config: { api_key: 'sk-new-secret-9999' },
-    })
+    }, expect.any(Function))
   })
 
   it('创建：调 createProvider 携带完整 payload；成功后弹窗关闭 + 刷新', async () => {
@@ -748,14 +748,14 @@ it('debounces keyword and clears timer on unmount', async()=> {
   vi.useFakeTimers();const w=mountPage();await flushPromises()
   await w.get('input[placeholder="搜索提供商名称"]').setValue('lab')
   await vi.advanceTimersByTimeAsync(299);expect(apiMock.listProvidersPage).toHaveBeenCalledTimes(1)
-  await vi.advanceTimersByTimeAsync(1);await flushPromises();expect(apiMock.listProvidersPage).toHaveBeenLastCalledWith({page:1,pageSize:10,keyword:'lab'})
+  await vi.advanceTimersByTimeAsync(1);await flushPromises();expect(apiMock.listProvidersPage).toHaveBeenLastCalledWith({page:1,pageSize:10,keyword:'lab'}, expect.any(Function))
   await w.get('input[placeholder="搜索提供商名称"]').setValue('late');w.unmount();await vi.advanceTimersByTimeAsync(300);expect(apiMock.listProvidersPage).toHaveBeenCalledTimes(2)
 })
 it.each(['OLLAMA','OPENAI'] as const)('creation credentials for %s do not reuse masked values',async type=> {
  const w=mountPage();await flushPromises();await findButton(w,'新增提供商').trigger('click');await flushPromises()
  const dialog=w.getComponent(WebAgentFormDialog);Object.assign(dialog.vm.getForm(),{name:'new-one',type,base_url:'http://fake.invalid',api_key:'  '})
  await findButton(w,'确定').trigger('click');await flushPromises()
- if(type==='OLLAMA') expect(apiMock.createProvider).toHaveBeenCalledWith({name:'new-one',type:'OLLAMA',base_url:'http://fake.invalid',auth_config:undefined,enabled:true})
+ if(type==='OLLAMA') expect(apiMock.createProvider).toHaveBeenCalledWith({name:'new-one',type:'OLLAMA',base_url:'http://fake.invalid',auth_config:undefined,enabled:true}, expect.any(Function))
  else {expect(apiMock.createProvider).not.toHaveBeenCalled();expect(elMessageFn).toHaveBeenCalledWith(expect.objectContaining({type:'warning'}))}
  w.unmount()
 })

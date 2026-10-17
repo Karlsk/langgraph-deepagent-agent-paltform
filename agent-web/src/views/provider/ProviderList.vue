@@ -40,9 +40,12 @@ const TYPE_LABELS: Record<ProviderType, string> = {
   OPENAI_COMPATIBLE: 'OpenAI 兼容',
 }
 
+let listRequest = 0
+
 /** 表格数据源：直接透传到 listProvidersPage，由后端做分页 / 关键字过滤 */
 async function api(query: PageQuery): Promise<PageResult<ProviderRowWithMeta>> {
-  return listProvidersPage(query)
+  const request = ++listRequest
+  return listProvidersPage(query, () => !disposed && request === listRequest)
 }
 
 /** 跳转提供商回收站（软删墓碑 + 硬删除逃生口） */
@@ -138,7 +141,7 @@ async function handleTestConnection(row: ProviderRowWithMeta): Promise<void> {
   probes.value.set(id, { token, snapshot: configSnapshot(row) })
   const current = () => !disposed && probes.value.get(id)?.token === token
   try {
-    const result = await testProviderConnection(name)
+    const result = await testProviderConnection(name, current)
     if (!current()) return
     const label = { UP: '正常', DOWN: '不可用', DEGRADED: '缓慢', UNKNOWN: '未探测' }[result.status]
     const latency = result.latency_ms !== null ? `（${result.latency_ms}ms）` : ''
@@ -182,7 +185,7 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
       if (apiKey) {
         payload.auth_config = { api_key: apiKey }
       }
-      await updateProvider(editingName.value, payload)
+      await updateProvider(editingName.value, payload, submission.isCurrent)
     } else {
       const payload: ProviderCreatePayload = {
         name,
@@ -191,8 +194,10 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
         auth_config: apiKey ? { api_key: apiKey } : undefined,
         enabled: true,
       }
-      await createProvider(payload)
+      await createProvider(payload, submission.isCurrent)
     }
+  } catch {
+    return // Current errors are presented by the request interceptor.
   } finally {
     submission.finish()
   }
@@ -208,7 +213,9 @@ function handleDelete(row: ProviderRowWithMeta): void {
   const confirmAndDelete = useConfirm(
     `确定软删除提供商「${row.provider.name}」吗？可在回收站查看并永久清理。创建同名提供商会自动清理旧数据。`,
     async () => {
-      await deleteProvider(row.provider.name)
+      if (disposed) throw new Error('provider page disposed')
+      await deleteProvider(row.provider.name, () => !disposed)
+      if (disposed) throw new Error('provider page disposed')
     },
     { title: '软删除确认', successMessage: '已软删除' },
   )

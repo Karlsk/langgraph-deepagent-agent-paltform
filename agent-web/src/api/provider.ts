@@ -9,12 +9,8 @@
  *   返回 PageResult<ProviderRowWithMeta>（行含 provider + model_count + health）；
  * - 行字段一律 snake_case（与 ProviderRead / ModelConfigRead / ProviderHealthRead
  *   后端 Pydantic schema 对齐），仅 PageResult 的 pageSize 保持驼峰（后端别名）；
- * - 所有端点需登录态（get_current_session），token 注入由 request.ts
- *   拦截器统一处理（当前为 TODO 占位）。
- *
- * 本期 ProviderList 视图尚未切换到真实 API（认证 TODO 未关闭），模块仅就位、
- * 编译期类型对齐，下期切换时只需在 ProviderList 内把 api() 切到 listProvidersPage
- * 即可。
+ * - token 注入与响应解包由现有 request.ts 拦截器处理；isCurrent 仅控制
+ *   本地响应、错误通知及认证重放归属，不进入 HTTP 参数或 payload。
  */
 import { del, get, patch, post } from '@/utils/request'
 import type { PageQuery, PageResult } from '@/types'
@@ -105,6 +101,11 @@ function toParams(query: PageQuery): Record<string, unknown> {
   return { page: query.page, pageSize: query.pageSize, keyword: query.keyword }
 }
 
+/** Preserve calls without a local owner; never add this callback to wire data. */
+function requestContext(isCurrent?: () => boolean): [] | [{ isCurrent: () => boolean }] {
+  return isCurrent ? [{ isCurrent }] : []
+}
+
 // ---------------------------------------------------------------------------
 // Providers
 // ---------------------------------------------------------------------------
@@ -117,9 +118,11 @@ export function listProviders(): Promise<ProviderRow[]> {
 /** 分页列表：GET /providers/page — 行附 model_count + health */
 export function listProvidersPage(
   query: PageQuery = {},
+  isCurrent?: () => boolean,
 ): Promise<PageResult<ProviderRowWithMeta>> {
   return get<PageResult<ProviderRowWithMeta>>('/providers/page', {
     params: toParams(query),
+    ...(isCurrent ? { isCurrent } : {}),
   })
 }
 
@@ -129,28 +132,37 @@ export function getProvider(name: string): Promise<ProviderRow> {
 }
 
 /** 创建：POST /providers — 201，api_key 物理脱敏仅返回 api_key_masked */
-export function createProvider(payload: ProviderCreatePayload): Promise<ProviderRow> {
-  return post<ProviderRow>('/providers', payload)
+export function createProvider(
+  payload: ProviderCreatePayload,
+  isCurrent?: () => boolean,
+): Promise<ProviderRow> {
+  return post<ProviderRow>('/providers', payload, ...requestContext(isCurrent))
 }
 
 /** 局部更新：PATCH /providers/{name} — auth_config 省略表示保留原值；name 不可改 */
 export function updateProvider(
   name: string,
   payload: Partial<Omit<ProviderCreatePayload, 'name'>>,
+  isCurrent?: () => boolean,
 ): Promise<ProviderRow> {
-  return patch<ProviderRow>(`/providers/${encodeURIComponent(name)}`, payload)
+  return patch<ProviderRow>(`/providers/${encodeURIComponent(name)}`, payload, ...requestContext(isCurrent))
 }
 
 /** 软删：DELETE /providers/{name} — default 保护 / 被引用时 422 */
-export function deleteProvider(name: string): Promise<null> {
-  return del<null>(`/providers/${encodeURIComponent(name)}`)
+export function deleteProvider(
+  name: string,
+  isCurrent?: () => boolean,
+): Promise<null> {
+  return del<null>(`/providers/${encodeURIComponent(name)}`, ...requestContext(isCurrent))
 }
 
 /** 按需连通性探测：POST /providers/{name}/test — disabled 时 422 */
-export function testProviderConnection(name: string): Promise<ConnectionTestResult> {
-  return post<ConnectionTestResult>(
-    `/providers/${encodeURIComponent(name)}/test`,
-  )
+export function testProviderConnection(
+  name: string,
+  isCurrent?: () => boolean,
+): Promise<ConnectionTestResult> {
+  const url = `/providers/${encodeURIComponent(name)}/test`
+  return isCurrent ? post<ConnectionTestResult>(url, undefined, { isCurrent }) : post<ConnectionTestResult>(url)
 }
 
 /** 上游 /models 条目投影（对应后端 RemoteModelInfo）；ANTHROPIC 端点直接 422 不返回 */
@@ -161,10 +173,12 @@ export interface RemoteModelInfo {
 }
 
 /** 从上游发现模型：POST /providers/{name}/discover-models — ANTHROPIC / 上游失败 422/502 */
-export function discoverProviderModels(name: string): Promise<RemoteModelInfo[]> {
-  return post<RemoteModelInfo[]>(
-    `/providers/${encodeURIComponent(name)}/discover-models`,
-  )
+export function discoverProviderModels(
+  name: string,
+  isCurrent?: () => boolean,
+): Promise<RemoteModelInfo[]> {
+  const url = `/providers/${encodeURIComponent(name)}/discover-models`
+  return isCurrent ? post<RemoteModelInfo[]>(url, undefined, { isCurrent }) : post<RemoteModelInfo[]>(url)
 }
 
 // ---------------------------------------------------------------------------
@@ -172,9 +186,13 @@ export function discoverProviderModels(name: string): Promise<RemoteModelInfo[]>
 // ---------------------------------------------------------------------------
 
 /** 模型清单：GET /providers/{name}/models */
-export function listProviderModels(name: string): Promise<ModelConfigRow[]> {
+export function listProviderModels(
+  name: string,
+  isCurrent?: () => boolean,
+): Promise<ModelConfigRow[]> {
   return get<ModelConfigRow[]>(
     `/providers/${encodeURIComponent(name)}/models`,
+    ...requestContext(isCurrent),
   )
 }
 
@@ -207,10 +225,12 @@ export async function listAllProviderModels(): Promise<ModelConfigRow[]> {
 export function createProviderModel(
   name: string,
   payload: ModelConfigCreatePayload,
+  isCurrent?: () => boolean,
 ): Promise<ModelConfigRow> {
   return post<ModelConfigRow>(
     `/providers/${encodeURIComponent(name)}/models`,
     payload,
+    ...requestContext(isCurrent),
   )
 }
 
@@ -219,17 +239,23 @@ export function updateProviderModel(
   name: string,
   model: string,
   payload: Partial<ModelConfigCreatePayload>,
+  isCurrent?: () => boolean,
 ): Promise<ModelConfigRow> {
   return patch<ModelConfigRow>(
     `/providers/${encodeURIComponent(name)}/models/${encodeURIComponent(model)}`,
     payload,
+    ...requestContext(isCurrent),
   )
 }
 
 /** 软删模型：DELETE /providers/{name}/models/{model} — default/default 保护 / 被引用时 422 */
-export function deleteProviderModel(name: string, model: string): Promise<null> {
+export function deleteProviderModel(
+  name: string, model: string,
+  isCurrent?: () => boolean,
+): Promise<null> {
   return del<null>(
     `/providers/${encodeURIComponent(name)}/models/${encodeURIComponent(model)}`,
+    ...requestContext(isCurrent),
   )
 }
 
@@ -266,8 +292,8 @@ export interface DeletedModelConfigRow extends ModelConfigRow {
 const HARD_DELETE_CONFIRM_HEADER = 'X-Confirm-Hard-Delete'
 
 /** 回收站 provider 全量列表：GET /providers/deleted — 按 updated_at desc */
-export function listDeletedProviders(): Promise<DeletedProviderRow[]> {
-  return get<DeletedProviderRow[]>('/providers/deleted')
+export function listDeletedProviders(isCurrent?: () => boolean): Promise<DeletedProviderRow[]> {
+  return get<DeletedProviderRow[]>('/providers/deleted', ...requestContext(isCurrent))
 }
 
 /** 按 name 查回收站行：GET /providers/deleted/{name} — active/未知均 404 */
@@ -278,9 +304,11 @@ export function getDeletedProvider(name: string): Promise<DeletedProviderRow> {
 /** 回收站 provider 下的 model 清单：GET /providers/deleted/{name}/models（含 deleted 标记） */
 export function listDeletedProviderModels(
   name: string,
+  isCurrent?: () => boolean,
 ): Promise<DeletedModelConfigRow[]> {
   return get<DeletedModelConfigRow[]>(
     `/providers/deleted/${encodeURIComponent(name)}/models`,
+    ...requestContext(isCurrent),
   )
 }
 
@@ -290,8 +318,12 @@ export function listDeletedProviderModels(
  * 必须携带 X-Confirm-Hard-Delete: true 头（缺失时后端 422）；
  * 成功响应 data 为 null（与软删一致），不可逆操作由调用方负责二次确认。
  */
-export function hardDeleteProvider(name: string): Promise<null> {
+export function hardDeleteProvider(
+  name: string,
+  isCurrent?: () => boolean,
+): Promise<null> {
   return del<null>(`/providers/${encodeURIComponent(name)}`, {
+    ...(isCurrent ? { isCurrent } : {}),
     params: { hard: true },
     headers: { [HARD_DELETE_CONFIRM_HEADER]: 'true' },
   })
@@ -301,9 +333,10 @@ export function hardDeleteProvider(name: string): Promise<null> {
 export function hardDeleteProviderModel(
   name: string,
   model: string,
+  isCurrent?: () => boolean,
 ): Promise<null> {
   return del<null>(
     `/providers/${encodeURIComponent(name)}/models/${encodeURIComponent(model)}`,
-    { params: { hard: true }, headers: { [HARD_DELETE_CONFIRM_HEADER]: 'true' } },
+    { ...(isCurrent ? { isCurrent } : {}), params: { hard: true }, headers: { [HARD_DELETE_CONFIRM_HEADER]: 'true' } },
   )
 }

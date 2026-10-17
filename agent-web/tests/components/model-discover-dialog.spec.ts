@@ -219,7 +219,7 @@ describe('ModelDiscoverDialog 上游发现弹窗', () => {
     await findButton(wrapper, '拉取上游模型').trigger('click')
     await flushPromises()
 
-    expect(apiMock.discoverProviderModels).toHaveBeenCalledWith('deepseek')
+    expect(apiMock.discoverProviderModels).toHaveBeenCalledWith('deepseek', expect.any(Function))
     expect(wrapper.text()).toContain('deepseek-v4-flash')
     expect(wrapper.text()).toContain('deepseek-v4-pro')
     expect(wrapper.text()).toContain('deepseek-v4-distill')
@@ -310,11 +310,11 @@ describe('ModelDiscoverDialog 上游发现弹窗', () => {
     expect(apiMock.createProviderModel).toHaveBeenCalledWith(
       'deepseek',
       expect.objectContaining({ name: 'deepseek-v4-flash', model_id: 'deepseek-v4-flash', enabled: true }),
-    )
+     expect.any(Function))
     expect(apiMock.createProviderModel).toHaveBeenCalledWith(
       'deepseek',
       expect.objectContaining({ name: 'deepseek-v4-pro', model_id: 'deepseek-v4-pro', enabled: true }),
-    )
+     expect.any(Function))
     // 成功后 emit 'created' 让父组件刷新
     expect(wrapper.emitted('created')).toBeTruthy()
   })
@@ -408,7 +408,7 @@ it('keeps the already started serial batch on original A and suppresses stale co
  const b=deferred<unknown>();apiMock.createProviderModel.mockReturnValueOnce(b.promise);await findButton(w,'创建 1').trigger('click');await flushPromises()
  expect(apiMock.createProviderModel).toHaveBeenCalledTimes(2)
  a.resolve({});await flushPromises()
- expect(apiMock.createProviderModel).toHaveBeenLastCalledWith('A',{name:'deepseek-v4-pro',model_id:'deepseek-v4-pro',enabled:true})
+ expect(apiMock.createProviderModel).toHaveBeenLastCalledWith('A',{name:'deepseek-v4-pro',model_id:'deepseek-v4-pro',enabled:true}, expect.any(Function))
  expect(w.emitted('created')).toBeUndefined();expect(elMessageFn).not.toHaveBeenCalled();expect(w.findAllComponents(ElButtonStub).find(b=>b.text().includes('创建'))!.props('loading')).toBe(true)
  b.resolve({});await flushPromises();expect(w.emitted('created')).toHaveLength(1);w.unmount()
 })

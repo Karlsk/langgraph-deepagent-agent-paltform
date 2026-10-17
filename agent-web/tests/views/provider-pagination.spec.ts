@@ -29,7 +29,7 @@ function calls(){return http.get.mock.calls.map(([,config])=>config.params)}
 function button(w:ReturnType<typeof page>,label:string){return w.findAll('button').find(b=>b.text()===label)!}
 it('normalizes last-page deletion exactly once with the real API projection',async()=>{
  const w=page();await flushPromises();w.getComponent(Pager).vm.$emit('update:current-page',3);await flushPromises();await w.get('[data-testid="provider-card-21"]').findAll('button').find(b=>b.text()==='软删除')!.trigger('click');await flushPromises()
- expect(http.del).toHaveBeenCalledExactlyOnceWith('/providers/provider-21');expect(calls().map(q=>q.page)).toEqual([1,3,3,2]);expect(w.getComponent(Pager).props('currentPage')).toBe(2);expect(w.findAll('.web-agent-resource-card')).toHaveLength(10);expect(http.post).not.toHaveBeenCalled();w.unmount()
+ expect(http.del).toHaveBeenCalledExactlyOnceWith('/providers/provider-21',{isCurrent:expect.any(Function)});expect(calls().map(q=>q.page)).toEqual([1,3,3,2]);expect(w.getComponent(Pager).props('currentPage')).toBe(2);expect(w.findAll('.web-agent-resource-card')).toHaveLength(10);expect(http.post).not.toHaveBeenCalled();w.unmount()
 })
 it('debounces server keyword and rejects late A without clearing current loading',async()=>{
  const w=page();await flushPromises();w.getComponent(Pager).vm.$emit('update:current-page',2);await flushPromises();let a!:(v:unknown)=>void;let b!:(v:unknown)=>void

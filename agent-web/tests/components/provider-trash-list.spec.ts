@@ -294,7 +294,7 @@ describe('ProviderTrashList 提供商回收站页', () => {
     const wrapper = mountPage()
     await flushPromises()
 
-    expect(requestMock.get).toHaveBeenCalledWith('/providers/deleted')
+    expect(requestMock.get).toHaveBeenCalledWith('/providers/deleted', {isCurrent:expect.any(Function)})
 
     const data = wrapper.findComponent(ElTableStub).props('data') as unknown[]
     expect(data).toHaveLength(2)
@@ -345,7 +345,7 @@ describe('ProviderTrashList 提供商回收站页', () => {
 
     expect(requestMock.get).toHaveBeenCalledWith(
       '/providers/deleted/openai-old/models',
-    )
+     {isCurrent:expect.any(Function)})
     // 弹窗渲染 model 行与详情字段
     expect(wrapper.text()).toContain('gpt-old')
     expect(wrapper.text()).toContain('openai-old/gpt-old')
@@ -442,7 +442,7 @@ it('paginates a full trash list locally without adding server parameters', async
   await flushPromises()
   expect(wrapper.findComponent(ElTableStub).props('data')).toHaveLength(5)
   expect((wrapper.findComponent(ElTableStub).props('data') as DeletedProviderRow[])[0]!.id).toBe(21)
-  expect(requestMock.get).toHaveBeenLastCalledWith('/providers/deleted')
+  expect(requestMock.get).toHaveBeenLastCalledWith('/providers/deleted', {isCurrent:expect.any(Function)})
   wrapper.unmount()
 })
 it.each([404,422,500])('retains the trash list after %i deletion failure',async status=>{

@@ -86,7 +86,7 @@ async function refresh(): Promise<void> {
   loading.value = true
   listError.value = false
   try {
-    const rows = await listProviderModels(props.providerName)
+    const rows = await listProviderModels(props.providerName, () => !disposed && props.modelValue && request === listGeneration)
     if (request === listGeneration) models.value = rows
   } catch {
     if (request === listGeneration) listError.value = true
@@ -164,7 +164,7 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
         context_size: Number.isNaN(contextSize) ? null : contextSize,
         enabled,
       }
-      await updateProviderModel(props.providerName, editingName.value, payload)
+      await updateProviderModel(props.providerName, editingName.value, payload, submission.isCurrent)
     } else {
       const payload: ModelConfigCreatePayload = {
         name,
@@ -172,8 +172,10 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
         context_size: Number.isNaN(contextSize) ? null : contextSize,
         enabled,
       }
-      await createProviderModel(props.providerName, payload)
+      await createProviderModel(props.providerName, payload, submission.isCurrent)
     }
+  } catch {
+    return // Current errors are presented by the request interceptor.
   } finally {
     submission.finish()
   }
@@ -192,7 +194,7 @@ function handleDelete(row: ModelConfigRow): void {
     `确定删除模型「${row.name}」吗？`,
     async () => {
       if (!current()) throw new Error('stale model confirmation')
-      await deleteProviderModel(providerName, row.name)
+      await deleteProviderModel(providerName, row.name, current)
       if (!current()) throw new Error('stale model deletion result')
     },
     { title: '删除确认', successMessage: '删除成功' },

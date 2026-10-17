@@ -67,7 +67,7 @@ async function handleFetch(): Promise<void> {
   resetResults()
   loading.value = true
   try {
-    const rows = await discoverProviderModels(name)
+    const rows = await discoverProviderModels(name, current)
     if (current()) models.value = rows
   } catch {
     if (current()) resetResults()
@@ -106,7 +106,7 @@ async function handleCreateSelected(): Promise<void> {
           name: row.id,
           model_id: row.id,
           enabled: true,
-        })
+        }, current)
         succeeded += 1
       } catch {
         failed += 1

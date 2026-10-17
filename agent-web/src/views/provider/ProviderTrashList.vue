@@ -68,8 +68,11 @@ function filterQuery(): Record<string, unknown> {
  * WebAgentTable 坚持 PageResult 契约，paginateLocal 包装裸数组；
  * type 过滤经 WebAgentTable 的 query 通道透传（PageQuery 之外的扩展键）。
  */
+let listRequest = 0
+
 async function api(query: PageQuery): Promise<PageResult<DeletedProviderRow>> {
-  const rows = await listDeletedProviders()
+  const request = ++listRequest
+  const rows = await listDeletedProviders(() => !disposed && request === listRequest)
   const kw = String(query.keyword ?? '').trim().toLowerCase()
   const type = (query as PageQuery & { type?: ProviderType }).type
   return paginateLocal(rows, query, (row) => {
@@ -97,7 +100,7 @@ function handleHardDeleted(): void {
   if (detailRow.value && detailVisible.value) {
     const id = detailRow.value.id
     const owner = detailGeneration
-    void listDeletedProviders().then((rows) => {
+    void listDeletedProviders(() => !disposed && owner === detailGeneration).then((rows) => {
       if (!disposed && owner === detailGeneration && !rows.some(row => row.id === id)) detailVisible.value = false
     }).catch(() => { /* Keep current detail if the membership check fails. */ })
   }
@@ -121,7 +124,7 @@ async function confirmHardDelete(row: DeletedProviderRow): Promise<void> {
   } catch {
     return
   }
-  try { await hardDeleteProvider(row.name) } catch { return }
+  try { await hardDeleteProvider(row.name, () => !disposed) } catch { return }
   if (disposed) return
   notifySuccess(`已永久删除：${row.name}`)
   tableRef.value?.refresh()

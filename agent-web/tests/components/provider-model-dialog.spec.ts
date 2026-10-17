@@ -324,7 +324,7 @@ describe('ProviderModelDialog 模型管理弹窗', () => {
     const wrapper = mountDialog('openai-prod', true)
     await flushPromises()
 
-    expect(apiMock.listProviderModels).toHaveBeenCalledWith('openai-prod')
+    expect(apiMock.listProviderModels).toHaveBeenCalledWith('openai-prod', expect.any(Function))
     const tableData = wrapper.findComponent(ElTableStub).props('data') as ModelConfigRow[]
     expect(tableData).toHaveLength(2)
     expect(wrapper.text()).toContain('gpt-4o')
@@ -380,7 +380,7 @@ describe('ProviderModelDialog 模型管理弹窗', () => {
     expect(apiMock.createProviderModel).toHaveBeenCalledWith(
       'openai-prod',
       expect.objectContaining({ name: 'new-model', model_id: 'new-model-id' }),
-    )
+     expect.any(Function))
     // refresh 后表格行数扩展为 3
     expect(apiMock.listProviderModels).toHaveBeenCalledTimes(2)
     const tableData = wrapper.findComponent(ElTableStub).props('data') as ModelConfigRow[]
@@ -399,7 +399,7 @@ describe('ProviderModelDialog 模型管理弹窗', () => {
       '删除确认',
       expect.anything(),
     )
-    expect(apiMock.deleteProviderModel).toHaveBeenCalledWith('openai-prod', 'gpt-4o')
+    expect(apiMock.deleteProviderModel).toHaveBeenCalledWith('openai-prod', 'gpt-4o', expect.any(Function))
     // 删除成功后 refresh：listProviderModels 第二次调用
     expect(apiMock.listProviderModels).toHaveBeenCalledTimes(2)
   })
@@ -436,7 +436,7 @@ describe('ProviderModelDialog 模型管理弹窗', () => {
       'openai-prod',
       'gpt-4o',
       expect.objectContaining({ model_id: 'gpt-4o-2024-12-01' }),
-    )
+     expect.any(Function))
     expect(elMessageFn).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'success', message: '已保存：gpt-4o' }),
     )
@@ -485,7 +485,7 @@ it.each(['before', 'after'] as const)('ignores a saved provider A list arriving 
   await wrapper.setProps({ modelValue: false })
   await wrapper.setProps({ providerName: 'provider-b', modelValue: true })
   await flushPromises()
-  expect(apiMock.listProviderModels).toHaveBeenLastCalledWith('provider-b')
+  expect(apiMock.listProviderModels).toHaveBeenLastCalledWith('provider-b', expect.any(Function))
   const rowsB = [{ ...MODELS[0]!, name: 'only-b', provider_name: 'provider-b' }]
   if (order === 'before') {
     resolveA([...MODELS])
@@ -522,9 +522,9 @@ it('does not send an old model confirmation to a switched provider',async()=>{
 it('keeps model identity and explicit zero, null, false in payload without extra_params',async()=>{
  const w=mountDialog('A',true);await flushPromises();await findRowButton(w,'编辑',0).trigger('click');await flushPromises()
  const d=w.getComponent({name:'WebAgentFormDialog'});const form=(d.vm as unknown as {getForm:()=>Record<string,unknown>}).getForm();Object.assign(form,{name:MODELS[0]!.name,model_id:'upstream-id',context_size:0,enabled:false})
- await findButton(w,'确定').trigger('click');await flushPromises();expect(apiMock.updateProviderModel).toHaveBeenCalledWith('A',MODELS[0]!.name,{model_id:'upstream-id',context_size:0,enabled:false})
+ await findButton(w,'确定').trigger('click');await flushPromises();expect(apiMock.updateProviderModel).toHaveBeenCalledWith('A',MODELS[0]!.name,{model_id:'upstream-id',context_size:0,enabled:false}, expect.any(Function))
  await findRowButton(w,'编辑',0).trigger('click');await flushPromises();Object.assign((w.getComponent({name:'WebAgentFormDialog'}).vm as unknown as {getForm:()=>Record<string,unknown>}).getForm(),{context_size:null})
- await findButton(w,'确定').trigger('click');await flushPromises();expect(apiMock.updateProviderModel).toHaveBeenLastCalledWith('A',MODELS[0]!.name,expect.objectContaining({context_size:null}));w.unmount()
+ await findButton(w,'确定').trigger('click');await flushPromises();expect(apiMock.updateProviderModel).toHaveBeenLastCalledWith('A',MODELS[0]!.name,expect.objectContaining({context_size:null}), expect.any(Function));w.unmount()
 })
 it('disables unsupported discovery and closing only the editor preserves parent models',async()=>{
  const w=mountDialog('A',true);await w.setProps({providerType:'ANTHROPIC'});await flushPromises();expect(findButton(w,'从上游发现').attributes('data-disabled')).toBe('true')
