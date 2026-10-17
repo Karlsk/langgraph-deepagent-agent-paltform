@@ -417,3 +417,31 @@ describe('ProviderTrashList 提供商回收站页', () => {
     expect(wrapper.text()).not.toContain('auth_config')
   })
 })
+
+it('keeps25 models in the paginationfalse trash detail without slicing or extra reads', async () => {
+  requestMock.get.mockImplementation(async (url: string) => {
+    if (url === '/providers/deleted') return [...TRASH_ROWS]
+    if (url === '/providers/deleted/openai-old/models') return Array.from({ length: 25 }, (_, i) => ({ ...TRASH_MODELS[0]!, id: i + 1, name: `old-${i}` }))
+    throw new Error(`unexpected ${url}`)
+  })
+  const wrapper = mountPage()
+  await flushPromises()
+  await findRowButton(wrapper, '查看详情', 0).trigger('click')
+  await flushPromises()
+  const tables = wrapper.findAllComponents(ElTableStub)
+  expect(tables).toHaveLength(2)
+  expect(tables[1]!.props('data')).toHaveLength(25)
+  expect(requestMock.get.mock.calls.filter(([url]) => url.endsWith('/models'))).toHaveLength(1)
+  wrapper.unmount()
+})
+it('paginates a full trash list locally without adding server parameters', async () => {
+  requestMock.get.mockResolvedValue(Array.from({ length: 25 }, (_, i) => ({ ...TRASH_ROWS[0]!, id: i + 1, name: `old-${i}` })))
+  const wrapper = mountPage()
+  await flushPromises()
+  wrapper.findComponent(ElPaginationStub).vm.$emit('current-change', 3)
+  await flushPromises()
+  expect(wrapper.findComponent(ElTableStub).props('data')).toHaveLength(5)
+  expect((wrapper.findComponent(ElTableStub).props('data') as DeletedProviderRow[])[0]!.id).toBe(21)
+  expect(requestMock.get).toHaveBeenLastCalledWith('/providers/deleted')
+  wrapper.unmount()
+})

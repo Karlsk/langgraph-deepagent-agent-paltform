@@ -51,10 +51,10 @@
 
 **Interfaces:** 消费Task1原样返回状态和方法。保留原Table props/columns/具名slot/分页layout与事件，expose仅refresh（返回Promise<void>）。错误/加载说明为容器附加状态，不改变业务slot或调用方api。
 
-- [ ] RED：真实Table+EP替身冻结列prop/width/自定义slot `{row}`、expose返回Promise、mount/immediate=false、pagination=false及refresh保页；现有失败测试更新为明确error/重试而不是假空列表。成功空、首次loading、初次失败、有旧成功数据的刷新失败分别断言。
-- [ ] RED消费者：服务端Agent/MCP/Skill/SubAgent/Provider/权限列表的原PageQuery投影；Chat agentAppId过滤；ProviderTrash本地过滤/切页；AgentApp全量统计>10行且pagination=false；ProviderTrashDetail全量模型>10行仍不切片。原地query/等值query和分页器重复事件只发预期次数。现有编辑/发布/删除后refresh与所有业务slot仍有效。
-- [ ] Table改消费Task1；错误区域role=alert+重试按钮，loading明确标记（aria-busy/status），empty仅成功无行时显示。保留最近成功rows/total时标记加载或错误，不把旧结果当新筛选成功。不使用原useRequest控制本分页请求，其他useRequest调用方不改。
-- [ ] `npm --prefix agent-web run test -- tests/components/web-agent-table.spec.ts tests/composables/use-pagination.spec.ts tests/views/pagination-consumers.spec.ts tests/components/agent-list.spec.ts tests/components/mcp-list.spec.ts tests/components/chat-view.spec.ts tests/components/permission-group-list.spec.ts tests/components/provider-trash-list.spec.ts tests/components/agentapp-overview.spec.ts tests/paginate.spec.ts --maxWorkers=2` GREEN；全量`npm --prefix agent-web run test -- --maxWorkers=2`、type-check/build exit0。提交`refactor(web): share pagination across existing table consumers`。
+- [x] RED：真实Table+EP替身冻结列prop/width/自定义slot `{row}`、expose返回Promise、mount/immediate=false、pagination=false及refresh保页；现有失败测试更新为明确error/重试而不是假空列表。成功空、首次loading、初次失败、有旧成功数据的刷新失败分别断言。
+- [x] RED消费者：服务端Agent/MCP/Skill/SubAgent/Provider/权限列表的原PageQuery投影；Chat agentAppId过滤；ProviderTrash本地过滤/切页；AgentApp全量统计>10行且pagination=false；ProviderTrashDetail全量模型>10行仍不切片。原地query/等值query和分页器重复事件只发预期次数。现有编辑/发布/删除后refresh与所有业务slot仍有效。
+- [x] Table改消费Task1；错误区域role=alert+重试按钮，loading明确标记（aria-busy/status），empty仅成功无行时显示。保留最近成功rows/total时标记加载或错误，不把旧结果当新筛选成功。不使用原useRequest控制本分页请求，其他useRequest调用方不改。
+- [x] `npm --prefix agent-web run test -- tests/components/web-agent-table.spec.ts tests/composables/use-pagination.spec.ts tests/views/pagination-consumers.spec.ts tests/components/agent-list.spec.ts tests/components/mcp-list.spec.ts tests/components/chat-view.spec.ts tests/components/permission-group-list.spec.ts tests/components/provider-trash-list.spec.ts tests/components/agentapp-overview.spec.ts tests/paginate.spec.ts --maxWorkers=2` GREEN；全量`npm --prefix agent-web run test -- --maxWorkers=2`、type-check/build exit0。提交`refactor(web): share pagination across existing table consumers`。
 
 ## Task 3：04A独立验收与交接（UI04P-D；P04-01–04）
 

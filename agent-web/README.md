@@ -147,12 +147,14 @@ props: {
   immediate?: boolean       // 默认 true（挂载即请求）
   defaultPageSize?: number  // 默认 10
 }
-expose: { refresh(): void } // 保留当前页重新请求
+expose: { refresh(): Promise<void> } // 保留当前页；可不await，完成含最多一次末页补读
 ```
 
 - `column.slot` 存在时，以同名具名作用域插槽渲染单元格：`<template #status="{ row }">`
 - 后端真分页端点直接传入；mock/全量数组用 `paginateLocal` 包装，组件零改动切换
-- 请求失败收敛为空数据（错误提示由统一请求层全局拦截器承担）
+- 表格与卡片共用 `usePagination<T>({ api, query?, pagination?, immediate?, defaultPageSize? })`。通过 `setPage` / `setPageSize` 切页，`refresh()`保留合法页；query实际变化或pageSize改变回到1，等值query不重复读。参数快照与generation隔离迟到成功/失败/loading，卸载后不安装结果。
+- 仅当前成功total证明超界时归一到最后有效页，并最多补读一次；total=0回page1为空，补读仍超界明确错误/重试，不无限请求。pagination=false只隐藏分页器，api返回的items原样保留，不隐式切片。
+- 请求失败保留最近成功rows/total并显示错误与重试，加载中明确标识旧结果；未请求/加载/失败不冒充成功空列表。错误toast由统一请求层承担，不重复弹出；refresh完成表示处理结束，成功应检查error/结果状态。
 
 ### 6.2 WebAgentFormDialog（`src/components/WebAgentFormDialog.vue`）
 

@@ -9,9 +9,9 @@ export interface TableColumnConfig {
 </script>
 
 <script setup lang="ts" generic="T">
-import { onMounted, ref, watch } from 'vue'
+import { ref } from 'vue'
 
-import { useRequest } from '@/composables/useRequest'
+import { usePagination } from '@/composables/usePagination'
 import type { PageQuery, PageResult } from '@/types'
 
 const props = withDefaults(
@@ -33,66 +33,30 @@ const props = withDefaults(
   },
 )
 
-const page = ref(1)
-const pageSize = ref(props.defaultPageSize)
-const total = ref(0)
-const rows = ref<T[]>([]) as { value: T[] }
-
-// loading / error 三态由 useRequest 托管；rows/total 由本组件按分页语义收敛
-const { loading, execute } = useRequest((query: PageQuery) => props.api(query))
-
-async function fetchData(): Promise<void> {
-  const result = await execute({
-    page: page.value,
-    pageSize: pageSize.value,
-    ...props.query,
-  })
-  if (result) {
-    rows.value = result.items
-    total.value = result.total
-  } else {
-    // 错误提示由统一请求层全局拦截器承担，此处只收敛为空数据
-    rows.value = []
-    total.value = 0
-  }
-}
-
-function handleCurrentChange(next: number): void {
-  page.value = next
-  void fetchData()
-}
-
-function handleSizeChange(size: number): void {
-  pageSize.value = size
-  page.value = 1
-  void fetchData()
-}
-
-/** 保留当前页重新请求 */
-function refresh(): void {
-  void fetchData()
-}
-
-watch(
-  () => props.query,
-  () => {
-    page.value = 1
-    void fetchData()
+const requested = ref(false)
+const { rows, page, pageSize, total, loading, error, setPage, setPageSize, refresh } = usePagination<T>({
+  api: (query) => {
+    requested.value = true
+    return props.api(query)
   },
-  { deep: true },
-)
-
-onMounted(() => {
-  if (props.immediate) {
-    void fetchData()
-  }
+  query: () => props.query,
+  pagination: () => props.pagination,
+  immediate: props.immediate,
+  defaultPageSize: props.defaultPageSize,
 })
 
 defineExpose({ refresh })
 </script>
 
 <template>
-  <div class="web-agent-table">
+  <div class="web-agent-table" :aria-busy="loading">
+    <p v-if="loading" class="web-agent-table__status" role="status">
+      加载中…<span v-if="rows.length"> 当前保留上次成功结果。</span>
+    </p>
+    <div v-if="error" class="web-agent-table__error" role="alert">
+      <span>列表加载失败，请重试。<template v-if="rows.length"> 当前保留上次成功结果。</template></span>
+      <button type="button" class="app-btn app-btn--secondary" @click="refresh()">重试</button>
+    </div>
     <el-table v-loading="loading" :data="rows">
       <template v-for="column in columns" :key="column.prop">
         <el-table-column
@@ -113,7 +77,7 @@ defineExpose({ refresh })
         />
       </template>
       <template #empty>
-        <el-empty description="暂无数据" />
+        <el-empty v-if="requested && !loading && !error" description="暂无数据" />
       </template>
     </el-table>
     <el-pagination
@@ -123,14 +87,19 @@ defineExpose({ refresh })
       :page-size="pageSize"
       :total="total"
       layout="total, sizes, prev, pager, next"
-      @current-change="handleCurrentChange"
-      @size-change="handleSizeChange"
+      @current-change="setPage"
+      @size-change="setPageSize"
     />
   </div>
 </template>
 
 <style scoped>
+.web-agent-table { min-width: 0; }
+.web-agent-table__status { color: var(--color-text-secondary); font-size: 13px; }
+.web-agent-table__error { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; color: var(--color-danger-600); font-size: 13px; }
 .web-agent-table__pagination {
+  flex-wrap: wrap;
+  row-gap: 8px;
   margin-top: 16px;
   justify-content: flex-end;
 }

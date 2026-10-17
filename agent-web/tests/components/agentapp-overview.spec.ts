@@ -304,3 +304,15 @@ describe('AgentAppOverview 总览页（只读概念页）', () => {
     expect(cards[2].text()).toContain('2')
   })
 })
+
+it('keeps all25 rows and full statistics in the paginationfalse overview', async () => {
+  apiMock.listAgentApps.mockResolvedValueOnce(Array.from({ length: 25 }, (_, index) => ({ ...ROWS[0]!, id: index + 1, name: `app-${index}`, status: index < 20 ? 'published' : 'draft' })))
+  const wrapper = mountPage()
+  await flushPromises()
+  expect(wrapper.findComponent(ElTableStub).props('data')).toHaveLength(25)
+  const values = wrapper.findAll('.overview-stats__value').map(item => item.text())
+  expect(values).toEqual(['25', '20', '5'])
+  expect(wrapper.find('el-pagination-stub').exists()).toBe(false)
+  expect(apiMock.listAgentApps).toHaveBeenCalledTimes(1)
+  wrapper.unmount()
+})

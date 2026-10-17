@@ -4,7 +4,7 @@
  * api 以 paginateLocal 包装本地裸列表，验证 PageResult 契约端到端（零真实网络）。
  */
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, inject, provide } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { Component } from 'vue'
 
@@ -17,15 +17,27 @@ interface Row {
   name: string
 }
 
+const tableRows = Symbol('table-rows')
+
 const ElTableStub = defineComponent({
   name: 'ElTable',
   props: { data: { type: Array, default: () => [] as unknown[] } },
   setup(props, { slots }) {
+    provide(tableRows, props)
     return () =>
       h('div', { class: 'el-table-stub' }, [
         props.data.length === 0 && slots.empty ? slots.empty() : undefined,
         slots.default ? slots.default() : undefined,
       ])
+  },
+})
+
+const ElTableColumnStub = defineComponent({
+  name: 'ElTableColumn',
+  props: { label: String, prop: String, width: [String, Number] },
+  setup(props, { slots }) {
+    const rows = inject<{ data: Row[] }>(tableRows)!
+    return () => h('div', rows.data.map(row => slots.default?.({ row }) ?? String(row[props.prop as keyof Row])))
   },
 })
 
@@ -55,17 +67,18 @@ function makeApi(items: Row[] = rows25) {
   )
 }
 
-function mountTable(extraProps: Record<string, unknown> = {}, api = makeApi()) {
+function mountTable(extraProps: Record<string, unknown> = {}, api = makeApi(), slots = {}) {
   const wrapper = mount(WebAgentTable as Component, {
     props: {
       columns: [{ label: '名称', prop: 'name' }],
       api,
       ...extraProps,
     },
+    slots,
     global: {
       stubs: {
         ElTable: ElTableStub,
-        ElTableColumn: true,
+        ElTableColumn: ElTableColumnStub,
         ElPagination: ElPaginationStub,
         ElEmpty: true,
       },
@@ -143,7 +156,7 @@ describe('WebAgentTable 通用列表表格', () => {
     expect(api).toHaveBeenLastCalledWith({ page: 1, pageSize: 10, keyword: 'b' })
   })
 
-  it('api 失败：收敛为空数据与 total 0（错误提示由全局拦截器承担）', async () => {
+  it('api失败明确显示错误与重试，不冒充成功空列表', async () => {
     const failingApi = vi.fn(async (): Promise<PageResult<Row>> => {
       throw new Error('server error')
     })
@@ -152,7 +165,8 @@ describe('WebAgentTable 通用列表表格', () => {
 
     expect(wrapper.findComponent(ElTableStub).props('data')).toEqual([])
     expect(wrapper.findComponent(ElPaginationStub).props('total')).toBe(0)
-    expect(wrapper.findComponent({ name: 'ElEmpty' }).exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'ElEmpty' }).exists()).toBe(false)
+    expect(wrapper.get('[role=alert]').text()).toContain('重试')
   })
 
   it('pagination=false 时不渲染分页器', async () => {
@@ -161,4 +175,87 @@ describe('WebAgentTable 通用列表表格', () => {
 
     expect(wrapper.findComponent(ElPaginationStub).exists()).toBe(false)
   })
+})
+
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (reason: unknown) => void
+  const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no })
+  return { promise, resolve, reject }
+}
+it('preserves column config and row-scoped interactive slots', async () => {
+  const selected = vi.fn()
+  const { wrapper } = mountTable({ columns: [{ prop: 'name', label: '名称', width: 155, slot: 'custom' }] }, makeApi(), {
+    custom: ({ row }: { row: Row }) => h('button', { onClick: () => selected(row.id) }, row.name),
+  })
+  await flushPromises()
+  expect(wrapper.findComponent(ElTableColumnStub).props()).toEqual({ prop: 'name', label: '名称', width: 155 })
+  await wrapper.findAll('button')[0]!.trigger('click')
+  expect(selected).toHaveBeenCalledExactlyOnceWith(1)
+  wrapper.unmount()
+})
+it('marks a first loading state without showing successful empty data', async () => {
+  const pending = deferred<PageResult<Row>>()
+  const api = makeApi().mockReturnValueOnce(pending.promise)
+  const { wrapper } = mountTable({}, api)
+  await flushPromises()
+  expect(wrapper.attributes('aria-busy')).toBe('true')
+  expect(wrapper.findComponent({ name: 'ElEmpty' }).exists()).toBe(false)
+  expect(wrapper.find('[role=status]').exists()).toBe(true)
+  pending.resolve({ items: [], total: 0, page: 1, pageSize: 10 })
+  await flushPromises()
+  expect(wrapper.attributes('aria-busy')).toBe('false')
+  expect(wrapper.findComponent({ name: 'ElEmpty' }).exists()).toBe(true)
+  wrapper.unmount()
+})
+it('retains old successful data with an error and retries the same page and query', async () => {
+  const { wrapper, api } = mountTable({ query: { keyword: 'keep' } })
+  await flushPromises()
+  wrapper.findComponent(ElPaginationStub).vm.$emit('current-change', 2)
+  await flushPromises()
+  api.mockRejectedValueOnce(new Error('offline'))
+  const refresh = (wrapper.vm as unknown as { refresh(): Promise<void> }).refresh
+  expect(refresh()).toBeInstanceOf(Promise)
+  await flushPromises()
+  expect(wrapper.findComponent(ElTableStub).props('data')).toEqual(rows25.slice(10, 20))
+  expect(wrapper.get('[role=alert]').text()).toContain('重试')
+  await wrapper.get('[role=alert] button').trigger('click')
+  await flushPromises()
+  expect(api).toHaveBeenLastCalledWith({ page: 2, pageSize: 10, keyword: 'keep' })
+  expect(wrapper.find('[role=alert]').exists()).toBe(false)
+  wrapper.unmount()
+})
+it('waits for explicit refresh with immediatefalse and ignores equal query replacements', async () => {
+  const { wrapper, api } = mountTable({ immediate: false, query: { keyword: 'same' } })
+  await flushPromises()
+  expect(api).not.toHaveBeenCalled()
+  await (wrapper.vm as unknown as { refresh(): Promise<void> }).refresh()
+  expect(wrapper.findComponent(ElTableStub).props('data')).toEqual(rows25.slice(0, 10))
+  await wrapper.setProps({ query: { keyword: 'same' } })
+  await flushPromises()
+  expect(api).toHaveBeenCalledTimes(1)
+  wrapper.findComponent(ElPaginationStub).vm.$emit('size-change', 5)
+  wrapper.findComponent(ElPaginationStub).vm.$emit('current-change', 1)
+  await flushPromises()
+  expect(api).toHaveBeenCalledTimes(2)
+  wrapper.unmount()
+})
+it.each(['success', 'error'] as const)('does not allow a stale table %s to finish a new query', async outcome => {
+  const a = deferred<PageResult<Row>>()
+  const b = deferred<PageResult<Row>>()
+  const api = makeApi().mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise)
+  const { wrapper } = mountTable({ query: { keyword: 'a' } }, api)
+  await wrapper.setProps({ query: { keyword: 'b' } })
+  await flushPromises()
+  if (outcome === 'success') a.resolve({ items: rows25.slice(0, 1), total: 1, page: 1, pageSize: 10 })
+  else a.reject(new Error('old failure'))
+  await flushPromises()
+  expect(wrapper.attributes('aria-busy')).toBe('true')
+  expect(wrapper.find('[role=alert]').exists()).toBe(false)
+  expect(wrapper.findComponent(ElTableStub).props('data')).toEqual([])
+  b.resolve({ items: rows25.slice(1, 2), total: 1, page: 1, pageSize: 10 })
+  await flushPromises()
+  expect(wrapper.findComponent(ElTableStub).props('data')).toEqual([rows25[1]])
+  expect(wrapper.attributes('aria-busy')).toBe('false')
+  wrapper.unmount()
 })
