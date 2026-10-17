@@ -9,6 +9,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
+import { resourceCardStubs } from './helpers/resourceCardStubs'
+import WebAgentResourceGrid from '@/components/WebAgentResourceGrid.vue'
 
 import WorkflowList from '@/views/workflow/WorkflowListView.vue'
 import type { WorkflowSummary } from '@/api/workflow'
@@ -50,7 +52,7 @@ const ROWS: WorkflowSummary[] = [
 function mountPage(): VueWrapper {
   return mount(WorkflowList, {
     global: {
-      stubs: { WorkflowExecuteDialog: true, WorkflowCreateDialog: CreateDialogStub },
+      stubs: { ...resourceCardStubs, WorkflowExecuteDialog: true, WorkflowCreateDialog: CreateDialogStub },
       directives: { loading: () => undefined },
     },
   })
@@ -76,8 +78,9 @@ describe('WorkflowListView 卡片列表', () => {
     expect(apiMock.listWorkflows).toHaveBeenCalledTimes(1)
     expect(wrapper.findAll('[data-testid^="workflow-card-"]')).toHaveLength(3)
     expect(card(wrapper, 'wf-alpha').text()).toContain('Alpha 巡检')
-    expect(card(wrapper, 'wf-alpha').text()).toContain('wf-alpha')
-    expect(card(wrapper, 'wf-alpha').text()).toContain('已发布 · v4')
+    expect(card(wrapper, 'wf-alpha').text()).not.toContain('wf-alpha')
+    expect(card(wrapper, 'wf-alpha').text()).toContain('已发布')
+    expect(card(wrapper, 'wf-alpha').text()).toContain('v4')
     expect(card(wrapper, 'wf-alpha').text()).toContain('Alpha workflow')
     // 无 name 时回落到 workflow_id，无描述时给占位文案
     expect(card(wrapper, 'wf-beta').text()).toContain('wf-beta')
@@ -90,7 +93,7 @@ describe('WorkflowListView 卡片列表', () => {
     const wrapper = mountPage()
     await flushPromises()
 
-    expect(wrapper.get('[data-testid="workflow-empty"]').text()).toContain('新建工作流')
+    expect(wrapper.get('.web-agent-resource-grid__empty').text()).toContain('新建工作流')
     expect(wrapper.findAll('[data-testid^="workflow-card-"]')).toHaveLength(0)
   })
 
@@ -99,7 +102,7 @@ describe('WorkflowListView 卡片列表', () => {
     const wrapper = mountPage()
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="workflow-error"]').exists()).toBe(true)
+    expect(wrapper.find('[role=alert]').exists()).toBe(true)
     expect(wrapper.findAll('[data-testid^="workflow-card-"]')).toHaveLength(0)
   })
 
@@ -113,7 +116,7 @@ describe('WorkflowListView 卡片列表', () => {
 
     await wrapper.get('[data-testid="workflow-search"]').setValue('不存在的流程')
     expect(wrapper.findAll('[data-testid^="workflow-card-"]')).toHaveLength(0)
-    expect(wrapper.get('[data-testid="workflow-empty"]').text()).toContain('没有匹配的工作流')
+    expect(wrapper.get('.web-agent-resource-grid__empty').text()).toContain('没有匹配')
   })
 
   it('类型筛选只显示对应 kind', async () => {
@@ -132,17 +135,16 @@ describe('WorkflowListView 卡片列表', () => {
     const wrapper = mountPage()
     await flushPromises()
 
-    await wrapper.get('[data-testid="card-open-wf-alpha"]').trigger('click')
+    await card(wrapper, 'wf-alpha').get('button[aria-label="编排：Alpha 巡检"]').trigger('click')
     expect(routerPushMock).toHaveBeenLastCalledWith({ name: 'workflow-design', params: { workflowId: 'wf-alpha' } })
 
-    await wrapper.get('[data-testid="card-logs-wf-alpha"]').trigger('click')
+    await menuAction(card(wrapper, 'wf-alpha'), '日志').trigger('click')
     expect(routerPushMock).toHaveBeenLastCalledWith('/workflow/wf-alpha/logs')
 
-    await wrapper.get('[data-testid="card-monitoring-wf-alpha"]').trigger('click')
+    await menuAction(card(wrapper, 'wf-alpha'), '监测').trigger('click')
     expect(routerPushMock).toHaveBeenLastCalledWith('/workflow/wf-alpha/monitoring')
 
-    await wrapper.get('[data-testid="card-menu"]').trigger('click')
-    await wrapper.get('[data-testid="card-action-api"]').trigger('click')
+    await menuAction(card(wrapper, 'wf-alpha'), '访问 API').trigger('click')
     expect(routerPushMock).toHaveBeenLastCalledWith('/workflow/wf-alpha/api')
   })
 
@@ -150,8 +152,7 @@ describe('WorkflowListView 卡片列表', () => {
     const wrapper = mountPage()
     await flushPromises()
 
-    await wrapper.get('[data-testid="card-menu"]').trigger('click')
-    await wrapper.get('[data-testid="card-action-execute"]').trigger('click')
+    await menuAction(card(wrapper, 'wf-alpha'), '试运行').trigger('click')
     await flushPromises()
 
     const dialog = wrapper.findComponent({ name: 'WorkflowExecuteDialog' })
@@ -159,13 +160,11 @@ describe('WorkflowListView 卡片列表', () => {
     expect(dialog.props('workflowId')).toBe('wf-alpha')
   })
 
-  it('chat 卡片「试运行」→ 回落到编排（chat 经已发布 App 会话运行）', async () => {
+  it('chat卡片不提供task试运行，主入口仍进入编排', async () => {
     const wrapper = mountPage()
     await flushPromises()
-
-    await card(wrapper, 'wf-beta').get('[data-testid="card-menu"]').trigger('click')
-    await card(wrapper, 'wf-beta').get('[data-testid="card-action-execute"]').trigger('click')
-
+    expect(card(wrapper, 'wf-beta').findAll('button').some(button => button.text() === '试运行')).toBe(false)
+    await card(wrapper, 'wf-beta').get('button[aria-label="编排：wf-beta"]').trigger('click')
     expect(routerPushMock).toHaveBeenLastCalledWith({ name: 'workflow-design', params: { workflowId: 'wf-beta' } })
     expect(wrapper.findComponent({ name: 'WorkflowExecuteDialog' }).exists()).toBe(false)
   })
@@ -174,8 +173,7 @@ describe('WorkflowListView 卡片列表', () => {
     const wrapper = mountPage()
     await flushPromises()
 
-    await wrapper.get('[data-testid="card-menu"]').trigger('click')
-    await wrapper.get('[data-testid="card-action-delete"]').trigger('click')
+    await menuAction(card(wrapper, 'wf-alpha'), '删除').trigger('click')
     expect(elMessageBoxMock.confirm).toHaveBeenCalledWith(
       expect.stringContaining('wf-alpha'),
       expect.any(String),
@@ -192,8 +190,7 @@ describe('WorkflowListView 卡片列表', () => {
     const wrapper = mountPage()
     await flushPromises()
 
-    await wrapper.get('[data-testid="card-menu"]').trigger('click')
-    await wrapper.get('[data-testid="card-action-delete"]').trigger('click')
+    await menuAction(card(wrapper, 'wf-alpha'), '删除').trigger('click')
     await flushPromises()
 
     expect(apiMock.deleteWorkflow).not.toHaveBeenCalled()
@@ -232,4 +229,46 @@ describe('WorkflowListView 新建入口', () => {
     expect(apiMock.getWorkflowCapabilities).not.toHaveBeenCalled()
     expect(wrapper.find('[data-testid="workflow-create-open"]').exists()).toBe(true)
   })
+})
+
+function menuAction(wrapper: ReturnType<typeof card>, text: string) {
+  const button = wrapper.findAll('button').find(button => button.text() === text)
+  if (!button) throw new Error(`missing action ${text}`)
+  return button
+}
+it('offers a grid creation entry sharing the original unsaved creation flow', async () => {
+  const wrapper = mountPage()
+  await flushPromises()
+  expect(wrapper.find('[data-testid="workflow-create-card"]').exists()).toBe(true)
+  await wrapper.get('[data-testid="workflow-create-card"]').trigger('click')
+  expect(wrapper.findComponent(CreateDialogStub).vm.opened).toBe(1)
+  expect(routerPushMock).not.toHaveBeenCalled()
+  wrapper.unmount()
+})
+it('keeps the latest full-list result when a slower refresh finishes after another one', async () => {
+  let resolveA!: (rows: WorkflowSummary[]) => void
+  let resolveB!: (rows: WorkflowSummary[]) => void
+  apiMock.listWorkflows.mockResolvedValueOnce(ROWS).mockImplementationOnce(() => new Promise(resolve => { resolveA = resolve })).mockImplementationOnce(() => new Promise(resolve => { resolveB = resolve }))
+  const wrapper = mountPage()
+  await flushPromises()
+  const grid = wrapper.findComponent(WebAgentResourceGrid)
+  expect(grid.exists()).toBe(true)
+  grid.vm.$emit('retry')
+  grid.vm.$emit('retry')
+  resolveB([ROWS[1]!])
+  await flushPromises()
+  resolveA([ROWS[0]!])
+  await flushPromises()
+  expect(wrapper.findAll('[data-testid^="workflow-card-"]')).toHaveLength(1)
+  expect(card(wrapper, 'wf-beta').text()).toContain('wf-beta')
+  expect(wrapper.find('[role=alert]').exists()).toBe(false)
+  wrapper.unmount()
+})
+it('does not show a successful empty state on a failed initial read', async () => {
+  apiMock.listWorkflows.mockRejectedValueOnce(new Error('offline'))
+  const wrapper = mountPage()
+  await flushPromises()
+  expect(wrapper.find('[role=alert]').exists()).toBe(true)
+  expect(wrapper.find('.web-agent-resource-grid__empty').exists()).toBe(false)
+  wrapper.unmount()
 })

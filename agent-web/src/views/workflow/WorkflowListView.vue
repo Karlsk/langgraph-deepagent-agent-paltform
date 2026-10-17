@@ -14,7 +14,8 @@ import WorkflowCreateDialog, { type WorkflowCreateInit } from '@/views/workflow/
 import WorkflowExecuteDialog from '@/views/workflow/WorkflowExecuteDialog.vue'
 import { deleteWorkflow, listWorkflows, type WorkflowSummary } from '@/api/workflow'
 import { useConfirm } from '@/composables/useConfirm'
-import { useRequest } from '@/composables/useRequest'
+import { useLatestList } from '@/composables/useLatestList'
+import WebAgentResourceGrid from '@/components/WebAgentResourceGrid.vue'
 
 type KindFilter = 'all' | 'task' | 'chat'
 
@@ -25,14 +26,13 @@ const KIND_FILTERS: { value: KindFilter; label: string }[] = [
 ]
 
 const router = useRouter()
-const { data, loading, error, execute: refresh } = useRequest(listWorkflows, { immediate: true })
+const { rows: summaries, loading, error, refresh } = useLatestList(listWorkflows)
 const keyword = ref('')
 const kindFilter = ref<KindFilter>('all')
 const createDialog = ref<InstanceType<typeof WorkflowCreateDialog>>()
 const executeDialogVisible = ref(false)
 const executeWorkflowId = ref<string | null>(null)
 
-const summaries = computed<WorkflowSummary[]>(() => data.value ?? [])
 const visibleSummaries = computed(() => {
   const needle = keyword.value.trim().toLowerCase()
   return summaries.value.filter((row) => {
@@ -122,14 +122,8 @@ function handleDelete(row: WorkflowSummary): void {
         </button>
       </div>
 
-      <p v-if="error" class="workflow-list__error" data-testid="workflow-error" role="alert">
-        工作流列表加载失败，请重试。
-      </p>
-      <div v-if="loading && !summaries.length" class="workflow-list__loading" data-testid="workflow-loading">加载中…</div>
-      <div v-else-if="!visibleSummaries.length" class="workflow-list__empty" data-testid="workflow-empty">
-        {{ summaries.length ? '没有匹配的工作流，试试调整筛选条件。' : '还没有工作流，点右上角「新建工作流」开始编排。' }}
-      </div>
-      <div v-else class="workflow-list__grid" data-testid="workflow-grid">
+      <WebAgentResourceGrid :loading="loading" :error="error" :has-data="visibleSummaries.length > 0" :filtered="!!keyword.trim() || kindFilter !== 'all'" empty-message="还没有工作流，点击新建工作流开始编排。" @retry="refresh">
+        <template #create><button type="button" data-testid="workflow-create-card" @click="openCreate">＋ 新建工作流</button></template>
         <WorkflowAppCard
           v-for="row in visibleSummaries"
           :key="row.workflow_id"
@@ -141,7 +135,7 @@ function handleDelete(row: WorkflowSummary): void {
           @execute="handleExecute(row)"
           @remove="handleDelete(row)"
         />
-      </div>
+      </WebAgentResourceGrid>
     </section>
 
     <WorkflowCreateDialog ref="createDialog" @created="onCreated" />
@@ -163,7 +157,7 @@ function handleDelete(row: WorkflowSummary): void {
   flex: 1;
   min-width: 200px;
   padding: 6px 10px;
-  border: 1px solid var(--color-border-default);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-md);
   background: var(--color-bg-surface);
   font-size: 13px;
@@ -171,7 +165,7 @@ function handleDelete(row: WorkflowSummary): void {
 .workflow-list__kinds { display: flex; gap: 6px; }
 .workflow-list__kind {
   padding: 5px 12px;
-  border: 1px solid var(--color-border-default);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-md);
   background: var(--color-bg-surface);
   color: var(--color-text-secondary);
@@ -185,7 +179,7 @@ function handleDelete(row: WorkflowSummary): void {
 }
 .workflow-list__refresh {
   padding: 5px 12px;
-  border: 1px solid var(--color-border-default);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-md);
   background: var(--color-bg-surface);
   color: var(--color-text-secondary);
@@ -193,17 +187,4 @@ function handleDelete(row: WorkflowSummary): void {
   cursor: pointer;
 }
 .workflow-list__refresh:disabled { opacity: .6; cursor: not-allowed; }
-.workflow-list__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
-}
-.workflow-list__empty,
-.workflow-list__loading {
-  padding: 40px 16px;
-  color: var(--color-text-tertiary);
-  font-size: 13px;
-  text-align: center;
-}
-.workflow-list__error { margin: 0; color: var(--color-danger-600); font-size: 13px; }
 </style>

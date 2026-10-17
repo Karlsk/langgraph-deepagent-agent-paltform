@@ -50,9 +50,9 @@ Grid props `loading:boolean;error?:unknown;hasData:boolean;filtered:boolean;empt
 
 **Interfaces:** WorkflowAppCard保留summary prop及design/logs/monitoring/api/execute/remove事件，消费Task1 Card/Grid/latest-list；页面保留WorkflowCreateInit及原new-design路由，不预先create/save。卡片高级信息小型EP dialog仅展示已返回workflow_id/entry_point，不增加详情API。
 
-- [ ] RED：标题/主体进design，主卡显示“工作流”身份、kind/status/version/node_count；原始ID/entry仅高级信息（无name时以ID回退标题）；两行description/空态；API/日志/监测/删除完整保留到菜单，task试运行现有弹窗、chat不发task。未返回的状态/版本明确未知，不编造v1已发布信息。
-- [ ] RED：名称/ID/description与kind本地组合筛选，刷新保留合法筛选；全量晚响应/失败不覆盖新列表；错误不同时声称暂无工作流。工具栏和网格创建卡共用原open，onCreated仍只进入workflow-new-design并携带原query，未提前保存。
-- [ ] 迁移到Task1组件并保留原confirm/execute路由/事件；高级信息不持有DSL，不新增发布/运行请求。`npm --prefix agent-web run test -- tests/components/workflow-app-card.spec.ts tests/workflow-list-view.spec.ts tests/components/workflow-create-dialog.spec.ts --maxWorkers=2` GREEN、type-check exit0；提交`feat(web): simplify workflow cards and entry actions`。
+- [x] RED：标题/主体进design，主卡显示“工作流”身份、kind/status/version/node_count；原始ID/entry仅高级信息（无name时以ID回退标题）；两行description/空态；API/日志/监测/删除完整保留到菜单，task试运行现有弹窗、chat不发task。未返回的状态/版本明确未知，不编造v1已发布信息。
+- [x] RED：名称/ID/description与kind本地组合筛选，刷新保留合法筛选；全量晚响应/失败不覆盖新列表；错误不同时声称暂无工作流。工具栏和网格创建卡共用原open，onCreated仍只进入workflow-new-design并携带原query，未提前保存。
+- [x] 迁移到Task1组件并保留原confirm/execute路由/事件；高级信息不持有DSL，不新增发布/运行请求。`npm --prefix agent-web run test -- tests/components/workflow-app-card.spec.ts tests/workflow-list-view.spec.ts tests/components/workflow-create-dialog.spec.ts --maxWorkers=2` GREEN、type-check exit0；提交`feat(web): simplify workflow cards and entry actions`。
 
 ## Task 3：Agent分页卡片与原CRUD（UI04-A/C；T04-01–04/06）
 
