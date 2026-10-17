@@ -38,10 +38,10 @@
 
 **Interfaces:** ProviderResourceCard props `{row:ProviderRowWithMeta;testing?:boolean}`，emits `models/edit/test/remove:[]`；消费04 Card/Grid及04A usePagination冻结接口。主models→现有ProviderModelDialog，三个菜单事件只进相应处理函数，stable key=provider.id。仅在所属页面内部管理probe身份，不作为公开DTO或存储。
 
-- [ ] RED：保留原18项API/payload/软删/disabled/未知健康/表单提交身份回归，仅改Table展示选择器。新增卡片元数据/模型数0及未知/健康独立/只masked；主模型管理与菜单不交叉。示例：`expect(card.text()).toContain('已启用模型：0'); expect(card.text()).toContain('未探测'); expect(submit).not.toHaveProperty('auth_config')`（编辑key空白）。新建非OLLAMA缺key不保存，OLLAMA空key仍成功；masked不回填form，不加请求字段。
-- [ ] RED：两卡pending独立、当前test成功后共享refresh、disabled handler不发请求、失败不留pending；旧test跨编辑/软删/同名新id/可见配置变更/卸载不通知或清新pending。不把分页离开当配置变化。keyword299ms不发/300ms发，卸载清timer。
-- [ ] 最小实现薄Card/Grid与共享分页，查询只用已有keyword；toolbar创建/刷新/回收站与网格创建卡。中文labels“名称/类型/接入地址/API密钥”，保留原表单控件及payload，不给短表单强增多层分区；创建缺凭据提示采用错误/警告语义。
-- [ ] GREEN：`npm --prefix agent-web run test -- tests/components/provider-resource-card.spec.ts tests/components/provider-list.spec.ts --maxWorkers=2`及`run type-check` exit0；提交`feat(web): migrate provider list to resource cards`。
+- [x] RED：保留原18项API/payload/软删/disabled/未知健康/表单提交身份回归，仅改Table展示选择器。新增卡片元数据/模型数0及未知/健康独立/只masked；主模型管理与菜单不交叉。示例：`expect(card.text()).toContain('已启用模型：0'); expect(card.text()).toContain('未探测'); expect(submit).not.toHaveProperty('auth_config')`（编辑key空白）。新建非OLLAMA缺key不保存，OLLAMA空key仍成功；masked不回填form，不加请求字段。
+- [x] RED：两卡pending独立、当前test成功后共享refresh、disabled handler不发请求、失败不留pending；旧test跨编辑/软删/同名新id/可见配置变更/卸载不通知或清新pending。不把分页离开当配置变化。keyword299ms不发/300ms发，卸载清timer。
+- [x] 最小实现薄Card/Grid与共享分页，查询只用已有keyword；toolbar创建/刷新/回收站与网格创建卡。中文labels“名称/类型/接入地址/API密钥”，保留原表单控件及payload，不给短表单强增多层分区；创建缺凭据提示采用错误/警告语义。
+- [x] GREEN：`npm --prefix agent-web run test -- tests/components/provider-resource-card.spec.ts tests/components/provider-list.spec.ts --maxWorkers=2`及`run type-check` exit0；提交`feat(web): migrate provider list to resource cards`。
 
 ## Task 2：模型管理、发现与嵌套弹窗（UI06-A/C；T06-03/04/05）
 
@@ -49,10 +49,10 @@
 
 **Interfaces:** ProviderModelDialog原props `{providerName:string;providerType?:ProviderType;modelValue:boolean}`、emit update:modelValue；ModelDiscoverDialog原props `{providerName:string;modelValue:boolean}`、emit update:modelValue/created 保持。`list/create/update/deleteProviderModel`和discoverProviderModels签名/payload不变。
 
-- [ ] RED：保留现有11项模型与8项发现用例（CRUD/取消/提交及列表归属等），补充ANTHROPIC入口、context_size=0/null、enabled:false、name/model_id/ref身份区分，以及模型列表失败error/retry不当无模型；A/B/关闭重开晚success/error/finally及卸载不装旧结果。内层关闭不重读父数据，宿主关闭/换名同时关闭两个子dialog。
-- [ ] RED：发现A慢→B较新/关闭重开、两次fetch乱序、晚失败不清B数据/选中/pending。`selection-change`只选当前结果，fetch开始按原规则清选择；取消不create。批量捕获A和targets后props切B，所有create仍`('A',{name:id,model_id:id,enabled:true})`，不向B写；旧batch完成不emit当前created/不通知新目标/不清新creating，当前全成功/全失败/部分失败原文案与created规则保持。
-- [ ] 最小实现局部generation/目标守卫，模型refresh catch可见error并retry；真实ref只读列、中文labels、保留表格与payload。外层有界960px且表格独立scroll，内层编辑/发现约560/720px并留下父标题/操作区的空间；用provider专属class/scoped样式约束尺寸/位置，保留03 footer/body行为。禁止修改共享表单/全局CSS以影响其他模块；成熟EP焦点栈/Escape沿用。
-- [ ] GREEN：`npm --prefix agent-web run test -- tests/components/provider-model-dialog.spec.ts tests/components/model-discover-dialog.spec.ts tests/views/form-surfaces-cross-path.spec.ts --maxWorkers=2`及`run type-check` exit0；提交`feat(web): refine provider model dialog surfaces`。
+- [x] RED：保留现有11项模型与8项发现用例（CRUD/取消/提交及列表归属等），补充ANTHROPIC入口、context_size=0/null、enabled:false、name/model_id/ref身份区分，以及模型列表失败error/retry不当无模型；A/B/关闭重开晚success/error/finally及卸载不装旧结果。内层关闭不重读父数据，宿主关闭/换名同时关闭两个子dialog。
+- [x] RED：发现A慢→B较新/关闭重开、两次fetch乱序、晚失败不清B数据/选中/pending。`selection-change`只选当前结果，fetch开始按原规则清选择；取消不create。批量捕获A和targets后props切B，所有create仍`('A',{name:id,model_id:id,enabled:true})`，不向B写；旧batch完成不emit当前created/不通知新目标/不清新creating，当前全成功/全失败/部分失败原文案与created规则保持。
+- [x] 最小实现局部generation/目标守卫，模型refresh catch可见error并retry；真实ref只读列、中文labels、保留表格与payload。外层有界960px且表格独立scroll，内层编辑/发现约560/720px并留下父标题/操作区的空间；用provider专属class/scoped样式约束尺寸/位置，保留03 footer/body行为。禁止修改共享表单/全局CSS以影响其他模块；成熟EP焦点栈/Escape沿用。
+- [x] GREEN：`npm --prefix agent-web run test -- tests/components/provider-model-dialog.spec.ts tests/components/model-discover-dialog.spec.ts tests/views/form-surfaces-cross-path.spec.ts --maxWorkers=2`及`run type-check` exit0；提交`feat(web): refine provider model dialog surfaces`。
 
 ## Task 3：回收站与墓碑详情（UI06-A/C；T06-02/04/05）
 
@@ -60,10 +60,10 @@
 
 **Interfaces:** TrashDetail原props `{modelValue:boolean;provider:DeletedProviderRow|null}`、emits update:modelValue/hard-deleted保持；继续Table+paginateLocal和既有API。按用户确认仅保留现有查看详情和永久删除流程，不实现restore。
 
-- [ ] RED：保留10项列表/本地keyword/type/25模型不切片/脱敏和精确确认测试；补永久删除取消、错名、404/422/500失败不移除或成功提示，原hard query/header投影保持。目标name在确认前捕获，确认期间切provider/关闭/卸载不发往新目标；当前target合法确认仍只删除其目标。
-- [ ] RED：详情可见切A→B（不只watch visible）、关后重开与迟到子列表/后续检查不装A数据或关B；当前模型硬删成功刷新本详情模型表，失败保留原表；父provider硬删成功仍关闭其所属详情并刷新外表，模型硬删不误关provider。筛选/翻页后的刷新仍用当前query。
-- [ ] 最小实现原紧凑墓碑表格、可换行toolbar、中文labels与有界详情/子表scroll。Table api稳定，详情key包含目标id与可见周期，清理只影响当前实例；每次确认/写请求捕获目标并验证周期。保留原确认数量与exact-name validator，不新增恢复按钮或额外确认层。
-- [ ] GREEN：`npm --prefix agent-web run test -- tests/components/provider-trash-list.spec.ts tests/components/provider-trash-detail-dialog.spec.ts --maxWorkers=2`及`run type-check` exit0；提交`feat(web): refine provider trash surfaces`。
+- [x] RED：保留10项列表/本地keyword/type/25模型不切片/脱敏和精确确认测试；补永久删除取消、错名、404/422/500失败不移除或成功提示，原hard query/header投影保持。目标name在确认前捕获，确认期间切provider/关闭/卸载不发往新目标；当前target合法确认仍只删除其目标。
+- [x] RED：详情可见切A→B（不只watch visible）、关后重开与迟到子列表/后续检查不装A数据或关B；当前模型硬删成功刷新本详情模型表，失败保留原表；父provider硬删成功仍关闭其所属详情并刷新外表，模型硬删不误关provider。筛选/翻页后的刷新仍用当前query。
+- [x] 最小实现原紧凑墓碑表格、可换行toolbar、中文labels与有界详情/子表scroll。Table api稳定，详情key包含目标id与可见周期，清理只影响当前实例；每次确认/写请求捕获目标并验证周期。保留原确认数量与exact-name validator，不新增恢复按钮或额外确认层。
+- [x] GREEN：`npm --prefix agent-web run test -- tests/components/provider-trash-list.spec.ts tests/components/provider-trash-detail-dialog.spec.ts --maxWorkers=2`及`run type-check` exit0；提交`feat(web): refine provider trash surfaces`。
 
 ## Task 4：联合验收、整段复核与文档收口（UI06-D；T06-01–05）
 
@@ -82,3 +82,10 @@
 覆盖UI06-A→Task1/2/3、B→1、C→2/3、D→4，T06-01→1/4、02→1/3/4、03→1/2/4、04→2/3/4、05→1–4。Card主models与原dialog消费者一致；模型created及trash hard-deleted签名未变；所有共用接口复用03/04/04A，无新资源契约。五类Review Focus各有拥有者与对应回归。预算2–3人天的既有领域展示及身份修正，无新provider服务或运行状态机。
 
 **当前：用户已明确批准开始实施。** 再核实确认已有软删除、墓碑列表/详情/模型与永久删除；无恢复端点。后端同名创建自动清墓碑，页面旧提示随Task1纠正。沿用inline/当前分支/无worktree/末尾一次整段复核。
+
+
+## 整段复核后的进度
+
+`256a67e8..2e2d9145`已提交四个实现提交；1772项/189文件、type/build与浏览器通过属于该快照。一次fresh-context复核发现0 Critical、2 Important、0 Minor。选择错位的集中修复RED→GREEN完成（15项），本批次targets快照不变、当前选择允许继续更新。旧HTTP失败需API包装转发现有isCurrent，因本计划文件与签名限制已请求用户最小范围扩展，答复前不改API。新真实拦截器回归为3失败/1通过，保留可复现待修复证据。Task4及最终验收未完成，后续响应到达后沿用本轮集中修复，不重新整段review。
+
+全部Declined及成本保存在唯一账本与验证记录：恢复按用户排除；未观察的远端同名重建需要后端实体版本前置条件，当前name寻址无法保证。无延期Minor。完整可读证据保存在ignored evidence/spec-06/，本计划scratch在最终门禁关闭前保留以便继续。
