@@ -87,7 +87,8 @@ export function useWorkflowTaskRun(options: { workflowId: () => string; blocked?
       runParents.set(event.run_id, { parentRunId: event.parent_run_id, parentNodeKey: event.parent_node_key,
         rootCanvasKey: parent?.rootCanvasKey ?? event.parent_node_key })
     }
-    if (event.type === 'task_result' && event.run_id && event.outputs && event.workflow_version !== undefined) {
+    if (event.type === 'task_result' && event.run_id && event.run_id === rootRunId.value && event.outputs && event.workflow_version !== undefined) {
+      workflowVersion.value = event.workflow_version
       result.value = { run_id: event.run_id, workflow_version: event.workflow_version,
         duration_ms: event.duration_ms ?? 0, outputs: event.outputs,
         output_json: event.output_json ?? JSON.stringify(event.outputs) }
@@ -147,7 +148,7 @@ export function useWorkflowTaskRun(options: { workflowId: () => string; blocked?
       }
       if (response.replay_incomplete || response.replay_state === 'incomplete') { showRecovery(); return }
       if (response.replay_state === 'complete' && response.status !== 'running' && !done) { showRecovery(); return }
-      if (!done && cursor) startPolling(current, id)
+      if (!done && cursor) { loading.value = true; startPolling(current, id) }
     } catch {
       if (current !== generation) return
       // An expired buffer may still have an authorized, persistent audit tree.
@@ -208,6 +209,23 @@ export function useWorkflowTaskRun(options: { workflowId: () => string; blocked?
       finally { if (current === generation) { definitionLoading.value = false; opening = null } }
     })()
     return opening
+  }
+  async function reloadInputs(): Promise<void> {
+    if (disposed || loading.value || definitionLoading.value) return
+    const current = ++generation; const id = options.workflowId()
+    releaseDelivery(); treeLoading.value = false; error.value = ''; issues.value = []
+    definitionLoading.value = true; readAbort = new AbortController()
+    try {
+      const loaded = await getWorkflow(id, 'json', readAbort.signal)
+      if (current !== generation) return
+      if (!('schema_version' in loaded) || loaded.schema_version !== '2' || loaded.kind !== 'task') { error.value = '仅 DSL v2 task 可在此试运行；chat 请使用已发布 AgentApp 会话。'; return }
+      const retained = { ...values.value }
+      for (const field of loaded.inputs) {
+        if (!Object.hasOwn(retained, field.key)) retained[field.key] = !field.required && field.default != null ? field.type === 'str' ? String(field.default) : JSON.stringify(field.default) : ''
+      }
+      definition.value = cloneV2Value(loaded); values.value = retained
+    } catch { if (current === generation) error.value = '无法重新读取输入契约，原输入已保留。' }
+    finally { if (current === generation) definitionLoading.value = false }
   }
   function stopDelivery(): void {
     generation++; releaseDelivery(); opening = null; definitionLoading.value = false; loading.value = false; treeLoading.value = false
@@ -277,10 +295,14 @@ export function useWorkflowTaskRun(options: { workflowId: () => string; blocked?
     treeLoading.value = true
     try {
       const rows = await getWorkflowRunTree(id, runId, readAbort?.signal)
-      if (current === generation && (result.value?.run_id ?? rootRunId.value) === runId) tree.value = rows
+      if (current === generation && (result.value?.run_id ?? rootRunId.value) === runId) {
+        tree.value = rows
+        const root = rows.find(row => row.run_id === rootRunId.value && row.workflow_id === id)
+        if (root) workflowVersion.value = root.workflow_version
+      }
     } catch { if (current === generation && (result.value?.run_id ?? rootRunId.value) === runId) error.value = '无法读取运行树，请重试。' }
     finally { if (current === generation) treeLoading.value = false }
   }
-  return { definition, values, result, issues, error, definitionLoading, loading, tree, treeLoading, deliveryStatus, recovery, instances, rootRunId, workflowVersion, open, execute, resume, openTree, stopDelivery, reset }
+  return { definition, values, result, issues, error, definitionLoading, loading, tree, treeLoading, deliveryStatus, recovery, instances, rootRunId, workflowVersion, open, execute, resume, openTree, stopDelivery, reloadInputs, reset }
 }
 export type WorkflowTaskRunController = ReturnType<typeof useWorkflowTaskRun>

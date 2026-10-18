@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import type { WorkflowTaskRunController } from '@/composables/useWorkflowTaskRun'
 const props = withDefaults(defineProps<{ controller: WorkflowTaskRunController; blocked?: boolean }>(), { blocked: false })
-const { definition, values, result, issues, error, definitionLoading, loading, tree, treeLoading, deliveryStatus, recovery, rootRunId, workflowVersion, execute, openTree, stopDelivery, resume } = props.controller
+const { definition, values, result, issues, error, definitionLoading, loading, tree, treeLoading, deliveryStatus, recovery, rootRunId, workflowVersion, execute, openTree, stopDelivery, resume, reloadInputs } = props.controller
 </script>
 <template>
 <section class="task-run-view" data-testid="task-run-view">
 <p v-if="definitionLoading">正在读取已保存的输入契约…</p>
     <p>运行服务器当前已保存定义（包括草稿）。按声明提供 inputs；object/list/json 使用 JSON。</p>
-    <p v-if="definition">{{ definition.status }} · v{{ definition.version }}</p>
+    <p v-if="definition" data-testid="task-input-source">输入来源：schema {{ definition.schema_version }} · {{ definition.kind }} · {{ definition.status }} · v{{ definition.version }}</p>
+<p v-if="definition && workflowVersion !== null && definition.version !== workflowVersion" role="status" data-testid="task-version-mismatch">输入契约来自 v{{ definition.version }}，实际运行 v{{ workflowVersion }}；输入已保留，请核对差异。本次执行未锁定读取版本。</p>
     <label v-for="field in definition?.inputs ?? []" :key="field.key" class="task-field">
       {{ field.key }} · {{ field.type }} · {{ field.required ? '必填' : '可选，留空使用默认值' }}
       <span>{{ field.description }}</span>
@@ -32,6 +33,7 @@ const { definition, values, result, issues, error, definitionLoading, loading, t
 
 <button v-if="loading" class="app-btn app-btn--secondary" data-testid="task-stop-delivery" @click="stopDelivery">停止接收</button>
 <p>隐藏视图继续接收；停止接收不等于服务端取消。</p>
+<button class="app-btn app-btn--secondary" data-testid="task-reload-inputs" :disabled="loading || definitionLoading" @click="reloadInputs">重新读取输入契约（保留输入）</button>
 <button v-if="recovery" class="app-btn app-btn--secondary" data-testid="task-resume" :disabled="loading" @click="resume">恢复接收已有任务</button>
 </section>
 </template>

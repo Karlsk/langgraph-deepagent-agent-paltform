@@ -52,3 +52,17 @@ it('replaying the same result on explicit resume does not publish a second execu
 it('audit reads opened after stopping still abort when their owner is disposed',async()=>{
  const {run,scope}=setup();await run.open();run.values.value.query='{}';void run.execute();await flushPromises();run.stopDelivery();api.getWorkflowRunTree.mockReturnValueOnce(new Promise(()=>{}));void run.openTree();const signal=api.getWorkflowRunTree.mock.calls[0][2] as AbortSignal;expect(signal).toBeInstanceOf(AbortSignal);scope.stop();expect(signal.aborted).toBe(true)
 })
+it('keeps actual version evidence on the root run and does not accept another run result',async()=>{
+ const {run}=setup();await run.open();run.values.value.query='{}';void run.execute();await flushPromises();receive(frame(1,'task_result',{run_id:'foreign',workflow_version:99,outputs:{answer:'wrong'}}));expect(run.result.value).toBeNull();expect(run.workflowVersion.value).toBe(8)
+ receive(frame(2,'task_result',{run_id:'root',workflow_version:9,outputs:{answer:'actual'}}));expect(run.workflowVersion.value).toBe(9)
+})
+it('reads the actual authorized audit version without rewriting its input source',async()=>{
+ const {run}=setup();await run.open();run.values.value.query='{}';void run.execute();await flushPromises();api.getWorkflowRunTree.mockResolvedValueOnce([{run_id:'root',workflow_id:'rich',workflow_version:9,parent_run_id:null,status:'success'}]);await run.openTree();expect(run.workflowVersion.value).toBe(9);expect(run.definition.value?.version).toBe(7);expect(run.values.value.query).toBe('{}')
+})
+it('explicitly reloads changed input declarations while retaining raw input and existing result',async()=>{
+ const {run}=setup();await run.open();run.values.value.query='{"text":"keep"}';void run.execute();await flushPromises();receive(frame(1,'task_result',{run_id:'root',workflow_version:8,outputs:{answer:42}}));receive(frame(2,'done',{status:'success'}))
+ const next=cloneWorkflow(richWorkflow);next.version=9;next.inputs.push({key:'new_required',type:'int',required:true,description:''});api.getWorkflow.mockResolvedValueOnce(next);await run.reloadInputs();expect(run.definition.value?.version).toBe(9);expect(run.values.value.query).toContain('keep');expect(run.values.value.new_required).toBe('');expect(run.result.value?.outputs.answer).toBe(42);expect(api.streamTask).toHaveBeenCalledTimes(1)
+})
+it('restored active delivery remains running and cannot start a duplicate task',async()=>{
+ vi.useFakeTimers();sessionStorage.setItem('workflow-task:rich',JSON.stringify({taskId:'task',workflowId:'rich',runId:'root',workflowVersion:8,ownerId:5}));api.fetchTaskStreamUpdates.mockResolvedValueOnce({events:[init()],status:'running',run_id:'root',replay_state:'pending'});const {run}=setup();await run.open();expect(run.loading.value).toBe(true);await run.execute();expect(api.streamTask).not.toHaveBeenCalled();expect(vi.getTimerCount()).toBe(1)
+})

@@ -23,6 +23,7 @@ import WorkflowActionsV2 from './WorkflowActionsV2.vue'
 import WorkflowMetaPanelV2 from '@/views/workflow/panel/WorkflowMetaPanelV2.vue'
 import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
 import NodeDebugPanel from '@/views/workflow/panel/NodeDebugPanel.vue'
+import { useWorkflowTaskRun } from '@/composables/useWorkflowTaskRun'
 import { useWorkflowInspector, type InspectorTarget } from '@/composables/useWorkflowInspector'
 import WorkflowIoPanel from './panel/WorkflowIoPanel.vue'
 import WorkflowSecretsDialog from './WorkflowSecretsDialog.vue'
@@ -92,6 +93,12 @@ function updateLive(state: { instances: CanvasExecution[]; runId: string | null;
   liveVersion.value = state.workflowVersion
   liveActive.value = state.active
 }
+const taskController = useWorkflowTaskRun({
+  workflowId: () => route.name === 'workflow-design' ? String(route.params.workflowId ?? '') : '',
+  blocked: () => designer.publicationRefreshRequired.value || isDirty.value || isSaving.value || isValidating.value || edgeDraftBlocked.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value,
+  onExecuted: result => { completedRunId.value = result.run_id },
+  onLive: updateLive,
+})
 watch(completedRunId, () => { completedInstances.value = [] })
 let applyingSnippet = false
 watch([() => definition.value?.workflow_id, () => definition.value?.version, isDirty], () => {
@@ -985,7 +992,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
           </div>
         </details>
       </div>
-    <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDraftBlocked || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="designer.refreshPublished()" @issue="onLocatedIssueClick($event)" />
+    <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :task-controller="taskController" :can-edit="canEdit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDraftBlocked || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="designer.refreshPublished()" @issue="onLocatedIssueClick($event)" />
     </div>
     <button v-if="fieldIssues.length || jsonInvalid || nodeJsonInvalid || draftBlockers.length" type="button" class="designer-problems" data-testid="workspace-problems" @click="showStructure(); issuesExpanded = true">问题 · {{ fieldIssues.length + Number(jsonInvalid) + Number(nodeJsonInvalid) + draftBlockers.length }}</button>
     <p v-if="designer.publicationRefreshRequired.value" role="alert" data-testid="publication-refresh-required">发布已完成，正文状态待刷新。<button class="app-btn app-btn--secondary" :disabled="isSaving" @click="designer.refreshPublished()">重试刷新</button></p>

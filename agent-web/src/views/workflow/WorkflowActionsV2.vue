@@ -7,9 +7,10 @@ import { createSession } from '@/api/sessions'
 import type { WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import { issuesFromV2Error, type LocatedV2Issue } from '@/workflow/v2Issues'
 import WorkflowExecuteDialog from './WorkflowExecuteDialog.vue'
+import type { WorkflowTaskRunController } from '@/composables/useWorkflowTaskRun'
 import type { CanvasExecution } from '@/workflow/v2RunOverlay'
 
-const props = defineProps<{ definition: WorkflowDefinitionV2DTO; canEdit: boolean; blocked: boolean }>()
+const props = defineProps<{ definition: WorkflowDefinitionV2DTO; canEdit: boolean; blocked: boolean; taskController?: WorkflowTaskRunController }>()
 const emit = defineEmits<{ executed: [result: WorkflowTaskResult]; live: [state: { instances: CanvasExecution[]; runId: string | null; workflowVersion: number | null; active: boolean }]; taskClosed: []; published: []; busy: [value: boolean]; issue: [value: LocatedV2Issue] }>()
 const router = useRouter()
 const comment = ref('')
@@ -130,7 +131,7 @@ defineExpose({ openExecute })
           <button class="app-btn app-btn--secondary" data-testid="versions-prev" :disabled="page <= 1 || historyLoading" @click="loadVersions(page - 1)">上一页</button><span>第 {{ page }} 页 · {{ total }} 个版本</span><button class="app-btn app-btn--secondary" data-testid="versions-next" :disabled="page * 20 >= total || historyLoading" @click="loadVersions(page + 1)">下一页</button>
         </section>
       </div></details>
-      <button v-if="definition.kind === 'task'" class="app-btn app-btn--secondary" data-testid="open-task" :disabled="blocked || publishing" @click="executeVisible = true">Task 试运行</button>
+      <button v-if="definition.kind === 'task'" class="app-btn app-btn--secondary" data-testid="open-task" :disabled="blocked || publishing" @click="openExecute">Task 试运行</button>
     </div>
     <details v-if="blocked || published || issues.length" class="workflow-actions__popover workflow-actions__feedback" :open="issues.length > 0 || !!published"><summary>{{ issues.length ? `${issues.length} 个问题` : published ? `已发布 v${published.version}` : '请先保存' }}</summary><div class="workflow-actions__panel">
       <p v-if="blocked">请先保存有效的编辑内容，再发布或试运行。</p>
@@ -144,7 +145,7 @@ defineExpose({ openExecute })
       <p v-else-if="!appsLoading && !readyApps.length">没有可用的已发布且已钉选版本的 AgentApp，请先发布 App。</p>
       <button v-for="app in readyApps" :key="app.id" :data-testid="`chat-app-${app.id}`" class="app-btn app-btn--secondary" :disabled="sessionLoading" @click="openChat(app)">{{ app.name }} · pin v{{ app.workflow_version }} · 新建会话</button>
     </section></details>
-    <WorkflowExecuteDialog v-if="executeVisible" v-model="executeVisible" :workflow-id="definition.workflow_id" @executed="emit('executed', $event)" @live="emit('live', $event)" @closed="emit('taskClosed')" />
+    <WorkflowExecuteDialog v-if="executeVisible" v-model="executeVisible" :workflow-id="definition.workflow_id" :controller="taskController" :blocked="blocked" @executed="emit('executed', $event)" @live="emit('live', $event)" @closed="emit('taskClosed')" />
   </section>
 </template>
 <style scoped>
