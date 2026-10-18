@@ -70,7 +70,7 @@ describe('WorkflowRunTracePanel 概要', () => {
     const wrapper = mountPanel()
     await flushPromises()
 
-    expect(apiMock.getWorkflowRun).toHaveBeenCalledWith('rich', 'r-root')
+    expect(apiMock.getWorkflowRun).toHaveBeenCalledWith('rich', 'r-root', expect.any(AbortSignal))
     expect(wrapper.get('[data-testid="trace-run-id"]').text()).toBe('r-root')
     expect(wrapper.get('[data-testid="trace-status"]').text()).toBe('成功')
     expect(wrapper.get('[data-testid="trace-duration"]').text()).toBe('1.25s')
@@ -105,7 +105,7 @@ describe('WorkflowRunTracePanel 概要', () => {
     await wrapper.setProps({ runId: 'r-next' })
     await flushPromises()
 
-    expect(apiMock.getWorkflowRun).toHaveBeenLastCalledWith('rich', 'r-next')
+    expect(apiMock.getWorkflowRun).toHaveBeenLastCalledWith('rich', 'r-next', expect.any(AbortSignal))
     expect(wrapper.get('[data-testid="trace-run-id"]').text()).toBe('r-next')
   })
 })
@@ -193,7 +193,7 @@ describe('WorkflowRunTracePanel 运行树', () => {
     const wrapper = mountPanel()
     await flushPromises()
 
-    expect(apiMock.getWorkflowRunTree).toHaveBeenCalledWith('rich', 'r-root')
+    expect(apiMock.getWorkflowRunTree).toHaveBeenCalledWith('rich', 'r-root', expect.any(AbortSignal))
     expect(wrapper.find('[data-testid="trace-tree"]').exists()).toBe(true)
     expect(wrapper.get('[data-testid="trace-tree-r-child"]').attributes('data-depth')).toBe('1')
     expect(wrapper.get('[data-testid="trace-tree-r-grandchild"]').attributes('data-depth')).toBe('2')
@@ -209,7 +209,7 @@ describe('WorkflowRunTracePanel 运行树', () => {
     const wrapper = mountPanel('r-child')
     await flushPromises()
 
-    expect(apiMock.getWorkflowRunTree).toHaveBeenCalledWith('rich', 'r-root')
+    expect(apiMock.getWorkflowRunTree).toHaveBeenCalledWith('rich', 'r-root', expect.any(AbortSignal))
     expect(wrapper.find('[data-testid="trace-tree"]').exists()).toBe(true)
   })
 

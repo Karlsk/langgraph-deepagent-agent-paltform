@@ -9,39 +9,20 @@
  */
 import { computed, ref, watch } from 'vue'
 
-import { getWorkflowRun, getWorkflowRunTree, type WorkflowRunTreeRow } from '@/api/workflow'
-import { useRequest } from '@/composables/useRequest'
-
-const props = defineProps<{ workflowId: string; runId: string | null }>()
-
-const STATUS_LABEL: Record<string, string> = { running: '运行中', success: '成功', failed: '失败' }
-
-const { data, loading, error, execute } = useRequest((runId: string) => getWorkflowRun(props.workflowId, runId))
-const tree = ref<WorkflowRunTreeRow[]>([])
+import { useWorkflowRunAudit, type WorkflowRunAuditController } from '@/composables/useWorkflowRunAudit'
+import type { RunInstanceKey } from '@/workflow/runIdentity'
+const props = defineProps<{ workflowId: string; runId: string | null; audit?: WorkflowRunAuditController }>()
+const emit = defineEmits<{ 'select-instance': [key: RunInstanceKey] }>()
+const owned = props.audit ? null : useWorkflowRunAudit(()=>props.workflowId,()=>props.runId)
+const audit = props.audit ?? owned!
+const { detail: data, tree, loading, error } = audit
+const STATUS_LABEL: Record<string,string> = { running:'运行中', success:'成功', failed:'失败' }
 const expanded = ref<Set<number>>(new Set())
-
-watch(
-  () => [props.workflowId, props.runId] as const,
-  async ([workflowId, runId]) => {
-    tree.value = []
-    expanded.value = new Set()
-    if (!runId) {
-      data.value = null
-      return
-    }
-    const detail = await execute(runId)
-    const root = detail?.root_run_id ?? detail?.run_id
-    if (!root) return
-    try {
-      tree.value = await getWorkflowRunTree(workflowId, root)
-    } catch {
-      // 运行树缺失不影响本次 run 的轨迹展示。
-      tree.value = []
-    }
-  },
-  { immediate: true },
-)
-
+watch(()=>[props.workflowId,props.runId] as const,()=>{expanded.value=new Set();if(owned)void owned.load()},{immediate:true})
+function selectNode(id: number, runId: string): void {
+  const key:RunInstanceKey={runId,kind:'audit',id:String(id)}
+  audit.selectInstance(key);emit('select-instance',key)
+}
 const statusLabel = computed(() => STATUS_LABEL[data.value?.status ?? ''] ?? '未知')
 
 /** 有开始时间的节点按时间轴排序，缺时间的排在最后（稳定序）。 */
@@ -107,7 +88,7 @@ const metaItems = computed(() => {
   const detail = data.value
   if (!detail) return []
   return [
-    { label: '版本', value: `v${detail.workflow_version ?? 1}` },
+    { label: '版本', value: detail.workflow_version == null ? '未记录' : `v${detail.workflow_version}` },
     { label: '类型', value: detail.kind === 'chat' ? '对话' : '任务' },
     { label: '模式', value: detail.mode ?? '—' },
     { label: '触发', value: detail.trigger ?? '—' },
@@ -122,9 +103,10 @@ const metaItems = computed(() => {
   <section class="run-trace" data-testid="workflow-run-trace">
     <p v-if="!runId" class="run-trace__hint" data-testid="trace-empty">选择左侧一条运行记录查看轨迹。</p>
     <p v-else-if="loading && !data" class="run-trace__hint" data-testid="trace-loading">轨迹加载中…</p>
-    <p v-else-if="error" class="run-trace__error" data-testid="trace-error" role="alert">轨迹读取失败，请稍后重试。</p>
+    <p v-else-if="error && !data" class="run-trace__error" data-testid="trace-error" role="alert">轨迹读取失败，请稍后重试。</p>
 
     <template v-else-if="data">
+      <p v-if="error" role="alert">运行树未确认；已授权的本次详情仍可查看。</p>
       <header class="run-trace__head">
         <div class="run-trace__title">
           <span class="run-trace__badge" :data-status="data.status" data-testid="trace-status">{{ statusLabel }}</span>
@@ -181,6 +163,7 @@ const metaItems = computed(() => {
             </button>
             <div v-if="isOpen(node.id, index)" class="run-trace__node-body" :data-testid="`trace-node-body-${index}`">
               <p v-if="node.error" class="run-trace__failure" :data-testid="`trace-node-error-${index}`">{{ node.error }}</p>
+              <button type="button" class="app-btn app-btn--secondary" @click="selectNode(node.id, node.run_id)">选择此实例</button>
               <h3>输入</h3>
               <pre>{{ asJson(node.inputs) }}</pre>
               <h3>输出</h3>
@@ -217,7 +200,7 @@ const metaItems = computed(() => {
             :style="{ paddingLeft: `${item.depth * 14}px` }"
           >
             <span class="run-trace__badge" :data-status="item.row.status">{{ STATUS_LABEL[item.row.status] ?? item.row.status }}</span>
-            <code>{{ item.row.run_id }}</code>
+            <button type="button" class="app-btn app-btn--secondary" @click="audit.selectRun(item.row.run_id)">{{ item.row.run_id }}</button>
             <span class="run-trace__node-type">{{ item.row.workflow_id }}</span>
             <span v-if="item.row.parent_node_key" class="run-trace__node-tag">via {{ item.row.parent_node_key }}</span>
           </li>

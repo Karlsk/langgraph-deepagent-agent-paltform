@@ -229,9 +229,10 @@ export function listWorkflowRuns(
   )
 }
 
-export function getWorkflowRun(workflowId: string, runId: string): Promise<WorkflowRunDetail> {
+export function getWorkflowRun(workflowId: string, runId: string, signal?: AbortSignal): Promise<WorkflowRunDetail> {
   return get<WorkflowRunDetail>(
     `/workflows/${encodeURIComponent(workflowId)}/runs/${encodeURIComponent(runId)}`,
+    ...(signal ? [{ signal }] as const : []),
   )
 }
 

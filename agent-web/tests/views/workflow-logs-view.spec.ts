@@ -81,7 +81,7 @@ describe('WorkflowLogsView 首屏', () => {
     const wrapper = await mountView()
 
     expect(wrapper.get('[data-testid="run-list-item-r-1"]').attributes('aria-current')).toBe('true')
-    expect(apiMock.getWorkflowRun).toHaveBeenCalledWith('rich', 'r-1')
+    expect(apiMock.getWorkflowRun).toHaveBeenCalledWith('rich', 'r-1', expect.any(AbortSignal))
     expect(wrapper.get('[data-testid="trace-run-id"]').text()).toBe('r-1')
   })
 
