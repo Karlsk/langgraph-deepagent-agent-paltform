@@ -1,6 +1,6 @@
 # Web UI Spec09 运行输入、结果与实例停靠实施计划
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. 沿用当前会话实施；09A验收后执行本计划，09阶段结束一次独立增量范围复核，不重复09A整段评审。
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking. 沿用当前会话实施；09A验收后执行本计划，09阶段结束一次独立增量范围复核，不重复09A整段评审。
 
 **Goal:** 在380px右侧复用09A控制器展示Task输入/结果/详情/追踪，按完整运行实例身份安全联动画布。
 
@@ -40,10 +40,10 @@
 
 TracePanel保留原workflowId/runId入口，增加可选共享`audit?:WorkflowRunAuditController`（ReturnType别名）；自有模式只创建一个局部源，外部模式不再请求/复制。保留现有节点审计、execution_logs呈现与空态，新增选择事件携带RunInstanceKey，不改日志页路由或列表分页。
 
-- [ ] RED：Review Focus1/2/3：A/B/A迟到成功/错误/finally、跨workflow同run字符串、卸载、重复请求；Loop两轮/重试/子流实例都可独立选中。未记录tokens与0分别保留。
-- [ ] RED：不同实际版本/无来源/缺root/不完整父链/同名换key/同key换type/dirty改config全部不映射；输入来源实际版本一致且节点完整内容一致才返回key，审计正文永不安装到编辑器。
-- [ ] 提取有保护的审计读取并接TracePanel，保持原日志页轨迹。只显式读取审计，不按画布卡片逐条请求；root/tree只请求一次，同run详情复用，旧abort不影响新target。
-- [ ] GREEN：新audit/identity、trace-panel、run-overlay、原logs回归及type-check；本地commit `feat(web): guard run audits and verify canvas identities`。
+- [x] RED：Review Focus1/2/3：A/B/A迟到成功/错误/finally、跨workflow同run字符串、卸载、重复请求；Loop两轮/重试/子流实例都可独立选中。未记录tokens与0分别保留。
+- [x] RED：不同实际版本/无来源/缺root/不完整父链/同名换key/同key换type/dirty改config全部不映射；输入来源实际版本一致且节点完整内容一致才返回key，审计正文永不安装到编辑器。
+- [x] 提取有保护的审计读取并接TracePanel，保持原日志页轨迹。只显式读取审计，不按画布卡片逐条请求；root/tree只请求一次，同run详情复用，旧abort不影响新target。
+- [x] GREEN：新audit/identity、trace-panel、run-overlay、原logs回归及type-check；本地commit `feat(web): guard run audits and verify canvas identities`。
 
 ## Task 2：右侧Task输入与三视图（UI09-A/B；T09-01..04）
 
@@ -53,10 +53,10 @@ TracePanel保留原workflowId/runId入口，增加可选共享`audit?:WorkflowRu
 
 Actions新增可选`taskDock?:boolean`和`request-task`事件（默认列表原wrapper行为），Task按钮与openExecute统一守卫；设计器收到后先request run目标，再controller.open，拒绝守卫不加载/执行。开始新执行仍再次检查blocked。已存在任务可经保留的右面板入口重新展示，dirty时也能读旧结果但不能新执行，不自动换成当前草稿。当前版本/来源版本/实际版本分别标明。
 
-- [ ] RED：09A控制器引用/监听身份在run→设置/属性/隐藏→run不变；结果/详情/追踪切换保留输入及实例选择。错误原文切run先处置，取消不卸载owner；右/底覆盖互斥不停止任务。
-- [ ] RED：Review Focus3/4/5：读取v7→实际v8→当前v9三种版本不混；dirty/无效时无PUT/POST，0/false/[]及optional省略原样。outputs已到但done失败/缺失不显示完整成功，明确停止与未确认提示可读；chat仍创建App pin会话。
-- [ ] 接入右slot和真实Task入口，保留单节点debug原独立入口，取消设计器Task modal但列表wrapper继续消费09A纯视图。输入源定义不被节点编辑覆盖，结果不生成草稿变更或history。
-- [ ] GREEN：run-dock、task-run-panel、workspace-actions/inspector/history/publish及09A controller/execute回归、type-check；本地commit `feat(web): dock task inputs results and trace views`。
+- [x] RED：09A控制器引用/监听身份在run→设置/属性/隐藏→run不变；结果/详情/追踪切换保留输入及实例选择。错误原文切run先处置，取消不卸载owner；右/底覆盖互斥不停止任务。
+- [x] RED：Review Focus3/4/5：读取v7→实际v8→当前v9三种版本不混；dirty/无效时无PUT/POST，0/false/[]及optional省略原样。outputs已到但done失败/缺失不显示完整成功，明确停止与未确认提示可读；chat仍创建App pin会话。
+- [x] 接入右slot和真实Task入口，保留单节点debug原独立入口，取消设计器Task modal但列表wrapper继续消费09A纯视图。输入源定义不被节点编辑覆盖，结果不生成草稿变更或history。
+- [x] GREEN：run-dock、task-run-panel、workspace-actions/inspector/history/publish及09A controller/execute回归、type-check；本地commit `feat(web): dock task inputs results and trace views`。
 
 ## Task 3：实例选择与画布联动（UI09-C；T09-05/06）
 
@@ -66,25 +66,27 @@ Actions新增可选`taskDock?:boolean`和`request-task`事件（默认列表原w
 
 Overlay改为消费页面同一审计源/实时实例的只读列表，不重复拥有tree/detail请求；保留底部已有实例入口，选中事件携带RunInstanceKey。只有verifiedCanvasKey非null才focus/highlight当前画布；当前图变更重新计算核对结果，不能沿旧徽标保留错误高亮。历史审计无匹配时仍可读实例，定位按钮明确不可用。实时和audit的同一实例无法证明关联时保留来源，不按最后node_key取值。
 
-- [ ] RED：Review Focus1/2/3/4：失败节点状态标记→对应实例；两轮Loop+多attempt+嵌套子流独立选择；A审计迟到仍选B。未匹配历史节点/刚被改动节点不出现错误徽标或定位；改显示tab/主题不更改选择身份/DSL/viewport。
-- [ ] RED：双主题真实Flow状态按钮不拖动、不误开设置，普通节点主体仍设置；无效边/节点草稿切运行需明确处置，取消保持task与owner；选实例不自动执行、保存或读取secret。
-- [ ] 复用纯投影与页面唯一audit源，底部和右侧同一选择状态；保留source/target、Loop包围、原子删除/undo、原调试生命周期。主体和状态标记分别使用上述明确入口，不并存隐含的运行模式点击规则。
-- [ ] GREEN：selection-cross-path、run-dock、Canvas/Overlay/Trace/Loop/NodePresentation、真实Flow及type-check；本地commit `feat(web): select run instances without guessing node identity`。
+- [x] RED：Review Focus1/2/3/4：失败节点状态标记→对应实例；两轮Loop+多attempt+嵌套子流独立选择；A审计迟到仍选B。未匹配历史节点/刚被改动节点不出现错误徽标或定位；改显示tab/主题不更改选择身份/DSL/viewport。
+- [x] RED：双主题真实Flow状态按钮不拖动、不误开设置，普通节点主体仍设置；无效边/节点草稿切运行需明确处置，取消保持task与owner；选实例不自动执行、保存或读取secret。
+- [x] 复用纯投影与页面唯一audit源，底部和右侧同一选择状态；保留source/target、Loop包围、原子删除/undo、原调试生命周期。主体和状态标记分别使用上述明确入口，不并存隐含的运行模式点击规则。
+- [x] GREEN：selection-cross-path、run-dock、Canvas/Overlay/Trace/Loop/NodePresentation、真实Flow及type-check；本地commit `feat(web): select run instances without guessing node identity`。
 
 ## Task 4：09七维与浏览器收口（UI09-D；验收1–6）
 
 **Files:** 更新09 spec、目录导航、agent-web README和本计划；新`docs/changelog/web-ui-redesign/spec-09-verification.md`，继续唯一09A账本，原始09证据写ignored `evidence/spec-09/`。
 
-- [ ] 一次最终全量覆盖+JSON耗时（命令同09A Task3，输出改本阶段目录），顺序type-check/build；每触及生产模块行≥80%，函数/分支明细及>5s慢项如实报告。Python/真实DB/历史兼容为有依据N/A，不用前阶段结果代替当前改动后门禁。
-- [ ] 自建fake实际生产浏览器，两主题×1440/1280/1920/768，380px长JSON/下拉/输入及resize、Tab/Escape/焦点；运行→隐藏→编辑→返回、明确停止/恢复/离页、乱序缺口、业务结果到但交付失败、GET外部保存、不同版本审计、Loop两轮/重试/子流、选择A→B迟到、列表原wrapper和chat pin分别验证。原生输入法无法人工操作要如实列限制，合成composition不冒称OS候选窗通过。
-- [ ] 一次fresh-context复核09自身完整增量与本计划五项Review Focus，核对与09A接口集成；不重启09A同范围整段review。集中TDD修复重要问题，后续只复核修复；完整裁决/Declined及代价保存，阻断未清不标完成。
-- [ ] 清自己的scratch前先归档命令、任务映射、review、环境/依赖/源码指纹和浏览器截图；回rdp-imp按acceptance交接rdp-verification，T09-01..06/UI09-A..D/验收1..6逐项PASS或有依据N/A后才同步状态/报告/导航及本地commit。
-- [ ] 恢复原主题/视口，关闭自建测试标签页，核对PID/命令/端口后仅停止自己服务，保留evidence/用户数据/当前分支；不push/merge/deploy，10/11仍待实施。
+- [x] 一次最终全量覆盖+JSON耗时（命令同09A Task3，输出改本阶段目录），顺序type-check/build；每触及生产模块行≥80%，函数/分支明细及>5s慢项如实报告。Python/真实DB/历史兼容为有依据N/A，不用前阶段结果代替当前改动后门禁。
+- [x] 自建fake实际生产浏览器，两主题×1440/1280/1920/768，380px长JSON/下拉/输入及resize、Tab/Escape/焦点；运行→隐藏→编辑→返回、明确停止/恢复/离页、乱序缺口、业务结果到但交付失败、GET外部保存、不同版本审计、Loop两轮/重试/子流、选择A→B迟到、列表原wrapper和chat pin分别验证。原生输入法无法人工操作要如实列限制，合成composition不冒称OS候选窗通过。
+- [x] 一次fresh-context复核09自身完整增量与本计划五项Review Focus，核对与09A接口集成；不重启09A同范围整段review。集中TDD修复重要问题，后续只复核修复；完整裁决/Declined及代价保存，阻断未清不标完成。
+- [x] 清自己的scratch前先归档命令、任务映射、review、环境/依赖/源码指纹和浏览器截图；回rdp-imp按acceptance交接rdp-verification，T09-01..06/UI09-A..D/验收1..6逐项PASS或有依据N/A后才同步状态/报告/导航及本地commit。
+- [x] 恢复原主题/视口，关闭自建测试标签页，核对PID/命令/端口后仅停止自己服务，保留evidence/用户数据/当前分支；不push/merge/deploy，10/11仍待实施。
 
 ## 自检与审阅状态
 
 UI09-A→2，B→2，C→1/3，D→4；T09-01..04→2，05/06→1/3；验收1→2/4，2→2/4与09A，3→2/4，4→1/3/4，5→1/3/4，6→2/4。五项Review Focus全部落到行为测试；没有新增后台能力、YAML依赖或持久化。
 
-节点点击交互已获用户确认；本具体实施计划仍待审阅确认。确认后按09A→门禁验收→09执行，沿用当前会话实施方式，不重复询问已确认的本地分支、证据或产品未上线策略。
+节点点击交互已获用户确认；本具体实施计划已获用户确认并完成。按09A→门禁验收→09执行，沿用当前会话实施方式，不重复询问已确认的本地分支、证据或产品未上线策略。
 
 用户已确认实施两份具体计划；按09A验收门禁后进入09，不再请求重复批准。
+
+完成记录：09A前置门禁6567cbf3关闭后执行；09源码35b5712a，最终1927项/205文件、type/build及逐模块行≥80%通过，独立6项Important一次集中修复，全部7诊断转绿，无延期Minor。真实浏览器与边界见Spec09验证报告。保持原本地分支，无push/merge/deploy。

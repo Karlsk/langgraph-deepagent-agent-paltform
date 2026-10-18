@@ -363,10 +363,14 @@ ProviderList复用Card/Grid/usePagination，名称为模型管理主入口，菜
 
 无效原文在卸载前选择继续/明确放弃，沿用既有保留草稿能力；有效change-only输入先走原处理器。条件边保留明确应用，切换提供应用后切换/继续/放弃，无效仅继续/放弃。隐藏边仍保留单条草稿，遇到切换阻断先显示原owner；空闲边同步新revision，已有待应用内容继续拒绝过期写入。待应用边显示未保存，文档dirty/history只由原子commit改变。
 
-稳定key在高级信息可复制，节点删除移到更多操作但沿原确认/Loop策略。issue按正式labels和字段owner展开可见目标；高级节点/全文JSON、Secrets、导入仍可使用独立浮层。四个无其他生产调用的普通dialog已移除，测试迁到Panel/Designer，不保留兼容壳。Task控制器已由09A完成，结果停靠由09继续。
+稳定key在高级信息可复制，节点删除移到更多操作但沿原确认/Loop策略。issue按正式labels和字段owner展开可见目标；高级节点/全文JSON、Secrets、导入仍可使用独立浮层。四个无其他生产调用的普通dialog已移除，测试迁到Panel/Designer，不保留兼容壳。Task控制器与结果停靠已分别由09A/09完成。
 
 见[Spec08验证报告](../docs/changelog/web-ui-redesign/spec-08-verification.md)。当前1875项/200文件、type-check/build通过，11个触及生产模块行100%；两主题配置、长Schema、消息、覆盖/焦点及边修复实测通过。OS输入法人工候选窗未验证，原始证据只留本地ignored evidence。
 
 ### Task控制器（Spec09A）
 
-设计器页面持有唯一`useWorkflowTaskRun`，纯TaskRunView/外部dialog隐藏仍接收；列表wrapper自己持有，关闭结束本次接收，重开经授权恢复。stop不等于服务端取消，resume优先自己的任务，冷启动才读既有storage tuple。已有任务dirty时可查看，新执行仍须保存。输入GET来源与实际task/audit版本分别显示，显式reload保留原文；输出不等于交付成功。[验收](../docs/changelog/web-ui-redesign/spec-09a-verification.md)完成，右侧三视图与实例联动由09接续。
+设计器页面持有唯一`useWorkflowTaskRun`，纯TaskRunView/外部dialog隐藏仍接收；列表wrapper自己持有，关闭结束本次接收，重开经授权恢复。stop不等于服务端取消，resume优先自己的任务，冷启动才读既有storage tuple。已有任务dirty时可查看，新执行仍须保存。输入GET来源与实际task/audit版本分别显示，显式reload保留原文；输出不等于交付成功。[验收](../docs/changelog/web-ui-redesign/spec-09a-verification.md)完成，09的右侧三视图与实例联动见下节。
+
+### 运行停靠与实例（Spec09）
+
+设计器Task入口走原草稿处置后显示右侧输入/结果/详情/追踪；×、Escape及切设置只隐藏，停止接收另有明确入口。节点主体设置，状态按钮选择完整run+execution/audit身份，多轮明确列表。页面唯一audit源保护迟到请求，运行中显式刷新、完成态缓存；树始终可达且失败可重试。结果标任务事件/授权审计来源，交付终态独立；缺值显示未记录，不借用run总耗时填实例。只有输入来源与实际根版本一致且节点内容/父链核对成功才定位当前图；未知历史实例仍可审计，不安装snapshot或猜配两种来源。列表wrapper与Chat App pin入口保持。[验收报告](../docs/changelog/web-ui-redesign/spec-09-verification.md)含完整裁决、覆盖率和验证边界，10/11未实施。
