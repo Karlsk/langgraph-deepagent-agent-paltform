@@ -355,3 +355,14 @@ ProviderList复用Card/Grid/usePagination，名称为模型管理主入口，菜
 普通卡片border-box220px，一行安全摘要与聚合状态；Loop保留成员包围区域，Note保留用户尺寸。HTTP只显示method和origin，隐藏userinfo及全部path/query/hash；Python不显示代码，子流显示目标/pin，不从运行样本推导声明。多轮失败与成功同时保留，完整run/execution/iteration/子流记录在原Overlay。开始、真实output与END分别展示；匿名左右handle保留原source/target、边condition、声明顺序及来源身份，旧坐标/zoom不重排。Control/Command多选不会打开节点配置。
 
 见[Spec07验证报告](../docs/changelog/web-ui-redesign/spec-07-verification.md)。当前1847项/197文件、type-check/build通过；响应式右/底覆盖切换尊重可见弹窗焦点，全局Delete/Backspace尊重弹窗及IME，隐藏/inert弹窗不阻断正常编辑。追加双主题12组实际缩放焦点检查通过；原始证据仅本地ignored evidence。OS输入法人工操作及真实后端/上游负载未在本轮验证。
+
+
+### Spec08 节点、边与属性设置停靠（2026-10-18）
+
+节点设置/临时调试、条件边、开始输入/返回结果及显式属性使用右侧Workspace。useWorkflowInspector只管理目标、显示和切换generation，useWorkflowDesignerV2独占可提交DSL。节点字段与高级JSON原文由页面按owner持有；隐藏使用v-show/inert保留表单/调试实例，不写DSL/dirty/history，也不自动执行或停止接收。真实切节点/改定义仍沿原debug hash/revision失效；独立“停止接收”只停止交付，不宣称服务端取消。
+
+无效原文在卸载前选择继续/明确放弃，沿用既有保留草稿能力；有效change-only输入先走原处理器。条件边保留明确应用，切换提供应用后切换/继续/放弃，无效仅继续/放弃。隐藏边仍保留单条草稿，遇到切换阻断先显示原owner；空闲边同步新revision，已有待应用内容继续拒绝过期写入。待应用边显示未保存，文档dirty/history只由原子commit改变。
+
+稳定key在高级信息可复制，节点删除移到更多操作但沿原确认/Loop策略。issue按正式labels和字段owner展开可见目标；高级节点/全文JSON、Secrets、导入仍可使用独立浮层。四个无其他生产调用的普通dialog已移除，测试迁到Panel/Designer，不保留兼容壳。Task运行控制与结果停靠仍待09A/09，不提前加入空入口。
+
+见[Spec08验证报告](../docs/changelog/web-ui-redesign/spec-08-verification.md)。当前1875项/200文件、type-check/build通过，11个触及生产模块行100%；两主题配置、长Schema、消息、覆盖/焦点及边修复实测通过。OS输入法人工候选窗未验证，原始证据只留本地ignored evidence。
