@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, provide, ref } from 'vue'
+import { computed, provide, ref, watch } from 'vue'
 import { createWorkflowFieldDrafts } from '@/composables/useWorkflowFieldDrafts'
 import { WORKFLOW_FIELD_DRAFTS } from '@/workflow/fieldDrafts'
 import type { VariableConsumerDTO } from '@/workflow/variableCandidates'
@@ -24,6 +24,9 @@ function discardDraft(): void {
   drafts.reset(); invalid.value = false; draft.value = cloneV2Value(props.edge)
   openingRevision.value = props.revision; initial.value = JSON.stringify(props.edge); editorGeneration.value++
 }
+watch(() => [props.revision, props.edge] as const, () => {
+  if (!pending.value) discardDraft()
+})
 defineExpose({ pending, invalid, captureDraft, discardDraft })
 </script>
 <template>

@@ -5,6 +5,14 @@ import ConditionEdgePanel from '@/views/workflow/canvas/ConditionEdgePanel.vue'
 import type { EdgeV2DTO } from '@/workflow/v2Model'
 const edge: EdgeV2DTO = { source: 'a', target: 'b', label: null, condition: { op: 'eq', left: 'x', right: true } }
 function panel(readonly = false) { return mount(ConditionEdgePanel, { props: { edge, revision: 7, nodeNames: [{ key: 'b', name: 'B' }], readonly } }) }
+it('refreshes an idle edge snapshot and revision before the next edit', async () => {
+ const w = panel(); const current = { ...edge, label: 'external label', target: 'END' }
+ await w.setProps({ revision: 8, edge: current })
+ expect(w.vm.pending).toBe(false)
+ expect(w.vm.captureDraft()).toEqual({ revision: 8, patch: { target: 'END', condition: edge.condition, label: 'external label' } })
+ await w.get('[data-testid="edge-label"]').setValue('new edit')
+ expect(w.vm.captureDraft()?.revision).toBe(8)
+})
 it('stages a typed patch without committing and keeps its opening revision after external changes', async () => {
  const w = panel(); await w.get('[data-testid="edge-label"]').setValue('pending')
  expect(w.vm.pending).toBe(true); expect(w.emitted('apply')).toBeUndefined()

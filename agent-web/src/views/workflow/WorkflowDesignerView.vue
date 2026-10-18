@@ -166,6 +166,9 @@ async function beforeInspectorChange(from: InspectorTarget, to: InspectorTarget 
   else if (from.kind === 'input' || from.kind === 'output') blocked = !!metaErrors.value.io
   if (!blocked || from.kind === 'structure') return true
   const kind = from.kind
+  // A retained edge may be hidden: reveal its owner before awaiting a decision.
+  rightOpen.value = true
+  if (workspace.value?.exclusivePanels) bottomOpen.value = false
   return new Promise<boolean>(resolve => { inspectorDecision.value = { resolve, owner: from.kind === 'node' ? from.key : null, kind, origin: document.activeElement instanceof HTMLElement ? document.activeElement : null } })
 }
 async function applyEdgeDraft(): Promise<boolean> {
@@ -254,7 +257,7 @@ const fieldDrafts = useWorkflowFieldDrafts()
 const legacyFormInvalid = ref(false)
 const nodeFormInvalid = computed(() => legacyFormInvalid.value || fieldDrafts.blockingReasons.value.length > 0)
 const activeFormInvalid = computed(() => legacyFormInvalid.value || fieldDrafts.blockingReasons.value.some(item => item.owner.nodeKey === selectedNodeId.value && item.owner.fieldPath[0] !== '$node-json'))
-const hasBlockingDraft = computed(() => isDirty.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value)
+const hasBlockingDraft = computed(() => isDirty.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || edgeDraftBlocked.value)
 const saveState = computed(() => {
   if (isLoading.value) return '加载中…'
   if (saving.value) return '保存中…'

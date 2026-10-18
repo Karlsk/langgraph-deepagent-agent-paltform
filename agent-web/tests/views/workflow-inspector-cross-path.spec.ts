@@ -22,6 +22,41 @@ afterEach(() => { wrappers.splice(0).forEach(w => w.unmount()); delete document.
 async function render() { const w = mount(Designer, { attachTo: document.body, global: { stubs: { ElDialog: { props: ['modelValue'], template: '<section v-show="modelValue"><slot /><slot name="footer" /></section>' } } } }); wrappers.push(w); await flushPromises(); return w }
 const read = () => cloneWorkflow(coordinator.current!.definition.value!)
 
+it.each(['continue', 'discard', 'apply'] as const)('reveals the hidden edge owner before a %s switch decision', async choice => {
+ const w = await render(); const before = read()
+ await w.get('[data-testid="edge-select-v2-edge-0"]').trigger('click'); await flushPromises()
+ await w.get('[data-testid="edge-label"]').setValue('hidden pending label')
+ w.getComponent(Workspace).vm.$emit('update:rightOpen', false); await flushPromises()
+ expect(w.getComponent(Workspace).props('rightOpen')).toBe(false)
+ await w.get('[data-id="fetch"]').trigger('click'); await flushPromises()
+ expect(w.getComponent(Workspace).props('rightOpen')).toBe(true)
+ expect(w.get('[data-testid="inspector-draft-decision"]').element.closest('[inert]')).toBeNull()
+ expect((w.get('[data-testid="edge-label"]').element as HTMLInputElement).value).toBe('hidden pending label')
+ expect(read()).toEqual(before)
+ await w.get(`[data-testid="inspector-${choice}"]`).trigger('click'); await flushPromises()
+ expect(w.getComponent(Workspace).props('rightTitle')).toEqual(choice === 'continue' ? '条件边设置' : expect.stringContaining('节点 ·'))
+ expect(read().edges[0].label).toBe(choice === 'apply' ? 'hidden pending label' : before.edges[0].label)
+})
+it('starts a new edge edit at the current revision after an idle panel spans a document change', async () => {
+ const w = await render()
+ await w.get('[data-testid="edge-select-v2-edge-0"]').trigger('click'); await flushPromises()
+ await w.get('[data-testid="properties-button"]').trigger('click'); await flushPromises()
+ await w.get('[data-testid="meta-max-cycles"]').setValue('23'); await flushPromises()
+ expect(read().max_cycles).toBe(23)
+ await w.get('[data-testid="node-config-close"]').trigger('click'); await flushPromises()
+ await w.get('[data-testid="edge-select-v2-edge-0"]').trigger('click'); await flushPromises()
+ await w.get('[data-testid="edge-label"]').setValue('fresh edit')
+ await w.get('[data-testid="edge-confirm"]').trigger('click'); await flushPromises()
+ expect(read().edges[0].label).toBe('fresh edit'); expect(read().max_cycles).toBe(23)
+})
+it('shows unapplied edge edits as unsaved without changing document dirty or history', async () => {
+ const w = await render()
+ await w.get('[data-testid="edge-select-v2-edge-0"]').trigger('click'); await flushPromises()
+ await w.get('[data-testid="edge-label"]').setValue('only staged')
+ expect(w.get('[data-testid="designer-save-state"]').text()).toBe('有未保存修改')
+ expect(coordinator.current!.isDirty.value).toBe(false); expect(coordinator.current!.canUndo.value).toBe(false)
+})
+
 it('keeps document and real flow identity through every dock target and hide', async () => {
  const w = await render(); const before = read(); const flow = w.getComponent(VueFlow); const store = useVueFlow(String(flow.props('id')))
  store.viewport.value = { x: 90, y: -20, zoom: 0.9 }
