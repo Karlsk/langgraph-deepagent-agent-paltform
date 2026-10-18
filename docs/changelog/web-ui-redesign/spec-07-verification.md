@@ -1,20 +1,20 @@
 # Spec07 工作流画布工作台验证报告
 
-2026-10-18，**PASS：范围内必需项通过**。基准为 [Spec07](spec-07-workspace-canvas.md)、[四任务计划](../../superpowers/plans/2026-10-18-web-ui-redesign-spec-07.md)、共享规则及 AGENTS.md。实现范围 `4784adc7..2d7a434c`，当前本地 `workflow-reimp`，无 worktree；只有前端、测试和交付文档变更。08–11（含09A）继续待实施。
+2026-10-18，**PASS：范围内必需项通过**。基准为 [Spec07](spec-07-workspace-canvas.md)、[四任务计划](../../superpowers/plans/2026-10-18-web-ui-redesign-spec-07.md)、共享规则及 AGENTS.md。当前受验源码范围 `4784adc7..7ea2912c`（含本次响应式弹窗焦点补修），当前本地 `workflow-reimp`，无 worktree；只有前端、测试和交付文档变更。08–11（含09A）继续待实施。
 
 ## 七维结果
 
 | 维度 | 状态 | 当前证据与适用范围 |
 |---|---|---|
-| 编译与静态检查 | PASS | `npm --prefix agent-web run type-check` exit0 / 5.32s，随后 `run build` exit0 / 7.22s，Vite 5.40s。本项目没有前端 lint 脚本；本轮没有 Python 变更，compileall、ruff、pyright 为 N/A。保留既有大于500kB的构建分块警告。 |
-| 单元与组件集成 | PASS | 补修后全量 **1835项 / 197文件**，零失败，命令65.27s、Vitest64.56s；同次生成覆盖率与耗时 JSON。Node TCP/fetch guard 隔离真实网络、LLM、数据库。真实协调器与已安装 Vue Flow 的联调覆盖文档、视口、宿主身份和迟到审计。 |
-| 功能 | PASS | UI07-A–D、T07-01–06及六项验收映射如下。10组布局、4组跨主题宽窄屏拖动/连接、4组Loop、4组片段往返、4组添加预览、8组键盘多选、12组弹窗焦点及4组历史关闭检查通过。 |
+| 编译与静态检查 | PASS | `npm --prefix agent-web run type-check` exit0 / 8.56s，随后 `run build` exit0 / 9.26s，Vite 6.90s。本项目没有前端 lint 脚本；本轮没有 Python 变更，compileall、ruff、pyright 为 N/A。保留既有大于500kB的构建分块警告。 |
+| 单元与组件集成 | PASS | 补修后全量 **1847项 / 197文件**，零失败，命令66.48s、Vitest65.86s；同次生成覆盖率与耗时 JSON。Node TCP/fetch guard 隔离真实网络、LLM、数据库。真实协调器与已安装 Vue Flow 的联调覆盖文档、视口、宿主身份和迟到审计。 |
+| 功能 | PASS | UI07-A–D、T07-01–06及六项验收映射如下。10组布局、4组跨主题宽窄屏拖动/连接、4组Loop、4组片段往返、4组添加预览、8组键盘多选、12组原弹窗焦点及4组历史关闭检查通过；本次追加12组弹窗打开期间的右/底覆盖切换检查通过。 |
 | 接口契约 | PASS | HTTP/API/DTO、认证、节点执行、发布与运行调度不变。Actions 原props/emits/openExecute保留；Canvas保留匿名端口和source/target连接数据，仅新增可选DOM拓扑展示目标；高级JSON私有wrapper转发原文、capture及关闭后的焦点事件。DSL继续由原协调器唯一持有。 |
-| 覆盖率 | PASS | 全前端行95.07%、函数85.58%、分支89.78%；11个触及生产模块逐模块行100%，均达到80%门槛，明细如下。V8对Vue源码的行映射不等于完整分支覆盖。 |
+| 覆盖率 | PASS | 全前端行95.11%、函数85.57%、分支89.81%；13个触及生产模块逐模块行100%，均达到80%门槛，明细如下。V8对Vue源码的行映射不等于完整分支覆盖。 |
 | 当前契约回归与依赖方向 | PASS | 全量包含已有表单、Chat、Task、分支、Loop、片段、草稿与history回归。backend、API包装、request/auth/router、共享样式及依赖无差异，无新存储或状态管理框架。产品未上线，旧版兼容和历史数据迁移验收为N/A。 |
-| 性能冒烟 | PASS | 最慢单项0.836s，无大于5s单项。布局只测量本地DOM并清理observer/监听，不请求模型/子流详情，不自动读取审计；摘要为纯展示投影。满足画布CSS尺寸指标；未进行真实后端、上游或生产负载测试，不声明生产SLO。 |
+| 性能冒烟 | PASS | 最慢单项0.886s，无大于5s单项。布局只测量本地DOM并清理observer/监听，不请求模型/子流详情，不自动读取审计；摘要为纯展示投影。满足画布CSS尺寸指标；未进行真实后端、上游或生产负载测试，不声明生产SLO。 |
 
-本地ignored `evidence/spec-07/` 保存 `commands.jsonl`、`accepted-full/types/build.log`、`results-accepted.json`、`coverage-accepted/`、`slow-tests-accepted.json`、`accepted-snapshot.json`、`accepted-scope.json`、`final-review.md`、`browser/`及唯一`progress.md`，不纳入Git。受验快照记录396份源/测试/配置/依赖SHA256、Node v25.6.1、npm11.9.0；文档收口不改变该源码快照。
+本地ignored `evidence/spec-07/` 保存 `commands.jsonl`、`accepted-full/types/build.log`、`results-accepted.json`、`coverage-accepted/`、`slow-tests-accepted.json`、`accepted-snapshot.json`、`accepted-scope.json`、`final-review.md`、`browser/`及唯一`progress.md`，不纳入Git。原验收快照记录396份指纹；本次`focus-fix/snapshot.json`记录397份源/测试/配置/依赖SHA256、源码`7ea2912c`、Node v25.6.1、npm11.9.0。本次命令/覆盖/浏览器/针对性复核及资源清理记录在`focus-fix/`，失败复验原始证据在`reverification-20261018/`；文档收口不改变受验源码快照。
 
 ## 原任务与验收映射
 
@@ -52,8 +52,8 @@ Control/Command+Enter真实键盘多选在2主题×2宽度×2修饰键共8组从
 |---|---:|---:|---:|
 | WorkflowActionsV2.vue | 100% | 80.00% | 92.04% |
 | WorkflowAdvancedJsonDialog.vue | 100% | 83.33% | 100% |
-| WorkflowDesignerView.vue | 100% | 88.37% | 87.53% |
-| WorkflowWorkspace.vue | 100% | 81.81% | 91.17% |
+| WorkflowDesignerView.vue | 100% | 88.37% | 87.62% |
+| WorkflowWorkspace.vue | 100% | 80.00% | 91.54% |
 | WorkflowCanvas.vue | 100% | 92.59% | 90.30% |
 | WorkflowNode.vue | 100% | 100% | 71.42% |
 | LoopContainerNode.vue | 100% | 100% | 81.25% |
@@ -61,8 +61,10 @@ Control/Command+Enter真实键盘多选在2主题×2宽度×2修饰键共8组从
 | EndNode.vue | 100% | 100% | 100% |
 | nodePresentation.ts | 100% | 100% | 95.16% |
 | workspaceLayout.ts | 100% | 100% | 100% |
+| editorFocus.ts | 100% | 100% | 100% |
+| useWorkflowEditorShortcuts.ts | 100% | 100% | 93.10% |
 
-首次全量1822通过/3失败，暴露保存失败标签丢失可见未保存提示；修复后1833项通过。整段复核两项补修后最终1835项通过；初次失败、中间快照和最终受验结果分别保存，不互相覆盖。既有测试中六处读取常驻JSON的夹具改为观察真实协调器，原文档、边顺序和undo断言保留；实际JSON输入测试显式打开新入口。
+原交付阶段首次全量1822通过/3失败，暴露保存失败标签丢失可见未保存提示；修复后1833项通过。整段复核两项补修后该阶段1835项通过；初次失败、中间快照和最终受验结果分别保存，不互相覆盖。既有测试中六处读取常驻JSON的夹具改为观察真实协调器，原文档、边顺序和undo断言保留；实际JSON输入测试显式打开新入口。
 
 ## 独立复核、裁决与交付
 
@@ -80,3 +82,19 @@ Control/Command+Enter真实键盘多选在2主题×2宽度×2修饰键共8组从
 - OS输入法与鼠标持续按修饰键未记人工PASS；原生文本undo、composition回归及8组真实修饰键键盘多选已验证。代价：OS特有输入法/鼠标组合仍有人工验证边界。
 
 无未解决Critical/Important，无延期Minor。验收命令、任务映射、裁决、复核包与截图先保存到本地evidence，再清理本计划scratch及自建测试资源。保持当前本地分支，未推送、合并或部署。
+
+## 2026-10-18 复验失败与本次修复
+
+上述原交付验收截至源码`2d7a434c`、文档`95349077`。随后fresh复验全量1835项及类型/构建通过，但两项新诊断有效失败：属性弹窗打开时，右区1440→768或底区900→550进入覆盖模式，宿主的异步focus抢走弹窗焦点；带画布选区按Delete会打开背景删除确认。因此当次总体为**FAIL（1项Major/P2）**，此前通过结论不能覆盖该失败。原日志、截图和未改动的诊断用例保留在`reverification-20261018/`。
+
+用户授权“修复”后提交`7ea2912c`：共享可见弹窗判定排除hidden/aria-hidden/inert/display:none/visibility:hidden宿主；右/底覆盖切换在捕获焦点及nextTick后均尊重弹窗焦点。Designer全局Delete/Backspace同时尊重可见弹窗、composition事件及会话状态，返回时不阻止原生文本编辑。现有快捷键composable签名、HTTP契约与文档owner保持。
+
+| 原条目 | 本次检查与证据（本地focus-fix/） | 状态 |
+|---|---|---|
+| T07-02/03、验收5/6 | 右/底缩放及迟到弹窗focus回归有效RED；原两项诊断未经修改重跑2项通过。两主题×两种覆盖切换×属性/Secrets/高级JSON共12组生产构建浏览器检查，焦点/字段值保持、Tab留在弹窗、Delete无背景确认。`red.log`、`probe-green.log`、`browser/resize-modal-matrix.json`。 | PASS |
+| T07-01、验收1/6 | Delete/Backspace可见弹窗及两种IME信号回归；隐藏/inert弹窗不冻结正常宿主。定向46项/5文件通过；真实弹窗关闭后画布删除确认正常，已取消。`focused.log`、`browser/accepted-state.json`。 | PASS |
+| UI07-D、验收1–6 | 全量1847/197、类型及构建重新执行通过，13个生产模块行100%；原布局/编排矩阵引用原交付证据，本次无模板/CSS/DSL/API变更。`full.log`、`types.log`、`build.log`、`coverage/`及397份指纹。 | PASS |
+
+本次新增回归先7失败/15通过，再GREEN；inactive弹窗场景补齐后定向46项通过。针对`95349077..7ea2912c`完成一次独立修复复核，无可执行遗留问题，未重复原整段复核；记录在`focus-fix/review.md`，评审者未独立重跑父会话命令。浏览器当前console为`[]`；测试夹具原生Delete曾清空被选中的合成名称，该测试页已丢弃并以干净夹具完成最终矩阵，未将该初次探测计作保存状态通过。原始探测及测试工具修正记录保留。
+
+当前总体恢复**PASS**，无未解决Critical/Major/Important或延期Minor。OS输入法人工验证、真实后端及生产负载边界仍如上。自建服务已按PID/命令/端口确认后停止，端口关闭，自建标签页关闭，原主题/视口恢复；详见`focus-fix/cleanup.json`。evidence继续仅本地保留并Git忽略。
