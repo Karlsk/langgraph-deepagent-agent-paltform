@@ -131,3 +131,10 @@ it.each(['hidden', 'aria-hidden', 'inert', 'display', 'visibility'])('still focu
  vi.stubGlobal('innerWidth', 768); window.dispatchEvent(new Event('resize')); await measure(w, 768)
  expect(document.activeElement).toBe(w.get('[aria-label="收起图结构"]').element)
 })
+it.each(['right', 'bottom'])('keeps the focused %s editor when resize changes it into an overlay', async kind => {
+ const w = render(); await measure(w, 1240, 720)
+ if (kind === 'bottom') await w.setProps({ rightOpen: false, bottomOpen: true })
+ const input = w.get(`[data-testid="${kind}-state"]`).element as HTMLElement; input.focus()
+ vi.stubGlobal('innerWidth', 768); window.dispatchEvent(new Event('resize')); await measure(w, 768, kind === 'bottom' ? 350 : 720)
+ expect(document.activeElement).toBe(input)
+})

@@ -131,13 +131,32 @@ const inspector = useWorkflowInspector(beforeInspectorChange)
 const rightOpen = inspector.visible
 const inspectorTarget = inspector.target
 const rightTitle = computed(() => inspectorTarget.value.kind === 'node' ? `节点 · ${nodeLabelOf(definition.value, selectedNodeId.value ?? '')}` : inspectorTarget.value.kind === 'edge' ? '条件边设置' : inspectorTarget.value.kind === 'properties' ? '工作流属性' : inspectorTarget.value.kind === 'input' ? '输入设置' : inspectorTarget.value.kind === 'output' ? '返回结果 / Answer' : '图结构与问题')
-const inspectorDecision = shallowRef<{ resolve: (allowed: boolean) => void; owner: string | null; kind: 'node' | 'edge' | 'properties' | 'input' | 'output' } | null>(null)
+const inspectorDecision = shallowRef<{ resolve: (allowed: boolean) => void; owner: string | null; kind: 'node' | 'edge' | 'properties' | 'input' | 'output'; origin: HTMLElement | null } | null>(null)
 const retainedNodeDraft = ref<string | null>(null)
+watch(inspectorDecision, async pending => {
+  if (!pending) return
+  await nextTick()
+  if (inspectorDecision.value !== pending) return
+  const target = document.querySelector<HTMLElement>('[data-testid="inspector-continue"]')
+  target?.focus()
+  target?.scrollIntoView?.({ block: 'nearest' })
+})
 function finishInspectorDecision(allowed: boolean): void {
   const pending = inspectorDecision.value
+  const restore = !allowed && document.activeElement?.closest('[data-testid="inspector-draft-decision"]')
   inspectorDecision.value = null
   pending?.resolve(allowed)
+  if (restore) void nextTick(() => {
+    const origin = pending?.origin
+    if (inspectorDecision.value || hasVisibleWorkflowDialog() || !origin?.isConnected || origin.closest('[inert], [hidden], [aria-hidden="true"]')) return
+    for (let element: HTMLElement | null = origin; element; element = element.parentElement) {
+      const style = getComputedStyle(element)
+      if (style.display === 'none' || style.visibility === 'hidden') return
+    }
+    origin.focus()
+  })
 }
+
 async function beforeInspectorChange(from: InspectorTarget, to: InspectorTarget | null): Promise<boolean> {
   finishInspectorDecision(false)
   let blocked = false
@@ -147,7 +166,7 @@ async function beforeInspectorChange(from: InspectorTarget, to: InspectorTarget 
   else if (from.kind === 'input' || from.kind === 'output') blocked = !!metaErrors.value.io
   if (!blocked || from.kind === 'structure') return true
   const kind = from.kind
-  return new Promise<boolean>(resolve => { inspectorDecision.value = { resolve, owner: from.kind === 'node' ? from.key : null, kind } })
+  return new Promise<boolean>(resolve => { inspectorDecision.value = { resolve, owner: from.kind === 'node' ? from.key : null, kind, origin: document.activeElement instanceof HTMLElement ? document.activeElement : null } })
 }
 async function applyEdgeDraft(): Promise<boolean> {
   const captured = edgePanel.value?.captureDraft()
@@ -179,7 +198,20 @@ function requestInspector(next: InspectorTarget | null): Promise<boolean> {
   finishInspectorDecision(false)
   return inspector.request(next)
 }
-function requestRightOpen(open: boolean): void { void requestInspector(open ? inspectorTarget.value : null) }
+const workspace = ref<InstanceType<typeof WorkflowWorkspace> | null>(null)
+async function requestRightOpen(open: boolean): Promise<void> {
+  const restoreBottom = !open && !!workspace.value?.exclusivePanels && bottomOpen.value
+  if (restoreBottom) bottomOpen.value = false
+  if (await requestInspector(open ? inspectorTarget.value : null)) {
+    if (open && workspace.value?.exclusivePanels) bottomOpen.value = false
+    else if (restoreBottom) bottomOpen.value = true
+  }
+}
+async function requestBottomOpen(open: boolean): Promise<void> {
+  const routeGeneration = routeLoadGeneration
+  if (open && rightOpen.value && workspace.value?.exclusivePanels && !await requestInspector(null)) return
+  if (routeGeneration === routeLoadGeneration) bottomOpen.value = open
+}
 function keepInspectorDraft(): void {
   if (legacyFormInvalid.value) return
   retainedNodeDraft.value = selectedNodeId.value
@@ -849,6 +881,8 @@ async function onSave(): Promise<void> {
 }
 
 async function confirmDiscard(): Promise<boolean> {
+  if (composingInput.value) return false
+  commitPendingSourceInputs()
   if (saving.value) return false
   if (!edgeDraftBlocked.value && !isDirty.value && !jsonInvalid.value && !nodeJsonInvalid.value && !metaInvalid.value && !nodeFormInvalid.value) return true
   try {
@@ -912,7 +946,7 @@ watch(() => [route.name, route.params.workflowId] as const, ([name, workflowId])
 }, { immediate: true })
 
 function onBeforeUnload(event: BeforeUnloadEvent): void {
-  if (edgeDraftBlocked.value || isDirty.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value) event.preventDefault()
+  if (pendingSourceInputs.value.size || edgeDraftBlocked.value || isDirty.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value) event.preventDefault()
 }
 
 const composingInput = ref(false)
@@ -958,7 +992,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
     <p v-if="isNewMode" data-testid="debug-create-first">临时调试前请先创建并保存工作流一次。</p>
 
 
-    <WorkflowWorkspace :right-open="rightOpen" :right-title="rightTitle" @update:right-open="requestRightOpen" v-model:bottom-open="bottomOpen" :bottom-available="!!(completedRunId || liveRunId)">
+    <WorkflowWorkspace ref="workspace" :right-open="rightOpen" :right-title="rightTitle" @update:right-open="requestRightOpen" :bottom-open="bottomOpen" @update:bottom-open="requestBottomOpen" :bottom-available="!!(completedRunId || liveRunId)">
       <template #canvas>
       <WorkflowCanvas ref="canvas" :topology-target="topologyTarget" :adjust-loop-key="adjustLoopKey" @adjust-loop="adjustLoop" @adjacent-add="onAdjacentAdd" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="canvasNodes" :edges="canvasEdges" :readonly="!!pendingMembership || designer.publicationRefreshRequired.value || edgeDraftBlocked || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid" @delete-nodes="requestNodeDeletion" @update:nodes="onCanvasNodes" @update:edges="onCanvasEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu">
         <template #branches><BranchPanel v-if="definition" :definition="definition" :revision="designer.revision.value" :source="selectedNodeId" :readonly="topologyReadonly || edgeDraftBlocked || !!pendingAdd" @reorder="reorderBranches" @edit="editBranch" @remove="removeBranch" /></template>
@@ -1120,4 +1154,11 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
 :deep(.workspace-right .field-def-editor__children) { box-sizing: border-box; min-width: 0; margin-left: 0; padding-left: 10px; }
 :deep(.workspace-right pre) { white-space: pre-wrap; overflow-wrap: anywhere; }
 .designer-inspector-node { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+</style>
+
+<style scoped>
+:deep(.workspace-right .bound-value-field__title) { flex-direction: column; align-items: stretch; font-size: 14px; }
+:deep(.workspace-right .bound-value-field__title > span) { font-size: 12px; color: var(--color-text-secondary); }
+[data-testid="inspector-draft-decision"] { padding: 12px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-bg-raised); }
+[data-testid="inspector-draft-decision"] button { margin: 4px; }
 </style>

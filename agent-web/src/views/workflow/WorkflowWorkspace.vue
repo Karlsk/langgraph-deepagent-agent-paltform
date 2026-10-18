@@ -16,6 +16,8 @@ const viewportWidth = ref(window.innerWidth)
 const rightWidth = ref(380)
 const bottomHeight = ref(240)
 const layout = computed(() => workspaceLayout({ width: width.value, height: height.value, viewportWidth: viewportWidth.value, rightOpen: props.rightOpen, bottomOpen: props.bottomOpen && props.bottomAvailable, rightWidth: rightWidth.value, bottomHeight: bottomHeight.value }))
+const exclusivePanels = computed(() => layout.value.rightOverlay || layout.value.bottomOverlay)
+defineExpose({ exclusivePanels })
 let disposed = false
 let observer: ResizeObserver | undefined
 let lastOpened: 'right' | 'bottom' = 'right'
@@ -49,7 +51,7 @@ watch(() => [props.rightOpen, layout.value.rightOverlay], async ([open, overlay]
   if (open && overlay && (!previous?.[0] || !previous?.[1])) {
     rightFocus = !hasVisibleWorkflowDialog() && document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
     await nextTick()
-    if (!disposed && props.rightOpen && layout.value.rightOverlay && !hasVisibleWorkflowDialog()) right.value?.querySelector<HTMLButtonElement>('button[data-close]')?.focus()
+    if (!disposed && props.rightOpen && layout.value.rightOverlay && !hasVisibleWorkflowDialog() && !right.value?.contains(document.activeElement)) right.value?.querySelector<HTMLButtonElement>('button[data-close]')?.focus()
   } else if (!open && previous?.[0]) {
     await nextTick()
     restoreFocus(right.value, rightFocus, rightTrigger.value)
@@ -60,7 +62,7 @@ watch(() => [props.bottomOpen, layout.value.bottomOverlay], async ([open, overla
   if (open && overlay && (!previous?.[0] || !previous?.[1])) {
     bottomFocus = !hasVisibleWorkflowDialog() && document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
     await nextTick()
-    if (!disposed && props.bottomOpen && layout.value.bottomOverlay && !hasVisibleWorkflowDialog()) bottom.value?.querySelector<HTMLButtonElement>('button[data-close]')?.focus()
+    if (!disposed && props.bottomOpen && layout.value.bottomOverlay && !hasVisibleWorkflowDialog() && !bottom.value?.contains(document.activeElement)) bottom.value?.querySelector<HTMLButtonElement>('button[data-close]')?.focus()
   } else if (!open && previous?.[0]) {
     await nextTick()
     restoreFocus(bottom.value, bottomFocus, bottomTrigger.value)
@@ -131,7 +133,7 @@ onBeforeUnmount(() => { disposed = true; observer?.disconnect(); stopResize?.();
       </div>
       <aside ref="right" v-show="rightOpen" data-testid="workspace-right" class="workspace-right" :class="{ 'is-overlay': layout.rightOverlay }" :style="{ width: `${layout.rightWidth}px` }" :aria-hidden="!rightOpen || undefined" :inert="!rightOpen || undefined" :aria-label="rightTitle">
         <div v-if="!layout.rightOverlay" data-testid="workspace-right-resizer" class="workspace-resizer workspace-resizer--right" role="separator" tabindex="0" aria-label="调整结构面板宽度" aria-orientation="vertical" :aria-valuenow="layout.rightWidth" aria-valuemin="320" :aria-valuemax="Math.min(480, width - (viewportWidth >= 1440 ? 760 : 600))" @pointerdown="resizeStart('right', $event)" @keydown="resizeKey('right', $event)" />
-        <header><strong><slot name="right-title">{{ rightTitle }}</slot></strong><button data-close class="app-btn app-btn--secondary" :aria-label="rightTitle === '图结构与问题' ? '收起图结构' : `收起${rightTitle}`" @click="emit('update:rightOpen', false)">×</button></header>
+        <header><strong :title="rightTitle"><slot name="right-title">{{ rightTitle }}</slot></strong><button data-close class="app-btn app-btn--secondary" :aria-label="rightTitle === '图结构与问题' ? '收起图结构' : `收起${rightTitle}`" @click="emit('update:rightOpen', false)">×</button></header>
         <div class="workspace-panel-body"><slot name="right" /></div>
       </aside>
     </div>
@@ -160,4 +162,10 @@ header { display: flex; align-items: center; justify-content: space-between; fle
 .workspace-resizer:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: -2px; }
 .workspace-resizer--right { left: 0; top: 0; bottom: 0; width: 5px; cursor: ew-resize; }
 .workspace-resizer--bottom { left: 0; right: 0; top: 0; height: 5px; cursor: ns-resize; }
+</style>
+
+<style scoped>
+.workspace-right header > strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-right header > button { flex-shrink: 0; }
+.workspace-switches button { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
