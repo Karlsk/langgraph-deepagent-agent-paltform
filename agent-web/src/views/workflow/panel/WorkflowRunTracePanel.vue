@@ -21,7 +21,8 @@ const expanded = ref<Set<number>>(new Set())
 watch(()=>[props.workflowId,props.runId] as const,()=>{expanded.value=new Set();if(owned)void owned.load()},{immediate:true})
 function selectNode(id: number, runId: string): void {
   const key:RunInstanceKey={runId,kind:'audit',id:String(id)}
-  audit.selectInstance(key);emit('select-instance',key)
+  if (owned) audit.selectInstance(key)
+  emit('select-instance',key)
 }
 const statusLabel = computed(() => STATUS_LABEL[data.value?.status ?? ''] ?? '未知')
 
@@ -188,6 +189,9 @@ const metaItems = computed(() => {
         </ol>
       </article>
 
+
+    </template>
+    <button v-if="error && audit.selectedRunId.value" class="app-btn app-btn--secondary" data-testid="trace-retry" @click="audit.load()">重试所选运行</button>
       <article v-if="treeRows.length > 1" class="run-trace__card">
         <h2>运行树</h2>
         <ul class="run-trace__tree" data-testid="trace-tree">
@@ -206,7 +210,6 @@ const metaItems = computed(() => {
           </li>
         </ul>
       </article>
-    </template>
   </section>
 </template>
 

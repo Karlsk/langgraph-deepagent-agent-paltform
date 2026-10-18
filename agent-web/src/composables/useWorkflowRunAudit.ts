@@ -24,7 +24,7 @@ export function useWorkflowRunAudit(workflowId: () => string, runId: () => strin
   }
   async function read(workflow: string, id: string, current: number): Promise<WorkflowRunDetail> {
     const cached = detailsByRun.value[id]
-    if (cached?.workflow_id === workflow) return cached
+    if (cached?.workflow_id === workflow && cached.status !== 'running') return cached
     const key = `${workflow}:${id}`
     const existing = reads.get(key)
     if (existing) return existing.promise
@@ -39,8 +39,9 @@ export function useWorkflowRunAudit(workflowId: () => string, runId: () => strin
   }
 
   function load(): Promise<void> {
-    if (disposed || !runId() || !workflowId() || loaded) return Promise.resolve()
+    if (disposed || !runId() || !workflowId()) return Promise.resolve()
     if (pending) return pending
+    if (loaded) return readSelected()
     const current = generation, requestSelection = selection, ownerId = runId()!, workflow = workflowId()
     loading.value = true; error.value = ''
     pending = (async()=>{
@@ -51,7 +52,9 @@ export function useWorkflowRunAudit(workflowId: () => string, runId: () => strin
         const rows = await getWorkflowRunTree(workflow,root,abort.signal)
         if(current!==generation || disposed)return
         if (!rows.some(row=>row.run_id===ownerId && row.workflow_id===workflow) || !rows.some(row=>row.run_id===root && row.parent_run_id===null)) throw new Error('audit_tree_identity_mismatch')
-        tree.value = rows; rootId.value = root; loaded = true
+        tree.value = rows; rootId.value = root
+        loaded = initial.status !== 'running' && rows.every(row=>row.status !== 'running')
+        if (requestSelection === selection && selectedRunId.value !== ownerId) await readSelected()
       } catch { if(current===generation && requestSelection===selection)error.value='无法读取运行审计，请重试。' }
       finally { if(current===generation){pending=null;if(requestSelection===selection)loading.value=false} }
     })()
@@ -62,8 +65,15 @@ export function useWorkflowRunAudit(workflowId: () => string, runId: () => strin
     const row=tree.value.find(row=>row.run_id===id)
     if(!row)return
     stopReads()
-    const current=generation, selected=++selection
-    selectedRunId.value=id;selectedInstance.value=null;error.value='';loading.value=true
+    selection++
+    selectedRunId.value=id;selectedInstance.value=null
+    await readSelected()
+  }
+  async function readSelected(): Promise<void> {
+    const id=selectedRunId.value, row=tree.value.find(row=>row.run_id===id)
+    if (!id || !row || disposed) return
+    const current=generation, selected=selection
+    error.value='';loading.value=true
     try { await read(row.workflow_id,id,current) }
     catch {if(current===generation && selected===selection)error.value='无法读取运行审计，请重试。'}
     finally {if(current===generation && selected===selection)loading.value=false}
@@ -71,6 +81,9 @@ export function useWorkflowRunAudit(workflowId: () => string, runId: () => strin
   function selectInstance(key: RunInstanceKey | null): void {
     if (disposed) return
     if (key?.kind==='audit' && !instances.value.some(i=>i.run_id===key.runId && String(i.id)===key.id)) return
+    if (key && key.runId !== selectedRunId.value) {
+      stopReads();selection++;selectedRunId.value=key.runId;loading.value=false;error.value=''
+    }
     selectedInstance.value=key
   }
   watch([workflowId,runId],reset,{flush:'sync'})

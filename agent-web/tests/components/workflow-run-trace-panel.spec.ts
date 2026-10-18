@@ -229,3 +229,6 @@ describe('WorkflowRunTracePanel 运行树', () => {
     expect(wrapper.find('[data-testid="trace-tree"]').exists()).toBe(false)
   })
 })
+it('retains the tree while a selected child is loading or failed and permits returning to the cached root',async()=>{
+ apiMock.getWorkflowRunTree.mockResolvedValue([treeRow('r-root',null),treeRow('child','r-root',{workflow_id:'nested'})]);const w=mountPanel();await flushPromises();let fail!:(e:unknown)=>void;apiMock.getWorkflowRun.mockReturnValueOnce(new Promise((_r,j)=>{fail=j}));await w.get('[data-testid="trace-tree-child"]').get('button').trigger('click');expect(w.find('[data-testid="trace-tree"]').exists()).toBe(true);fail(new Error('503'));await flushPromises();expect(w.find('[data-testid="trace-tree"]').exists()).toBe(true);await w.get('[data-testid="trace-tree-r-root"]').get('button').trigger('click');await flushPromises();expect(w.get('[data-testid="trace-run-id"]').text()).toBe('r-root');w.unmount()
+})
