@@ -29,7 +29,7 @@ it('runs saved draft with declared inputs and displays result and authenticated 
   expect(wrapper.text()).toContain('done')
   await wrapper.get('[data-testid="run-tree-link"]').trigger('click')
   await flushPromises()
-  expect(api.getWorkflowRunTree).toHaveBeenCalledWith('rich', 'run-1')
+  expect(api.getWorkflowRunTree).toHaveBeenCalledWith('rich', 'run-1', expect.any(AbortSignal))
   expect(wrapper.get('[data-testid="run-tree"]').text()).toContain('child')
 })
 it('keeps input and locates backend field 422 without retaining old success', async () => {
@@ -133,7 +133,7 @@ it.each(['success', 'failure'])('does not attach a previous run audit %s to a ne
   expect(wrapper.text()).not.toContain('无法读取运行树')
   await wrapper.get('[data-testid="run-tree-link"]').trigger('click')
   await flushPromises()
-  expect(api.getWorkflowRunTree).toHaveBeenCalledWith('rich', 'run-2')
+  expect(api.getWorkflowRunTree).toHaveBeenCalledWith('rich', 'run-2', expect.any(AbortSignal))
   expect(api.getWorkflowRunTree).toHaveBeenCalledTimes(2)
 })
 

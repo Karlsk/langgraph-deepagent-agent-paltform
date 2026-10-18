@@ -32,7 +32,7 @@ it('replays a stored task from cursor zero only after authorized updates return'
   api.fetchTaskStreamUpdates.mockReturnValue(new Promise(resolve => { authorize = resolve }))
   const wrapper = mount(WorkflowExecuteDialog, { props: { modelValue: true, workflowId: 'rich' }, global: { stubs } })
   await flushPromises()
-  expect(api.fetchTaskStreamUpdates).toHaveBeenCalledWith('rich', 'task-1', 0)
+  expect(api.fetchTaskStreamUpdates).toHaveBeenCalledWith('rich', 'task-1', 0, expect.any(AbortSignal))
   expect(wrapper.text()).not.toContain('private-output')
   authorize({ events: [
     { ...initialTaskFrame, type: 'task_init' },
@@ -50,7 +50,7 @@ it('uses the exact saved root only after authorized audit succeeds when replay e
   api.getWorkflowRunTree.mockResolvedValue([{ run_id: 'root-exact', workflow_id: 'rich', workflow_version: 7, status: 'success' }])
   const wrapper = mount(WorkflowExecuteDialog, { props: { modelValue: true, workflowId: 'rich' }, global: { stubs } })
   await flushPromises()
-  expect(api.getWorkflowRunTree).toHaveBeenCalledWith('rich', 'root-exact')
+  expect(api.getWorkflowRunTree).toHaveBeenCalledWith('rich', 'root-exact', expect.any(AbortSignal))
   expect(wrapper.text()).toContain('过程补读不完整')
   expect(wrapper.text()).toContain('root-exact')
   expect(wrapper.find('h3').exists()).toBe(false)
@@ -162,7 +162,7 @@ it('fills a 10-to-12 gap from the last contiguous cursor and displays each insta
     await wrapper.get('[data-testid="run-task"]').trigger('click')
     await vi.advanceTimersByTimeAsync(1000)
     await flushPromises()
-    expect(api.fetchTaskStreamUpdates).toHaveBeenCalledWith('rich', 'task-1', 11)
+    expect(api.fetchTaskStreamUpdates).toHaveBeenCalledWith('rich', 'task-1', 11, expect.any(AbortSignal))
     expect(wrapper.emitted('live')?.at(-1)?.[0]).toMatchObject({ instances: [expect.objectContaining({ instance_id: 'root:e1', status: 'success' })] })
     expect(wrapper.text()).toContain('intact')
     wrapper.unmount()
@@ -183,7 +183,7 @@ it('keeps incomplete replay as an audit recovery without guessing a final result
     expect(wrapper.text()).toContain('过程补读不完整')
     expect(wrapper.find('h3').exists()).toBe(false)
     await wrapper.get('[data-testid="run-tree-link"]').trigger('click')
-    expect(api.getWorkflowRunTree).toHaveBeenCalledWith('rich', 'root')
+    expect(api.getWorkflowRunTree).toHaveBeenCalledWith('rich', 'root', expect.any(AbortSignal))
     wrapper.unmount()
   } finally { vi.useRealTimers() }
 })
@@ -282,7 +282,7 @@ it('restores a pending backend prefix and polls the next contiguous frame withou
     expect(wrapper.emitted('live')?.at(-1)?.[0]).toMatchObject({ runId: 'root', workflowVersion: 7, active: true })
     await vi.advanceTimersByTimeAsync(1000)
     await flushPromises()
-    expect(api.fetchTaskStreamUpdates).toHaveBeenLastCalledWith('rich', 'task-1', 1)
+    expect(api.fetchTaskStreamUpdates).toHaveBeenLastCalledWith('rich', 'task-1', 1, expect.any(AbortSignal))
     expect(wrapper.text()).toContain('completed-after-refresh')
     expect(api.streamTask).not.toHaveBeenCalled()
   } finally { wrapper.unmount(); vi.useRealTimers() }

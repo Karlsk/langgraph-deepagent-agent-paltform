@@ -58,9 +58,11 @@ export function listWorkflows(): Promise<WorkflowSummary[]> {
 export function getWorkflow(
   id: string,
   format: 'json' | 'yaml' = 'json',
+  signal?: AbortSignal,
 ): Promise<WorkflowDefinitionV2DTO | { yaml_text: string }> {
   return get<WorkflowDefinitionV2DTO | { yaml_text: string }>('/workflows/' + id, {
     params: { format },
+    ...(signal ? { signal } : {}),
   })
 }
 
@@ -122,9 +124,10 @@ export function streamTask(
   })
 }
 
-export function fetchTaskStreamUpdates(id: string, taskId: string, cursor: number): Promise<TaskStreamUpdatesResponse> {
+export function fetchTaskStreamUpdates(id: string, taskId: string, cursor: number, signal?: AbortSignal): Promise<TaskStreamUpdatesResponse> {
   return get<TaskStreamUpdatesResponse>(`/workflows/${encodeURIComponent(id)}/tasks/updates`, {
     params: { task_id: taskId, cursor },
+    ...(signal ? { signal } : {}),
   })
 }
 
@@ -141,8 +144,8 @@ export interface WorkflowRunTreeRow {
   parent_node_key: string | null
   status: 'running' | 'success' | 'failed'
 }
-export function getWorkflowRunTree(id: string, rootRunId: string): Promise<WorkflowRunTreeRow[]> {
-  return get(`/workflows/${encodeURIComponent(id)}/runs`, { params: { root_run_id: rootRunId } })
+export function getWorkflowRunTree(id: string, rootRunId: string, signal?: AbortSignal): Promise<WorkflowRunTreeRow[]> {
+  return get(`/workflows/${encodeURIComponent(id)}/runs`, { params: { root_run_id: rootRunId }, ...(signal ? { signal } : {}) })
 }
 
 export interface WorkflowRunSummary {
