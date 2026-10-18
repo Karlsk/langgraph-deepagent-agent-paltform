@@ -77,7 +77,7 @@ it('continues the same task and contiguous gap replay when the theme changes bet
   await w.get('[data-testid="run-task"]').trigger('click'); await flushPromises()
   useTheme().toggleTheme(); await flushPromises()
   await vi.advanceTimersByTimeAsync(1000); await flushPromises()
-  expect(api.fetchTaskStreamUpdates).toHaveBeenCalledExactlyOnceWith('rich', 'task', 1)
+  expect(api.fetchTaskStreamUpdates).toHaveBeenCalledExactlyOnceWith('rich', 'task', 1, expect.any(AbortSignal))
   expect(api.streamTask).toHaveBeenCalledTimes(1)
   expect(api.getWorkflow).toHaveBeenCalledTimes(1)
   expect(w.text()).toContain('final')
