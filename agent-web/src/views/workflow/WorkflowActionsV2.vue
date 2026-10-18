@@ -10,8 +10,8 @@ import WorkflowExecuteDialog from './WorkflowExecuteDialog.vue'
 import type { WorkflowTaskRunController } from '@/composables/useWorkflowTaskRun'
 import type { CanvasExecution } from '@/workflow/v2RunOverlay'
 
-const props = defineProps<{ definition: WorkflowDefinitionV2DTO; canEdit: boolean; blocked: boolean; taskController?: WorkflowTaskRunController }>()
-const emit = defineEmits<{ executed: [result: WorkflowTaskResult]; live: [state: { instances: CanvasExecution[]; runId: string | null; workflowVersion: number | null; active: boolean }]; taskClosed: []; published: []; busy: [value: boolean]; issue: [value: LocatedV2Issue] }>()
+const props = defineProps<{ definition: WorkflowDefinitionV2DTO; canEdit: boolean; blocked: boolean; taskController?: WorkflowTaskRunController; taskDock?: boolean }>()
+const emit = defineEmits<{ 'request-task': []; executed: [result: WorkflowTaskResult]; live: [state: { instances: CanvasExecution[]; runId: string | null; workflowVersion: number | null; active: boolean }]; taskClosed: []; published: []; busy: [value: boolean]; issue: [value: LocatedV2Issue] }>()
 const router = useRouter()
 const comment = ref('')
 const historyMenu = ref<HTMLDetailsElement>()
@@ -112,7 +112,8 @@ async function openChat(app: AgentAppRow): Promise<void> {
 const taskEntryBlocked = computed(() => (props.blocked && !props.taskController?.rootRunId.value) || publishing.value)
 function openExecute(): void {
   if (props.definition.kind !== 'task' || taskEntryBlocked.value) return
-  executeVisible.value = true
+  if (props.taskDock) emit('request-task')
+  else executeVisible.value = true
 }
 onBeforeUnmount(() => { generation++; if (publishing.value) { publishing.value = false; emit('busy', false) } })
 defineExpose({ openExecute })

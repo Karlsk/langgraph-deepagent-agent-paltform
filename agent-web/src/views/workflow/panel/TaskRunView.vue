@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowTaskRunController } from '@/composables/useWorkflowTaskRun'
-const props = withDefaults(defineProps<{ controller: WorkflowTaskRunController; blocked?: boolean; hideContinues?: boolean }>(), { blocked: false, hideContinues: false })
+const props = withDefaults(defineProps<{ controller: WorkflowTaskRunController; blocked?: boolean; hideContinues?: boolean; showResult?: boolean }>(), { blocked: false, hideContinues: false, showResult: true })
 const { definition, values, result, issues, error, definitionLoading, loading, tree, treeLoading, deliveryStatus, recovery, rootRunId, workflowVersion, execute, openTree, stopDelivery, resume, reloadInputs } = props.controller
 </script>
 <template>
@@ -20,14 +20,14 @@ const { definition, values, result, issues, error, definitionLoading, loading, t
     <button class="app-btn app-btn--primary" data-testid="run-task" :disabled="blocked || !definition || loading || definitionLoading" @click="execute">{{ loading ? '运行中…' : '运行' }}</button>
     <p v-if="rootRunId">运行 {{ rootRunId }} · v{{ workflowVersion ?? '—' }}</p>
     <p v-if="recovery" role="alert">过程补读不完整；请查看有权审计，{{ result ? '业务输出已收到，交付状态须单独确认。' : '结果状态尚未确认。' }}</p>
-    <section v-if="result">
+    <section v-if="showResult && result">
       <h3>执行结果</h3>
       <p>{{ result.run_id }} · v{{ result.workflow_version }} · {{ result.duration_ms }} ms</p>
       <pre>{{ JSON.stringify(result.outputs, null, 2) }}</pre>
     </section>
     <p v-if="result && deliveryStatus !== 'success'" data-testid="delivery-status">{{ deliveryStatus === 'failed' ? '交付失败，请查看运行审计。' : '交付终态未确认，正在等待补读或审计确认。' }}</p>
-    <button v-if="rootRunId && (result || recovery)" class="app-btn app-btn--secondary" data-testid="run-tree-link" :disabled="treeLoading" @click="openTree">查看运行审计树</button>
-    <ul v-if="tree" data-testid="run-tree">
+    <button v-if="showResult && rootRunId && (result || recovery)" class="app-btn app-btn--secondary" data-testid="run-tree-link" :disabled="treeLoading" @click="openTree">查看运行审计树</button>
+    <ul v-if="showResult && tree" data-testid="run-tree">
       <li v-for="row in tree" :key="row.run_id">{{ row.run_id }} · {{ row.workflow_id }} v{{ row.workflow_version }} · {{ row.status }}<span v-if="row.parent_run_id"> ← {{ row.parent_run_id }} / {{ row.parent_node_key }}</span></li>
     </ul>
 

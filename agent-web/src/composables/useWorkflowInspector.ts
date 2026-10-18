@@ -1,6 +1,6 @@
 import { onScopeDispose, ref, shallowRef } from 'vue'
 
-export type InspectorTarget = { kind: 'structure' | 'properties' | 'input' | 'output' }
+export type InspectorTarget = { kind: 'structure' | 'properties' | 'input' | 'output' | 'run' }
   | { kind: 'node'; key: string } | { kind: 'edge'; id: string }
 
 /** Presentation only: the designer remains the sole document and draft owner. */

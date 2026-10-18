@@ -6,6 +6,7 @@ import Designer from '@/views/workflow/WorkflowDesignerView.vue'
 import Canvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
 import Actions from '@/views/workflow/WorkflowActionsV2.vue'
 import Execute from '@/views/workflow/WorkflowExecuteDialog.vue'
+import Workspace from '@/views/workflow/WorkflowWorkspace.vue'
 import { cloneWorkflow } from '@/workflow/v2Model'
 import { richWorkflow } from '../fixtures/workflow-v2'
 import descriptors from '../fixtures/node-descriptors.json'
@@ -24,10 +25,10 @@ async function render(){const w=mount(Designer,{attachTo:document.body,global:{s
 async function start(w:VueWrapper){await w.get('[data-testid="open-task"]').trigger('click');await flushPromises();await w.get('[data-testid="task-input-query"]').setValue('{"text":"keep"}');await w.get('[data-testid="run-task"]').trigger('click');await flushPromises()}
 it('hides the designer Task view without aborting, then receives into the same page-owned task',async()=>{
  const w=await render();await start(w);const signal=api.streamTask.mock.calls[0][3] as AbortSignal
- w.getComponent(Execute).vm.$emit('update:modelValue',false);await flushPromises();expect(signal.aborted).toBe(false)
+ w.getComponent(Workspace).vm.$emit('update:rightOpen',false);await flushPromises();expect(signal.aborted).toBe(false)
  w.getComponent(Canvas).vm.$emit('select-node','fetch');await flushPromises()
  receive({type:'task_result',seq:1,task_id:'task',run_id:'root',workflow_version:8,outputs:{answer:'while hidden'}});receive({type:'done',seq:2,task_id:'task',status:'success'})
- await w.get('[data-testid="open-task"]').trigger('click');await flushPromises();expect(w.get('[data-testid="task-run-view"]').text()).toContain('while hidden');expect((w.get('[data-testid="task-input-query"]').element as HTMLTextAreaElement).value).toContain('keep');expect(api.streamTask).toHaveBeenCalledTimes(1);expect(api.getWorkflow).toHaveBeenCalledTimes(2)
+ await w.get('[data-testid="open-task"]').trigger('click');await flushPromises();expect(w.get('[data-testid="run-result"]').text()).toContain('while hidden');expect((w.get('[data-testid="task-input-query"]').element as HTMLTextAreaElement).value).toContain('keep');expect(api.streamTask).toHaveBeenCalledTimes(1);expect(api.getWorkflow).toHaveBeenCalledTimes(2)
 })
 it('shows input source and actual task version differences without rewriting inputs',async()=>{
  const w=await render();await start(w);expect(w.get('[data-testid="task-version-mismatch"]').text()).toContain('7');expect(w.get('[data-testid="task-version-mismatch"]').text()).toContain('8');expect((w.get('[data-testid="task-input-query"]').element as HTMLTextAreaElement).value).toContain('keep')
@@ -41,5 +42,10 @@ it('blocks both Task button and external command for unsaved editor changes',asy
  const w=await render();w.getComponent(Canvas).vm.$emit('select-node','fetch');await flushPromises();await w.get('[data-testid="node-name"]').setValue('dirty');await flushPromises();expect(w.get('[data-testid="open-task"]').attributes('disabled')).toBeDefined();w.getComponent(Actions).vm.openExecute();await flushPromises();expect(w.findComponent(Execute).exists()).toBe(false);expect(api.streamTask).not.toHaveBeenCalled();expect(api.saveWorkflow).not.toHaveBeenCalled()
 })
 it('allows viewing and stopping an existing hidden task after a real unsaved edit',async()=>{
- const w=await render();await start(w);const signal=api.streamTask.mock.calls[0][3] as AbortSignal;w.getComponent(Execute).vm.$emit('update:modelValue',false);await flushPromises();w.getComponent(Canvas).vm.$emit('select-node','fetch');await flushPromises();await w.get('[data-testid="node-name"]').setValue('dirty');await flushPromises();expect(w.get('[data-testid="open-task"]').attributes('disabled')).toBeUndefined();w.getComponent(Actions).vm.openExecute();await flushPromises();expect(w.get('[data-testid="run-task"]').attributes('disabled')).toBeDefined();await w.get('[data-testid="task-stop-delivery"]').trigger('click');expect(signal.aborted).toBe(true);expect(api.streamTask).toHaveBeenCalledTimes(1);expect(api.saveWorkflow).not.toHaveBeenCalled()
+ const w=await render();await start(w);const signal=api.streamTask.mock.calls[0][3] as AbortSignal;w.getComponent(Workspace).vm.$emit('update:rightOpen',false);await flushPromises();w.getComponent(Canvas).vm.$emit('select-node','fetch');await flushPromises();await w.get('[data-testid="node-name"]').setValue('dirty');await flushPromises();expect(w.get('[data-testid="open-task"]').attributes('disabled')).toBeUndefined();w.getComponent(Actions).vm.openExecute();await flushPromises();expect(w.get('[data-testid="run-task"]').attributes('disabled')).toBeDefined();await w.get('[data-testid="task-stop-delivery"]').trigger('click');expect(signal.aborted).toBe(true);expect(api.streamTask).toHaveBeenCalledTimes(1);expect(api.saveWorkflow).not.toHaveBeenCalled()
+})
+
+
+it('keeps pending edge owner and task receipt when a run switch is cancelled',async()=>{
+ const w=await render();await start(w);const signal=api.streamTask.mock.calls[0][3] as AbortSignal;w.getComponent(Canvas).vm.$emit('select-edge','v2-edge-0');await flushPromises();await w.get('[data-testid="edge-label"]').setValue('pending');w.getComponent(Actions).vm.openExecute();await flushPromises();expect(w.find('[data-testid="inspector-draft-decision"]').exists()).toBe(true);await w.get('[data-testid="inspector-continue"]').trigger('click');await flushPromises();expect((w.get('[data-testid="edge-label"]').element as HTMLInputElement).value).toBe('pending');expect(signal.aborted).toBe(false);expect(api.saveWorkflow).not.toHaveBeenCalled();expect(api.streamTask).toHaveBeenCalledTimes(1)
 })
