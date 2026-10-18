@@ -50,6 +50,8 @@ describe('active v2 designer', () => {
   it('retains invalid config draft while blocking save, selection and navigation', async () => {
     const wrapper = mount(WorkflowDesignerView as Component)
     await flushPromises()
+    await wrapper.get('[data-testid="properties-button"]').trigger('click'); await flushPromises()
+    ;(wrapper.get('.workflow-meta details').element as HTMLDetailsElement).open = true
     await wrapper.find('[data-testid="meta-config"]').setValue('{bad')
     expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
     await wrapper.find('[data-testid="select-fetch"]').trigger('click')
@@ -199,7 +201,7 @@ describe('active v2 designer', () => {
     expect(unload.defaultPrevented).toBe(true)
   })
 
-  it('opens the specific edge JSON when a preview issue targets an edge', async () => {
+  it('opens the specific edge editor when a preview issue targets an edge', async () => {
     api.validateWorkflow.mockRejectedValueOnce({ response: { status: 422, data: { data: { metadata: { issues: [
       { field: 'edges/1/condition/right', code: 'REF_INVALID', message: 'bad ref' },
     ] } } } } })
@@ -208,7 +210,8 @@ describe('active v2 designer', () => {
     await wrapper.find('[data-testid="save-button"]').trigger('click')
     await flushPromises()
     await wrapper.find('[data-testid="field-errors"] button').trigger('click')
-    expect(wrapper.find('[data-testid="edge-json"]').text()).toContain('"label": "no"')
+    await flushPromises()
+    expect((wrapper.get('[data-testid="edge-label"]').element as HTMLInputElement).value).toBe('no')
   })
 })
 
@@ -408,7 +411,7 @@ it('does not save the old edge behind an open condition draft and warns before l
   expect(api.saveWorkflow).not.toHaveBeenCalled()
   confirm.mockRejectedValueOnce('cancel')
   expect(await guard.leave!()).toBe(false)
-  await wrapper.findAll('button').find(b => b.text() === '取消')!.trigger('click')
+  await wrapper.get('[data-testid="edge-discard"]').trigger('click'); await flushPromises()
   expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
 })
 it.each([0, 1])('allows actual UI selection of overlapping edge %s and edits only that edge', async index => {
@@ -483,7 +486,7 @@ describe('P6 temporary debug designer wiring', () => {
     expect((keyInput.element as HTMLInputElement).value).toBe('fetch')
     w.getComponent(WorkflowCanvas).vm.$emit('select-node', null)
     await flushPromises()
-    expect(w.find('[data-testid="node-key"]').exists()).toBe(false)
+    expect(w.get('[data-testid="inspector-node"]').attributes('style')).toContain('display: none'); expect(w.get('[data-testid="inspector-node"]').attributes('inert')).toBeDefined()
     expect(w.get('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
     expect(w.get('[data-testid="preflight-button"]').attributes('disabled')).toBeUndefined()
     await w.get('[data-testid="select-fetch"]').trigger('click')
@@ -511,15 +514,16 @@ describe('P6 temporary debug designer wiring', () => {
     expect(w.find('[data-testid="debug-execute"]').exists()).toBe(false)
     w.unmount()
   })
-  it('invalidates on node/edge switch and close, unmount aborts receipt only', async () => {
+  it('keeps node debug receipt when switching presentation to an edge, then aborts on unmount', async () => {
     const w = await openDebug(); const pending = deferred<ReturnType<typeof preparedFixture>>()
     api.prepareNodeDebug.mockReturnValueOnce(pending.promise)
     await w.get('[data-testid="debug-prepare"]').trigger('click')
     const signal = api.prepareNodeDebug.mock.calls.at(-1)![3] as AbortSignal
-    w.getComponent(WorkflowCanvas).vm.$emit('select-edge', 'v2-edge-0')
-    expect(signal.aborted).toBe(true)
-    pending.resolve(preparedFixture()); await flushPromises(); expect(w.find('[data-testid="debug-execute"]').exists()).toBe(false)
-    w.unmount()
+    w.getComponent(WorkflowCanvas).vm.$emit('select-edge', 'v2-edge-0'); await flushPromises()
+    expect(signal.aborted).toBe(false)
+    pending.resolve(preparedFixture()); await flushPromises(); expect(w.find('[data-testid="debug-execute"]').exists()).toBe(true)
+    expect(w.get('[data-testid="inspector-node"]').attributes('style')).toContain('display: none'); expect(w.get('[data-testid="inspector-node"]').attributes('inert')).toBeDefined()
+    w.unmount(); expect(signal.aborted).toBe(true)
   })
   it.each(['workflow', 'node', 'close', 'unmount', 'meta', 'document', 'edge'])('invalidates synchronously on %s transition before late delivery', async transition => {
     const w = await openDebug(); const pending = deferred<ReturnType<typeof preparedFixture>>()
@@ -527,7 +531,7 @@ describe('P6 temporary debug designer wiring', () => {
     await w.get('[data-testid="debug-prepare"]').trigger('click')
     const signal = api.prepareNodeDebug.mock.calls.at(-1)![3] as AbortSignal
     if (transition === 'workflow') Object.assign(useRoute(), { params: { workflowId: 'other' } })
-    else if (transition === 'node') w.getComponent(WorkflowCanvas).vm.$emit('select-node', 'body_a')
+    else if (transition === 'node') { w.getComponent(WorkflowCanvas).vm.$emit('select-node', 'body_a'); await flushPromises() }
     else if (transition === 'close') w.get('[data-testid="debug-close"]').element.dispatchEvent(new Event('click', { bubbles: true }))
     else if (transition === 'unmount') w.unmount()
     else if (transition === 'meta') {

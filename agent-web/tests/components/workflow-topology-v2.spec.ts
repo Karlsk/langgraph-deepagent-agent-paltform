@@ -2,7 +2,7 @@
 import { advancedValue } from '../helpers/bindingEditor'
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import ConditionEdgeDialog from '@/views/workflow/canvas/ConditionEdgeDialog.vue'
+import ConditionEdgePanel from '@/views/workflow/canvas/ConditionEdgePanel.vue'
 import NodePickerDialog from '@/views/workflow/canvas/NodePickerDialog.vue'
 import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
 import { definitionToV2Graph } from '@/workflow/v2Graph'
@@ -10,14 +10,14 @@ import { createBlankWorkflow, type NodeV2DTO } from '@/workflow/v2Model'
 const stubs = { ElDialog: { template: '<div><slot /><slot name="footer" /></div>' } }
 describe('v2 topology controls', () => {
   it.each(['eq', 'ne', 'contains', 'not_contains', 'gt', 'ge', 'lt', 'le', 'is_empty', 'not_empty', 'truthy', 'in', 'not_in'])('edits %s with typed operands and label', async op => {
-    const wrapper = mount(ConditionEdgeDialog, { props: { modelValue: true, edge: { source: 'a', target: 'b', condition: null, label: 'route' }, nodeNames: [{ key: 'a', name: 'A' }, { key: 'b', name: 'B' }] }, global: { stubs } })
+    const wrapper = mount(ConditionEdgePanel, { props: { revision: 7, edge: { source: 'a', target: 'b', condition: null, label: 'route' }, nodeNames: [{ key: 'a', name: 'A' }, { key: 'b', name: 'B' }] }, global: { stubs } })
     await wrapper.get('[data-testid="condition-op"]').setValue(op)
     await advancedValue(wrapper, 'condition-left', '{"ref":["nodes","a","outputs","value"]}')
     const unary = ['is_empty', 'not_empty', 'truthy'].includes(op)
     if (!unary) await advancedValue(wrapper, 'condition-right', '[1,true,"x"]')
     await wrapper.get('[data-testid="edge-label"]').setValue('changed')
     await wrapper.get('[data-testid="edge-confirm"]').trigger('click')
-    expect(wrapper.emitted('confirm')?.[0][0]).toEqual({ target: 'b', label: 'changed', condition: { op, left: { ref: ['nodes', 'a', 'outputs', 'value'] }, right: unary ? null : [1, true, 'x'] } })
+    expect(wrapper.vm.captureDraft()?.patch).toEqual({ target: 'b', label: 'changed', condition: { op, left: { ref: ['nodes', 'a', 'outputs', 'value'] }, right: unary ? null : [1, true, 'x'] } })
   })
   it('node picker exposes the six executable node types in categories plus the output entry', () => {
     const wrapper = mount(NodePickerDialog, { props: { workflowKind: 'task' }, global: { stubs } })

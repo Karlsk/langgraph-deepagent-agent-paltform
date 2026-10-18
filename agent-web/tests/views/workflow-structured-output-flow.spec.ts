@@ -76,13 +76,13 @@ it('独立返回结果入口允许主动删除最后绑定移除后保留的声�
   const w = mounted(); await flushPromises()
   await w.get('[data-testid="results-button"]').trigger('click'); await flushPromises()
   expect(w.get('[data-testid="io-schema-title"]').text()).toBe('返回结果契约')
-  const remove = w.get('[data-testid="io-schema-dialog"]').findAll('button').find(button => button.text() === '删除字段')!
+  const remove = w.get('[data-testid="io-schema-panel"]').findAll('button').find(button => button.text() === '删除字段')!
   await remove.trigger('click'); await flushPromises()
   expect(draft(w).outputs).toEqual([])
   const canonical = draft(w)
   api.validateWorkflow.mockResolvedValue({ definition: canonical, warnings: [], catalog: {} })
   api.saveWorkflow.mockResolvedValue(canonical)
-  await w.get('[data-testid="io-schema-close"]').trigger('click')
+  await w.get('[data-testid="workspace-right"] [data-close]').trigger('click'); await flushPromises()
   await w.get('[data-testid="save-button"]').trigger('click'); await flushPromises()
   expect(api.saveWorkflow.mock.calls[0][1].outputs).toEqual([])
 })

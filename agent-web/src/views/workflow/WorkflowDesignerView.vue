@@ -23,9 +23,8 @@ import WorkflowMetaPanelV2 from '@/views/workflow/panel/WorkflowMetaPanelV2.vue'
 import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
 import NodeDebugPanel from '@/views/workflow/panel/NodeDebugPanel.vue'
 import { useWorkflowInspector, type InspectorTarget } from '@/composables/useWorkflowInspector'
-import WorkflowPropertiesDialog from './WorkflowPropertiesDialog.vue'
+import WorkflowIoPanel from './panel/WorkflowIoPanel.vue'
 import WorkflowSecretsDialog from './WorkflowSecretsDialog.vue'
-import IoSchemaDialog from './IoSchemaDialog.vue'
 import CanvasContextMenu from './canvas/CanvasContextMenu.vue'
 import type { ContextMenuItem } from './canvas/CanvasContextMenu.vue'
 import { CANVAS_NOTE_ACTIONS } from './canvas/noteActions'
@@ -37,7 +36,7 @@ import NodeAddPreview from './canvas/NodeAddPreview.vue'
 import NodePickerDialog from './canvas/NodePickerDialog.vue'
 import DslPreviewDialog from './DslPreviewDialog.vue'
 import DslImportDialog from './DslImportDialog.vue'
-import ConditionEdgeDialog from './canvas/ConditionEdgeDialog.vue'
+import ConditionEdgePanel from './canvas/ConditionEdgePanel.vue'
 import { nextNodeDisplayName, nextNodeKey, type NodePickerPick } from './canvas/nodeCatalog'
 import { type EdgeV2DTO, type NodeV2DTO, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import { isCurrentV2Issue, type LocatedV2Issue } from '@/workflow/v2Issues'
@@ -120,19 +119,49 @@ const topologyTarget = ref<HTMLElement | null>(null)
 const inspector = useWorkflowInspector(beforeInspectorChange)
 const rightOpen = inspector.visible
 const inspectorTarget = inspector.target
-const rightTitle = computed(() => inspectorTarget.value.kind === 'node' ? `节点 · ${nodeLabelOf(definition.value, selectedNodeId.value ?? '')}` : '图结构与问题')
-const inspectorDecision = shallowRef<{ resolve: (allowed: boolean) => void; owner: string | null } | null>(null)
+const rightTitle = computed(() => inspectorTarget.value.kind === 'node' ? `节点 · ${nodeLabelOf(definition.value, selectedNodeId.value ?? '')}` : inspectorTarget.value.kind === 'edge' ? '条件边设置' : inspectorTarget.value.kind === 'properties' ? '工作流属性' : inspectorTarget.value.kind === 'input' ? '输入设置' : inspectorTarget.value.kind === 'output' ? '返回结果 / Answer' : '图结构与问题')
+const inspectorDecision = shallowRef<{ resolve: (allowed: boolean) => void; owner: string | null; kind: 'node' | 'edge' | 'properties' | 'input' | 'output' } | null>(null)
 const retainedNodeDraft = ref<string | null>(null)
 function finishInspectorDecision(allowed: boolean): void {
   const pending = inspectorDecision.value
   inspectorDecision.value = null
   pending?.resolve(allowed)
 }
-async function beforeInspectorChange(from: InspectorTarget, _to: InspectorTarget | null): Promise<boolean> {
+async function beforeInspectorChange(from: InspectorTarget, to: InspectorTarget | null): Promise<boolean> {
   finishInspectorDecision(false)
-  if (from.kind !== 'node' || !nodeConfigCloseBlocked.value || retainedNodeDraft.value === from.key) return true
-  return new Promise<boolean>(resolve => { inspectorDecision.value = { resolve, owner: from.key } })
+  let blocked = false
+  if (from.kind === 'node') blocked = nodeConfigCloseBlocked.value && retainedNodeDraft.value !== from.key
+  else if (from.kind === 'edge') blocked = to !== null && edgeDraftBlocked.value
+  else if (from.kind === 'properties') blocked = !!metaErrors.value.workflow
+  else if (from.kind === 'input' || from.kind === 'output') blocked = !!metaErrors.value.io
+  if (!blocked || from.kind === 'structure') return true
+  const kind = from.kind
+  return new Promise<boolean>(resolve => { inspectorDecision.value = { resolve, owner: from.kind === 'node' ? from.key : null, kind } })
 }
+async function applyEdgeDraft(): Promise<boolean> {
+  const captured = edgePanel.value?.captureDraft()
+  if (!captured || !onEdgeConfirm(captured.patch, captured.revision)) return false
+  await nextTick()
+  edgePanel.value?.discardDraft()
+  return true
+}
+async function applyInspectorDecision(): Promise<void> {
+  const pending = inspectorDecision.value
+  if (pending?.kind === 'edge' && await applyEdgeDraft() && inspectorDecision.value === pending) finishInspectorDecision(true)
+}
+function discardInspectorDraft(): void {
+  const pending = inspectorDecision.value
+  if (!pending) return
+  if (pending.kind === 'node') { void discardNodeDraft(); return }
+  if (pending.kind === 'edge') edgePanel.value?.discardDraft()
+  else if (pending.kind === 'properties') metaPanel.value?.discardDraft()
+  else ioPanel.value?.discardDraft()
+  finishInspectorDecision(true)
+}
+async function openIo(slot: 'input' | 'output'): Promise<void> {
+  if (await requestInspector({ kind: slot })) ioSlot.value = slot
+}
+
 function requestInspector(next: InspectorTarget | null): Promise<boolean> {
   finishInspectorDecision(false)
   return inspector.request(next)
@@ -189,11 +218,10 @@ const saveState = computed(() => {
   if (hasBlockingDraft.value) return '有未保存修改'
   return isNewMode.value ? '尚未创建' : '已保存'
 })
-const edgeDialogOpen = ref(false)
-let edgeDialogRevision = -1
-watch(edgeDialogOpen, open => { if (open) edgeDialogRevision = designer.revision.value }, { flush: 'sync' })
+const edgePanel = ref<InstanceType<typeof ConditionEdgePanel> | null>(null)
+const edgeDraftBlocked = computed(() => !!edgePanel.value?.pending)
 function reorderBranches(payload: { source: string; orderedIndexes: number[]; revision: number }): void {
-  if (!definition.value || topologyReadonly.value || edgeDialogOpen.value || payload.revision !== designer.revision.value) return
+  if (!definition.value || topologyReadonly.value || edgeDraftBlocked.value || payload.revision !== designer.revision.value) return
   try { if (designer.commitDocument(reorderSourceBranches(definition.value, payload.source, payload.orderedIndexes))) selectedEdgeId.value = null }
   catch { ElMessage.warning('分支声明已变化，请重新选择。') }
 }
@@ -201,7 +229,7 @@ function editBranch(payload: { index: number; revision: number }): void {
   if (payload.revision === designer.revision.value && definition.value?.edges[payload.index]) onSelectEdge(`v2-edge-${payload.index}`)
 }
 function removeBranch(payload: { index: number; revision: number }): void {
-  if (!definition.value || topologyReadonly.value || edgeDialogOpen.value || payload.revision !== designer.revision.value || !definition.value.edges[payload.index]) return
+  if (!definition.value || topologyReadonly.value || edgeDraftBlocked.value || payload.revision !== designer.revision.value || !definition.value.edges[payload.index]) return
   if (designer.commitDocument({ ...definition.value, edges: definition.value.edges.filter((_, index) => index !== payload.index) })) selectedEdgeId.value = null
 }
 const topologyReadonly = computed(() => designer.publicationRefreshRequired.value || !canEdit.value || !definition.value || isSaving.value || nodeFormInvalid.value || nodeJsonInvalid.value || jsonInvalid.value || metaInvalid.value)
@@ -215,8 +243,8 @@ const draftBlockers = computed<string[]>(() => {
   if (nodeJsonInvalid.value) blockers.push('节点 JSON 结构无效')
   if (legacyFormInvalid.value) blockers.push('节点表单有未提交的无效草稿')
   for (const item of fieldDrafts.blockingReasons.value) blockers.push(`${item.owner.nodeKey}/${item.owner.fieldPath.join('/')}: ${item.error}`)
-  if (metaInvalid.value) blockers.push('属性 / 输入输出弹窗有未提交的修改')
-  if (edgeDialogOpen.value) blockers.push('条件边弹窗未关闭')
+  if (metaInvalid.value) blockers.push('属性 / 输入输出有未提交的修改')
+  if (edgeDraftBlocked.value) blockers.push('条件边有未应用修改')
   return blockers
 })
 const draftBlockersText = computed(() => draftBlockers.value.join('；'))
@@ -255,7 +283,7 @@ function confirmMembership(): void {
   if (proposal.revision !== designer.revision.value) { cancelMembership(); ElMessage.warning('成员预览已过期，请重新调整。'); return }
   if (designer.commitDocument(proposal.next)) pendingMembership.value = null
 }
-const snippetInputReady = computed(() => !topologyReadonly.value && !edgeDialogOpen.value && !isValidating.value && !designer.graphConflict.value && !pendingSourceInputs.value.size)
+const snippetInputReady = computed(() => !topologyReadonly.value && !edgeDraftBlocked.value && !isValidating.value && !designer.graphConflict.value && !pendingSourceInputs.value.size)
 /** 右键「粘贴到这里」暂存锚点；工具栏粘贴走画布中心。 */
 let pendingPasteAnchor: { x: number; y: number } | null = null
 function openSnippetPaste(anchor?: { x: number; y: number }): void {
@@ -360,7 +388,6 @@ const selectedEdge = computed(() => {
 })
 const selectedNodeText = ref('')
 const nodeEditorGeneration = ref(0)
-const nodeConfigOpen = computed(() => rightOpen.value && inspectorTarget.value.kind === 'node')
 /** 无效 JSON / 未确认 key 草稿期间拒绝关闭，保证草稿留在弹窗里可修正。 */
 const nodeConfigCloseBlocked = computed(() => nodeJsonInvalid.value || activeFormInvalid.value)
 function keepNodeDraft(): void {
@@ -391,13 +418,14 @@ const dslPreview = ref<InstanceType<typeof DslPreviewDialog> | null>(null)
 const dslImport = ref<InstanceType<typeof DslImportDialog> | null>(null)
 let importContext: { workflowId: string; revision: number } | null = null
 function openImportDsl(): void {
-  if (!definition.value || topologyReadonly.value || edgeDialogOpen.value) return
+  if (!definition.value || topologyReadonly.value || edgeDraftBlocked.value) return
   importContext = { workflowId: definition.value.workflow_id, revision: designer.revision.value }
   dslImport.value?.open()
 }
 const secretsDialog = ref<InstanceType<typeof WorkflowSecretsDialog> | null>(null)
-const ioSchemaDialog = ref<InstanceType<typeof IoSchemaDialog> | null>(null)
-const propertiesOpen = ref(false)
+const ioPanel = ref<InstanceType<typeof WorkflowIoPanel> | null>(null)
+const metaPanel = ref<InstanceType<typeof WorkflowMetaPanelV2> | null>(null)
+const ioSlot = ref<'input' | 'output'>('input')
 const DEBUGGABLE_TYPES = ['llm', 'http', 'python', 'react', 'subworkflow']
 const menuTestRunBlocked = computed(() => {
   if (!menuNodeId.value || isNewMode.value) return '新建工作流需先保存一次才能临时调试'
@@ -408,16 +436,16 @@ const menuTestRunBlocked = computed(() => {
   return ''
 })
 const paneMenuItems = computed<ContextMenuItem[]>(() => [
-  { id: 'add-node', label: '添加节点', disabled: topologyReadonly.value || edgeDialogOpen.value, hint: draftBlockersText.value || undefined },
-  { id: 'add-comment', label: '添加注释', disabled: topologyReadonly.value || edgeDialogOpen.value || !definition.value, hint: draftBlockersText.value || undefined },
+  { id: 'add-node', label: '添加节点', disabled: topologyReadonly.value || edgeDraftBlocked.value, hint: draftBlockersText.value || undefined },
+  { id: 'add-comment', label: '添加注释', disabled: topologyReadonly.value || edgeDraftBlocked.value || !definition.value, hint: draftBlockersText.value || undefined },
   { id: 'paste-here', label: '粘贴到这里', disabled: !snippetInputReady.value, hint: draftBlockersText.value || '请先处理未保存的草稿' },
   { id: 'export-dsl', label: '导出 DSL' },
-  { id: 'import-dsl', label: '导入 DSL', disabled: topologyReadonly.value || edgeDialogOpen.value, hint: draftBlockersText.value || undefined },
+  { id: 'import-dsl', label: '导入 DSL', disabled: topologyReadonly.value || edgeDraftBlocked.value, hint: draftBlockersText.value || undefined },
 ])
 const nodeMenuItems = computed<ContextMenuItem[]>(() => [
-  { id: 'configure', label: '配置节点', disabled: edgeDialogOpen.value || nodeJsonInvalid.value || metaInvalid.value || activeFormInvalid.value },
+  { id: 'configure', label: '配置节点', disabled: edgeDraftBlocked.value || nodeJsonInvalid.value || metaInvalid.value || activeFormInvalid.value },
   { id: 'test-run', label: '测试运行', disabled: Boolean(menuTestRunBlocked.value), hint: menuTestRunBlocked.value || undefined },
-  { id: 'remove', label: '删除节点', danger: true, disabled: topologyReadonly.value || edgeDialogOpen.value },
+  { id: 'remove', label: '删除节点', danger: true, disabled: topologyReadonly.value || edgeDraftBlocked.value },
 ])
 const menuItems = computed(() => menuNodeId.value ? nodeMenuItems.value : paneMenuItems.value)
 function onPaneContextMenu(payload: { clientX: number; clientY: number; flowPosition: { x: number; y: number } }): void {
@@ -430,7 +458,7 @@ function onPaneContextMenu(payload: { clientX: number; clientY: number; flowPosi
 function onNodeContextMenu(payload: { clientX: number; clientY: number; flowPosition: { x: number; y: number }; nodeId: string }): void {
   const ioSlot = ioIdOf(payload.nodeId)
   if (ioSlot === 'input') {
-    if (!edgeDialogOpen.value && !nodeJsonInvalid.value && !metaInvalid.value && !nodeFormInvalid.value) ioSchemaDialog.value?.open('input', payload.nodeId)
+    void openIo('input')
     return
   }
   if (isNoteNodeId(payload.nodeId)) return
@@ -458,7 +486,7 @@ function onMenuAction(id: string): void {
   if (id === 'remove') { onRemoveNode(nodeId); return }
 }
 function onAddComment(): void {
-  if (!definition.value || topologyReadonly.value || edgeDialogOpen.value) return
+  if (!definition.value || topologyReadonly.value || edgeDraftBlocked.value) return
   const { uiLayout } = addComment(definition.value.ui_layout, menuFlowPos.value)
   updateDefinition({ ...definition.value, ui_layout: uiLayout })
 }
@@ -556,10 +584,9 @@ function onMetaPatch(patch: Partial<WorkflowDefinitionV2DTO>): void {
 
 async function onSelectNode(id: string | null): Promise<boolean> {
   if (menuVisible.value) closeContextMenu()
-  if (edgeDialogOpen.value || metaInvalid.value) return false
   if (id !== null && isIoNodeId(id)) {
     const slot = ioIdOf(id)
-    if (slot) ioSchemaDialog.value?.open(slot, id)
+    if (slot) await openIo(slot)
     return true
   }
   if (id !== null && isNoteNodeId(id)) return false
@@ -575,7 +602,7 @@ async function onSelectNode(id: string | null): Promise<boolean> {
 async function onLocatedIssueClick(issue: LocatedV2Issue): Promise<void> {
   if (!definition.value || !isCurrentV2Issue(issue, definition.value)) { ElMessage.warning('定位已过期，请重新预检。'); return }
   if (!issue.nodeKey && !issue.edgeId) openAdvancedJson()
-  onIssueClick(issue.nodeKey, issue.edgeId)
+  await onIssueClick(issue.nodeKey, issue.edgeId)
   if (issue.nodeKey) canvas.value?.focusNode?.(issue.nodeKey)
   await nextTick()
   const relative = issue.field.replace(/^\//, '').split('/').slice(2)
@@ -591,14 +618,9 @@ async function onLocatedIssueClick(issue: LocatedV2Issue): Promise<void> {
     input?.focus()
   }
 }
-function onIssueClick(nodeKey?: string, edgeId?: string): void {
-  if (edgeDialogOpen.value || nodeJsonInvalid.value || metaInvalid.value || activeFormInvalid.value) return
-  if (edgeId) {
-    selectedNodeId.value = null
-    if (definition.value?.edges[Number(edgeId.replace('v2-edge-', ''))]) { selectedEdgeId.value = edgeId; edgeDialogOpen.value = true }
-  } else {
-    onSelectNode(nodeKey ?? null)
-  }
+async function onIssueClick(nodeKey?: string, edgeId?: string): Promise<boolean> {
+  if (edgeId) return onSelectEdge(edgeId)
+  return onSelectNode(nodeKey ?? null)
 }
 
 function onNodePatch(patch: Partial<NodeV2DTO>): void {
@@ -643,7 +665,7 @@ function onDeleteKey(event: KeyboardEvent): void {
   if (!['Delete', 'Backspace'].includes(event.key) || event.defaultPrevented || event.isComposing || composingInput.value || hasVisibleWorkflowDialog()) return
   const target = event.target
   if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"], [role="dialog"]')) return
-  if (topologyReadonly.value || edgeDialogOpen.value || pendingDeletion.value || !selectedNodeKeys.value.length) return
+  if (topologyReadonly.value || edgeDraftBlocked.value || pendingDeletion.value || !selectedNodeKeys.value.length) return
   event.preventDefault()
   void requestNodeDeletion(selectedNodeKeys.value)
 }
@@ -670,7 +692,7 @@ const pickerOpen = ref(false)
 const adjacentSource = shallowRef<{ key: string; revision: number } | null>(null)
 const pendingAdd = shallowRef<{ node: NodeV2DTO; position: { x: number; y: number }; source: string; sourceLabel: string; revision: number; canConnect: boolean; reason: string } | null>(null)
 function openNodePicker(position: { x: number; y: number }, source?: string): void {
-  if (topologyReadonly.value || edgeDialogOpen.value || pendingAdd.value) return
+  if (topologyReadonly.value || edgeDraftBlocked.value || pendingAdd.value) return
   adjacentSource.value = source ? { key: source, revision: designer.revision.value } : null
   nodePicker.value?.open(position)
 }
@@ -690,7 +712,7 @@ function confirmAdjacentAdd(connect: boolean): void {
   if (designer.commitDocument(next)) { pendingAdd.value = null; selectAddedNode(proposal.node.key) }
 }
 function onAddNode(payload: NodePickerPick): void {
-  if (edgeDialogOpen.value || topologyReadonly.value || !definition.value) return
+  if (edgeDraftBlocked.value || topologyReadonly.value || !definition.value) return
   const type = payload.kind === 'output' ? 'output' : payload.type
   if (type === 'output' && definition.value.kind !== 'task') return
   const descriptor = descriptorState.descriptors.value.find(item => item.type === type)
@@ -716,7 +738,7 @@ function onAddNode(payload: NodePickerPick): void {
   if (designer.commitDocument(addWorkflowNode(definition.value, node, position))) selectAddedNode(node.key)
 }
 function onConnect(edge: { source: string; target: string }): void {
-  if (edgeDialogOpen.value || topologyReadonly.value || !definition.value) return
+  if (edgeDraftBlocked.value || topologyReadonly.value || !definition.value) return
   // 输入 → X：设 entry_point，不产生真实边。
   if (edge.source === IO_INPUT_NODE_ID) {
     if (!definition.value.nodes.some(n => n.key === edge.target)) return
@@ -730,25 +752,25 @@ function onConnect(edge: { source: string; target: string }): void {
   if (!definition.value.nodes.some(n => n.key === edge.source) || (edge.target !== 'END' && !definition.value.nodes.some(n => n.key === edge.target))) return
   replaceDefinition({ ...definition.value, edges: [...definition.value.edges, { ...edge, condition: null, label: null }] })
 }
-function onSelectEdge(id: string): void {
-  if (edgeDialogOpen.value || topologyReadonly.value) return
-  selectedNodeId.value = null
+async function onSelectEdge(id: string): Promise<boolean> {
+  if (!definition.value?.edges[Number(id.replace('v2-edge-', ''))]) return false
+  if (!await requestInspector({ kind: 'edge', id })) return false
   selectedEdgeId.value = id
-  edgeDialogOpen.value = true
+  return true
 }
-function onEdgeConfirm(patch: Pick<EdgeV2DTO, 'target' | 'condition' | 'label'>): void {
-  if (topologyReadonly.value || !definition.value || !selectedEdgeId.value) return
-  if (edgeDialogRevision !== designer.revision.value) { ElMessage.warning('分支编辑已过期，请重新打开。'); return }
+function onEdgeConfirm(patch: Pick<EdgeV2DTO, 'target' | 'condition' | 'label'>, revision: number): boolean {
+  if (topologyReadonly.value || !definition.value || !selectedEdgeId.value) return false
+  if (revision !== designer.revision.value) { ElMessage.warning('分支编辑已过期，请明确放弃旧修改后重新编辑。'); return false }
   const index = Number(selectedEdgeId.value.replace('v2-edge-', ''))
   const original = definition.value.edges[index]
-  if (!original) return
+  if (!original) return false
   const verdict = canConnectTaskNodes({ ...definition.value, edges: definition.value.edges.filter((_, i) => i !== index) }, original.source, patch.target)
-  if (!verdict.ok) { ElMessage.warning(verdict.hint); return }
-  const edges = definition.value.edges.map((edge, i) => i === index ? { ...edge, ...patch } : edge)
-  replaceDefinition({ ...definition.value, edges })
+  if (!verdict.ok) { ElMessage.warning(verdict.hint); return false }
+  return designer.commitDocument({ ...definition.value, edges: definition.value.edges.map((edge, i) => i === index ? { ...edge, ...patch } : edge) })
 }
+
 function removeEdge(): void {
-  if (edgeDialogOpen.value || topologyReadonly.value || !definition.value) return
+  if (edgeDraftBlocked.value || topologyReadonly.value || !definition.value) return
   const index = Number(selectedEdgeId.value?.replace('v2-edge-', ''))
   const edges = definition.value.edges.filter((_, i) => i !== index)
   replaceDefinition({ ...definition.value, edges })
@@ -761,12 +783,12 @@ function onDraftValidity(invalid: boolean, owner?: string, managed = false): voi
   if (invalid) invalidateCatalog()
 }
 async function onPreflight(): Promise<void> {
-  if (edgeDialogOpen.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value) return
+  if (edgeDraftBlocked.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value) return
   await preflight()
 }
 async function onSave(): Promise<void> {
   if (outputSemanticInvalid.value) { ElMessage.warning('请先修复输出字段引用'); return }
-  if (edgeDialogOpen.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value) return
+  if (edgeDraftBlocked.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value) return
   lastSaveFailed.value = false
   const saved = await save()
   lastSaveFailed.value = !saved
@@ -778,7 +800,7 @@ async function onSave(): Promise<void> {
 
 async function confirmDiscard(): Promise<boolean> {
   if (saving.value) return false
-  if (!edgeDialogOpen.value && !isDirty.value && !jsonInvalid.value && !nodeJsonInvalid.value && !metaInvalid.value && !nodeFormInvalid.value) return true
+  if (!edgeDraftBlocked.value && !isDirty.value && !jsonInvalid.value && !nodeJsonInvalid.value && !metaInvalid.value && !nodeFormInvalid.value) return true
   try {
     await ElMessageBox.confirm('有未保存的修改，确定要离开吗？', '未保存提示', {
       confirmButtonText: '确定离开', cancelButtonText: '取消', type: 'warning',
@@ -816,10 +838,8 @@ function resetRouteDraft(): void {
   metaErrors.value = {}
   metaInvalid.value = false
   legacyFormInvalid.value = false
-  edgeDialogOpen.value = false
   selectedEdgeId.value = null
   closeContextMenu()
-  propertiesOpen.value = false
   pendingPasteAnchor = null
   pendingAdd.value = null
   pendingMembership.value = null
@@ -841,11 +861,11 @@ watch(() => [route.name, route.params.workflowId] as const, ([name, workflowId])
 }, { immediate: true })
 
 function onBeforeUnload(event: BeforeUnloadEvent): void {
-  if (edgeDialogOpen.value || isDirty.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value) event.preventDefault()
+  if (edgeDraftBlocked.value || isDirty.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value) event.preventDefault()
 }
 
 const composingInput = ref(false)
-const historyBlocked = computed(() => composingInput.value || topologyReadonly.value || edgeDialogOpen.value || nodeConfigOpen.value || advancedJsonOpen.value || propertiesOpen.value || pendingDeletion.value !== null || snippet.visible.value || pickerOpen.value || pendingAdd.value !== null || pendingMembership.value !== null)
+const historyBlocked = computed(() => composingInput.value || topologyReadonly.value || edgeDraftBlocked.value || advancedJsonOpen.value || pendingDeletion.value !== null || snippet.visible.value || pickerOpen.value || pendingAdd.value !== null || pendingMembership.value !== null)
 useWorkflowEditorShortcuts({ composing: composingInput, blocked: () => historyBlocked.value, canUndo: () => designer.canUndo.value, canRedo: () => designer.canRedo.value, undo: designer.undo, redo: designer.redo })
 onMounted(() => { window.addEventListener('beforeunload', onBeforeUnload); document.addEventListener('keydown', onDeleteKey) })
 onBeforeUnmount(() => { window.removeEventListener('beforeunload', onBeforeUnload); document.removeEventListener('keydown', onDeleteKey) })
@@ -857,27 +877,27 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
     <div class="designer-toolbar">
       <span data-testid="designer-save-state" :class="{ 'is-dirty': hasBlockingDraft }">{{ saveState }}</span>
       <div class="designer-toolbar__actions">
-        <button v-if="canEdit" data-testid="editor-add-node" class="app-btn app-btn--secondary" :disabled="topologyReadonly || edgeDialogOpen || pickerOpen || !!pendingAdd" @click="openNodePicker(canvas?.getAnchor?.() ?? { x: 0, y: 0 })">添加节点</button>
+        <button v-if="canEdit" data-testid="editor-add-node" class="app-btn app-btn--secondary" :disabled="topologyReadonly || edgeDraftBlocked || pickerOpen || !!pendingAdd" @click="openNodePicker(canvas?.getAnchor?.() ?? { x: 0, y: 0 })">添加节点</button>
         <button data-testid="editor-undo" class="app-btn app-btn--secondary" :disabled="!designer.canUndo.value || historyBlocked" @click="designer.undo()">撤销</button>
         <button data-testid="editor-redo" class="app-btn app-btn--secondary" :disabled="!designer.canRedo.value || historyBlocked" @click="designer.redo()">重做</button>
         <button v-if="canEdit" data-testid="snippet-copy-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady || !selectedNodeKeys.length" @click="snippet.open('copy')">复制选区</button>
         <button v-if="canEdit" data-testid="snippet-paste-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady" @click="openSnippetPaste()">粘贴片段</button>
-        <button v-if="canEdit" data-testid="preflight-button" class="designer-toolbar__btn" :disabled="!canSave || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="onPreflight">{{ isValidating ? '预检中...' : '预检（不保存）' }}</button>
-        <button v-if="canEdit" data-testid="save-button" class="designer-toolbar__btn designer-toolbar__save" :disabled="isSaving || !canSave || outputSemanticInvalid || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="onSave">{{ isSaving ? '保存中...' : '保存' }}</button>
+        <button v-if="canEdit" data-testid="preflight-button" class="designer-toolbar__btn" :disabled="!canSave || edgeDraftBlocked || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="onPreflight">{{ isValidating ? '预检中...' : '预检（不保存）' }}</button>
+        <button v-if="canEdit" data-testid="save-button" class="designer-toolbar__btn designer-toolbar__save" :disabled="isSaving || !canSave || outputSemanticInvalid || edgeDraftBlocked || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="onSave">{{ isSaving ? '保存中...' : '保存' }}</button>
         <details ref="advancedMenu" class="designer-advanced" data-testid="designer-advanced" @click.capture="closeAdvancedMenu" @keydown="closeAdvancedMenu">
           <summary>更多操作</summary><div class="designer-advanced__menu" aria-label="工作流高级操作">
-        <button data-testid="properties-button" class="designer-toolbar__btn" @click="propertiesOpen = true">属性</button>
-        <button data-testid="results-button" class="designer-toolbar__btn" :disabled="!definition || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="ioSchemaDialog?.open('output')">{{ definition?.kind === 'chat' ? 'Answer 出口' : '返回结果' }}</button>
+        <button data-testid="properties-button" class="designer-toolbar__btn" @click="requestInspector({ kind: 'properties' })">属性</button>
+        <button data-testid="results-button" class="designer-toolbar__btn" :disabled="!definition || edgeDraftBlocked || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="openIo('output')">{{ definition?.kind === 'chat' ? 'Answer 出口' : '返回结果' }}</button>
         <button data-testid="secrets-button" class="designer-toolbar__btn" @click="secretsDialog?.open()">Secrets</button>
         <button data-testid="yaml-preview-button" class="designer-toolbar__btn" @click="dslPreview?.open()">预览</button>
-        <button v-if="canEdit" data-testid="dsl-import-button" class="designer-toolbar__btn" :disabled="topologyReadonly || edgeDialogOpen" @click="openImportDsl">导入</button>
-        <button v-if="!isNewMode" data-testid="catalog-button" class="designer-toolbar__btn" :disabled="edgeDialogOpen || isDirty || isSaving || isValidating || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="loadCatalog">读取已保存目录</button>
+        <button v-if="canEdit" data-testid="dsl-import-button" class="designer-toolbar__btn" :disabled="topologyReadonly || edgeDraftBlocked" @click="openImportDsl">导入</button>
+        <button v-if="!isNewMode" data-testid="catalog-button" class="designer-toolbar__btn" :disabled="edgeDraftBlocked || isDirty || isSaving || isValidating || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="loadCatalog">读取已保存目录</button>
         <span data-testid="catalog-status">{{ catalog ? '权威目录' : '暂定候选' }}</span>
         <button data-testid="advanced-json-button" class="app-btn app-btn--secondary" @click="openAdvancedJson">高级工作流 JSON</button>
           </div>
         </details>
       </div>
-    <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="designer.refreshPublished()" @issue="onLocatedIssueClick($event)" />
+    <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDraftBlocked || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="designer.refreshPublished()" @issue="onLocatedIssueClick($event)" />
     </div>
     <button v-if="fieldIssues.length || jsonInvalid || nodeJsonInvalid || draftBlockers.length" type="button" class="designer-problems" data-testid="workspace-problems" @click="showStructure(); issuesExpanded = true">问题 · {{ fieldIssues.length + Number(jsonInvalid) + Number(nodeJsonInvalid) + draftBlockers.length }}</button>
     <p v-if="designer.publicationRefreshRequired.value" role="alert" data-testid="publication-refresh-required">发布已完成，正文状态待刷新。<button class="app-btn app-btn--secondary" :disabled="isSaving" @click="designer.refreshPublished()">重试刷新</button></p>
@@ -889,15 +909,36 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
 
     <WorkflowWorkspace :right-open="rightOpen" :right-title="rightTitle" @update:right-open="requestRightOpen" v-model:bottom-open="bottomOpen" :bottom-available="!!(completedRunId || liveRunId)">
       <template #canvas>
-      <WorkflowCanvas ref="canvas" :topology-target="topologyTarget" :adjust-loop-key="adjustLoopKey" @adjust-loop="adjustLoop" @adjacent-add="onAdjacentAdd" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="canvasNodes" :edges="canvasEdges" :readonly="!!pendingMembership || designer.publicationRefreshRequired.value || edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid" @delete-nodes="requestNodeDeletion" @update:nodes="onCanvasNodes" @update:edges="onCanvasEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu">
-        <template #branches><BranchPanel v-if="definition" :definition="definition" :revision="designer.revision.value" :source="selectedNodeId" :readonly="topologyReadonly || edgeDialogOpen || !!pendingAdd" @reorder="reorderBranches" @edit="editBranch" @remove="removeBranch" /></template>
+      <WorkflowCanvas ref="canvas" :topology-target="topologyTarget" :adjust-loop-key="adjustLoopKey" @adjust-loop="adjustLoop" @adjacent-add="onAdjacentAdd" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="canvasNodes" :edges="canvasEdges" :readonly="!!pendingMembership || designer.publicationRefreshRequired.value || edgeDraftBlocked || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid" @delete-nodes="requestNodeDeletion" @update:nodes="onCanvasNodes" @update:edges="onCanvasEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu">
+        <template #branches><BranchPanel v-if="definition" :definition="definition" :revision="designer.revision.value" :source="selectedNodeId" :readonly="topologyReadonly || edgeDraftBlocked || !!pendingAdd" @reorder="reorderBranches" @edit="editBranch" @remove="removeBranch" /></template>
       </WorkflowCanvas>
       </template>
       <template #right>
+      <section v-show="inspectorTarget.kind === 'edge'" :inert="inspectorTarget.kind !== 'edge' || undefined">
+<ConditionEdgePanel v-if="selectedEdge" ref="edgePanel" :key="selectedEdgeId!" :revision="designer.revision.value" :edge="selectedEdge" :definition="definition ?? undefined" :catalog="catalog" :consumer="{ node_key: selectedEdge.source, field_path: ['edges', selectedEdgeId?.replace('v2-edge-', '') ?? '', 'condition'], phase: 'edge-condition', binding_mode: 'ref' }" :node-names="definition?.nodes.map(n => ({ key: n.key, name: nodeLabelOf(definition, n.key) })) ?? []" :readonly="topologyReadonly" @apply="applyEdgeDraft" />
+        <button v-if="selectedEdge" class="app-btn app-btn--danger" :disabled="topologyReadonly || edgeDraftBlocked" @click="removeEdge">删除边</button>
+        <button v-if="edgeDraftBlocked" class="app-btn app-btn--secondary" data-testid="edge-discard" @click="edgePanel?.discardDraft()">放弃未应用修改</button>
+      </section>
+      <section v-show="inspectorTarget.kind === 'properties'" :inert="inspectorTarget.kind !== 'properties' || undefined" data-workflow-draft data-testid="inspector-properties">
+      <div class="designer-properties__meta">
+        <label data-workflow-draft>工作流 ID <input data-testid="workflow-id-input" :value="definition?.workflow_id ?? ''" :disabled="!isNewMode || !canEdit || isSaving" @input="onWorkflowIdInput" /></label>
+        <label data-workflow-draft>入口节点
+          <select data-testid="entry-point-select" :value="definition?.entry_point ?? ''" :disabled="!canEdit || !definition || isSaving" @change="onEntryPointChange">
+            <option value="">选择入口节点</option>
+            <option v-for="node in definition?.nodes ?? []" :key="node.key" :value="node.key">{{ nodeLabelOf(definition, node.key) }}</option>
+          </select>
+        </label>
+      </div>
+      <WorkflowMetaPanelV2 ref="metaPanel" v-if="definition" :key="isNewMode ? 'new-document' : `saved:${definition.workflow_id}`" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" :kind-locked="!isNewMode" @patch="onMetaPatch" @draft-validity="onMetaValidity('workflow', $event)" />
+      </section>
+      <section v-show="inspectorTarget.kind === 'input' || inspectorTarget.kind === 'output'" :inert="!['input', 'output'].includes(inspectorTarget.kind) || undefined">
+        <WorkflowIoPanel v-if="definition" ref="ioPanel" :key="definition.workflow_id" :slot="ioSlot" :definition="definition" :catalog="catalog" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @semantic-validity="outputSemanticInvalid = $event" @draft-validity="onMetaValidity('io', $event)" />
+      </section>
+
       <section v-show="inspectorTarget.kind === 'node'" :inert="inspectorTarget.kind !== 'node' || undefined" data-workflow-draft data-testid="inspector-node" class="designer-inspector-node">
       <NodeConfigPanel v-if="selectedNode" :key="`${selectedNode.key}:${nodeEditorGeneration}`" :node="selectedNode" :contract-refresh-revision="contractRefreshRevision" :issues="selectedNodeIssues" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" :active-tab="panelTab" :debug-available="!isNewMode" @update:active-tab="onPanelTab" @update:node="onNodePatch" @update:flow-outputs="onMetaPatch({ outputs: $event })" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="onDraftChange" @debug="onOpenDebug">
         <template #debug>
-          <NodeDebugPanel v-if="debugVisible && selectedNode && definition && !isNewMode" ref="debugPanel" :definition="definition" :node-key="selectedNode.key" :can-edit="canEdit" :draft-invalid="isSaving || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || edgeDialogOpen" @close="closeDebug" @issue="onLocatedIssueClick($event)" />
+          <NodeDebugPanel v-if="debugVisible && selectedNode && definition && !isNewMode" ref="debugPanel" :definition="definition" :node-key="selectedNode.key" :can-edit="canEdit" :draft-invalid="isSaving || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || edgeDraftBlocked" @close="closeDebug" @issue="onLocatedIssueClick($event)" />
         </template>
       </NodeConfigPanel>
       <button v-if="nodeConfigCloseBlocked && !legacyFormInvalid" type="button" class="app-btn app-btn--secondary" data-testid="keep-node-draft" @click="keepNodeDraft">保留草稿并关闭</button>
@@ -906,10 +947,11 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
       <button type="button" class="app-btn app-btn--secondary" data-testid="node-config-close" :disabled="nodeConfigCloseBlocked" @click="onRequestCloseNodeDialog">关闭</button>
       </section>
       <section v-if="inspectorDecision" data-testid="inspector-draft-decision" role="dialog" aria-label="处理未提交草稿">
-        <p>当前有未提交的无效文本。继续编辑，或明确保留/放弃当前草稿。</p>
+        <p>当前有未提交的修改。请选择继续编辑，或明确应用/放弃当前草稿。</p>
         <button data-testid="inspector-continue" class="app-btn app-btn--secondary" @click="finishInspectorDecision(false)">继续编辑</button>
-        <button v-if="!legacyFormInvalid" data-testid="inspector-keep" class="app-btn app-btn--secondary" @click="keepInspectorDraft">保留草稿并继续</button>
-        <button data-testid="inspector-discard" class="app-btn app-btn--danger" @click="discardNodeDraft">放弃无效草稿</button>
+        <button v-if="inspectorDecision.kind === 'node' && !legacyFormInvalid" data-testid="inspector-keep" class="app-btn app-btn--secondary" @click="keepInspectorDraft">保留草稿并继续</button>
+        <button v-if="inspectorDecision.kind === 'edge' && !edgePanel?.invalid" data-testid="inspector-apply" class="app-btn app-btn--primary" @click="applyInspectorDecision">应用后切换</button>
+        <button data-testid="inspector-discard" class="app-btn app-btn--danger" @click="discardInspectorDraft">放弃无效草稿</button>
       </section>
       <div v-show="inspectorTarget.kind === 'structure'" :inert="inspectorTarget.kind !== 'structure' || undefined">
       <details :open="issuesExpanded" class="designer-problem-details" @toggle="issuesExpanded = ($event.target as HTMLDetailsElement).open"><summary>问题与编辑状态</summary>
@@ -931,7 +973,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
               <button
                 :data-testid="`edge-select-${edge.id}`"
                 class="app-btn app-btn--secondary"
-                :disabled="topologyReadonly || edgeDialogOpen"
+                :disabled="isSaving || !definition"
                 :aria-current="selectedEdgeId === edge.id ? 'true' : undefined"
                 @click="onSelectEdge(edge.id)"
               >
@@ -942,7 +984,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
             </li>
           </ol>
         </nav>
-      <div v-if="selectedEdge"><pre data-testid="edge-json">{{ JSON.stringify(selectedEdge, null, 2) }}</pre><button class="app-btn app-btn--secondary" :disabled="topologyReadonly" @click="edgeDialogOpen = true">编辑边</button><button class="app-btn app-btn--danger" :disabled="topologyReadonly" @click="removeEdge">删除边</button></div>
+
       <p v-if="!definition?.nodes.length">暂无节点，使用“添加节点”开始编排。</p>
       </div>
       </template>
@@ -954,7 +996,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
       <details v-if="previewDefinition"><summary>预检规范化副本（未保存）</summary><pre>{{ JSON.stringify(previewDefinition, null, 2) }}</pre><pre>{{ JSON.stringify(previewWarnings, null, 2) }}</pre></details>
     </WorkflowAdvancedJsonDialog>
     <WorkflowSnippetDialog v-if="snippet.visible.value" :state="snippet" :node-names="definition ? Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)])) : null" />
-    <ConditionEdgeDialog v-if="selectedEdge && edgeDialogOpen" v-model="edgeDialogOpen" :edge="selectedEdge" :definition="definition ?? undefined" :catalog="catalog" :consumer="{ node_key: selectedEdge.source, field_path: ['edges', selectedEdgeId?.replace('v2-edge-', '') ?? '', 'condition'], phase: 'edge-condition', binding_mode: 'ref' }" :node-names="definition?.nodes.map(n => ({ key: n.key, name: nodeLabelOf(definition, n.key) })) ?? []" :readonly="topologyReadonly" @confirm="onEdgeConfirm" />
+
     <CanvasContextMenu :visible="menuVisible" :x="menuX" :y="menuY" :items="menuItems" @action="onMenuAction" @close="closeContextMenu" />
     <p v-if="adjustLoopKey" role="status" class="designer-draft-blockers">正在调整 {{ nodeLabelOf(definition, adjustLoopKey) }} 的成员；拖入或移出会先预览。<button class="app-btn app-btn--secondary" :disabled="!!pendingMembership" @click="adjustLoopKey = null">结束调整</button></p>
     <LoopMembershipDialog :preview="pendingMembership" :readonly="topologyReadonly" @confirm="confirmMembership" @cancel="cancelMembership" />
@@ -966,24 +1008,12 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
       <button type="button" class="app-btn app-btn--danger" data-testid="loop-delete-members" @click="chooseLoopDeletion('delete-members')">同时删除成员</button>
       <button type="button" class="app-btn app-btn--secondary" data-testid="loop-delete-cancel" @click="cancelNodeDeletion">取消</button>
     </section>
-    <p v-if="definition && !definition.nodes.some(node => node.key === definition?.entry_point)" data-testid="entry-point-required" role="status" class="designer-draft-blockers">请选择入口节点。<button type="button" class="app-btn app-btn--secondary" @click="propertiesOpen = true">选择入口</button></p>
+    <p v-if="definition && !definition.nodes.some(node => node.key === definition?.entry_point)" data-testid="entry-point-required" role="status" class="designer-draft-blockers">请选择入口节点。<button type="button" class="app-btn app-btn--secondary" @click="requestInspector({ kind: 'properties' })">选择入口</button></p>
     <p v-if="deletionIssues.length" data-testid="deletion-issues" role="status" class="designer-draft-blockers">以下引用仍保留，请修复：{{ deletionIssues.join('；') }}</p>
     <DslPreviewDialog ref="dslPreview" :json="jsonText" :filename="`${definition?.workflow_id || 'workflow'}.json`" />
     <DslImportDialog ref="dslImport" @import="onImportDsl" />
-    <WorkflowPropertiesDialog :open="propertiesOpen" @request-close="propertiesOpen = false">
-      <div class="designer-properties__meta">
-        <label data-workflow-draft>工作流 ID <input data-testid="workflow-id-input" :value="definition?.workflow_id ?? ''" :disabled="!isNewMode || !canEdit || isSaving" @input="onWorkflowIdInput" /></label>
-        <label data-workflow-draft>入口节点
-          <select data-testid="entry-point-select" :value="definition?.entry_point ?? ''" :disabled="!canEdit || !definition || isSaving" @change="onEntryPointChange">
-            <option value="">选择入口节点</option>
-            <option v-for="node in definition?.nodes ?? []" :key="node.key" :value="node.key">{{ nodeLabelOf(definition, node.key) }}</option>
-          </select>
-        </label>
-      </div>
-      <WorkflowMetaPanelV2 v-if="definition" :key="isNewMode ? 'new-document' : `saved:${definition.workflow_id}`" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" :kind-locked="!isNewMode" @patch="onMetaPatch" @draft-validity="onMetaValidity('workflow', $event)" />
-    </WorkflowPropertiesDialog>
     <WorkflowSecretsDialog ref="secretsDialog" :secrets="definition?.secrets ?? {}" :readonly="!canEdit || isSaving || designer.publicationRefreshRequired.value" @patch="value => onMetaPatch({ secrets: value })" />
-    <IoSchemaDialog v-if="definition" ref="ioSchemaDialog" :definition="definition" :catalog="catalog" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @semantic-validity="outputSemanticInvalid = $event" @draft-validity="onMetaValidity('io', $event)" />
+
   </div>
 </template>
 

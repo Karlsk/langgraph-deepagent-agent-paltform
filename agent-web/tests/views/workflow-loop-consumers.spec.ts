@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest'
 import { defineComponent, ref } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
-import ConditionEdgeDialog from '@/views/workflow/canvas/ConditionEdgeDialog.vue'
+import ConditionEdgePanel from '@/views/workflow/canvas/ConditionEdgePanel.vue'
 import { createBlankWorkflow, type NodeV2DTO } from '@/workflow/v2Model'
 const api = vi.hoisted(() => ({ validateWorkflow: vi.fn() }))
 vi.mock('@/api/workflow', () => api)
@@ -22,7 +22,7 @@ it('sends exact Loop initial/late consumer paths and changes phase when first-ch
 it('keeps the edge source owner and after-node phase through operand editing', async () => {
   api.validateWorkflow.mockClear()
   const definition = createBlankWorkflow('edge', 'task')
-  const wrapper = mount(ConditionEdgeDialog, { props: { modelValue: true, definition, nodeNames: [], edge: { source: 'source', target: 'END', condition: { op: 'truthy', left: { ref: ['input', 'flag'] }, right: null }, label: null }, consumer: { node_key: 'source', field_path: ['edges', '2', 'condition'], phase: 'edge-condition', binding_mode: 'ref' } }, global: { stubs: { ElDialog: { template: '<div><slot /></div>' } } } })
+  const wrapper = mount(ConditionEdgePanel, { props: { revision: 7, definition, nodeNames: [], edge: { source: 'source', target: 'END', condition: { op: 'truthy', left: { ref: ['input', 'flag'] }, right: null }, label: null }, consumer: { node_key: 'source', field_path: ['edges', '2', 'condition'], phase: 'edge-condition', binding_mode: 'ref' } }, global: { stubs: { ElDialog: { template: '<div><slot /></div>' } } } })
   await flushPromises()
   expect(api.validateWorkflow).toHaveBeenCalledWith(expect.objectContaining({ consumer: { node_key: 'source', field_path: ['edges', '2', 'condition', 'left'], phase: 'edge-condition', binding_mode: 'ref' } }))
   wrapper.unmount()
