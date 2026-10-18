@@ -102,3 +102,26 @@ it('closes the advanced menu and establishes the stable focus origin before open
  expect(closedBeforeOpen).toBe(true); expect(origin).toBe(summary)
  expect(w.getComponent(SecretsDialog).getComponent(Dialog).props('modelValue')).toBe(true)
 })
+
+it.each(['Delete', 'Backspace'])('blocks background %s while a visible dialog owns editing, even with focus outside', async key => {
+ const w = await render(); w.getComponent(Canvas).vm.$emit('selection-change', ['body_a']); await flushPromises()
+ const original = JSON.stringify(w.getComponent(Canvas).props('nodes'))
+ const modal = document.createElement('section'); modal.setAttribute('role', 'dialog'); document.body.append(modal)
+ const summary = w.get('details.designer-advanced > summary').element as HTMLElement; summary.focus()
+ const blocked = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }); summary.dispatchEvent(blocked); await flushPromises()
+ expect(hooks.confirm).not.toHaveBeenCalled(); expect(blocked.defaultPrevented).toBe(false)
+ expect(JSON.stringify(w.getComponent(Canvas).props('nodes'))).toBe(original)
+ modal.style.display = 'none'
+ summary.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); await flushPromises()
+ expect(hooks.confirm).toHaveBeenCalledTimes(1)
+})
+it.each(['event-flag', 'composition-session'])('does not interpret IME deletion as a canvas command: %s', async mode => {
+ const w = await render(); w.getComponent(Canvas).vm.$emit('selection-change', ['body_a']); await flushPromises()
+ if (mode === 'composition-session') document.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+ const event = new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true, isComposing: mode === 'event-flag' })
+ document.dispatchEvent(event); await flushPromises()
+ expect(hooks.confirm).not.toHaveBeenCalled(); expect(event.defaultPrevented).toBe(false)
+ if (mode === 'composition-session') document.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
+ document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', cancelable: true })); await flushPromises()
+ expect(hooks.confirm).toHaveBeenCalledTimes(1)
+})

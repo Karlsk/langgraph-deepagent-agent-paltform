@@ -5,6 +5,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { useWorkflowIdentitySource, type WorkflowAppIdentity } from '@/composables/useWorkflowAppIdentity'
 import { useConfirm } from '@/composables/useConfirm'
 import { useWorkflowEditorShortcuts } from '@/composables/useWorkflowEditorShortcuts'
+import { hasVisibleWorkflowDialog } from '@/workflow/editorFocus'
 import { useWorkflowFieldDrafts } from '@/composables/useWorkflowFieldDrafts'
 import { draftWithin, type DraftOwner } from '@/workflow/fieldDrafts'
 import { planNodeDeletion } from '@/workflow/v2Deletion'
@@ -607,7 +608,7 @@ function chooseLoopDeletion(policy: 'keep-members' | 'delete-members'): void {
 }
 function cancelNodeDeletion(): void { deletionGeneration++; pendingDeletion.value = null }
 function onDeleteKey(event: KeyboardEvent): void {
-  if (!['Delete', 'Backspace'].includes(event.key) || event.defaultPrevented) return
+  if (!['Delete', 'Backspace'].includes(event.key) || event.defaultPrevented || event.isComposing || composingInput.value || hasVisibleWorkflowDialog()) return
   const target = event.target
   if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"], [role="dialog"]')) return
   if (topologyReadonly.value || edgeDialogOpen.value || pendingDeletion.value || !selectedNodeKeys.value.length) return

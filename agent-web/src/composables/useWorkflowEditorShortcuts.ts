@@ -1,4 +1,5 @@
 import { onBeforeUnmount, onMounted, type Ref } from 'vue'
+import { hasVisibleWorkflowDialog } from '@/workflow/editorFocus'
 
 interface HistoryShortcuts {
   composing: Ref<boolean>
@@ -8,22 +9,12 @@ interface HistoryShortcuts {
   undo(): unknown
   redo(): unknown
 }
-function modalVisible(): boolean {
-  return Array.from(document.querySelectorAll('[role="dialog"]')).some(dialog => {
-    let element: Element | null = dialog
-    while (element) {
-      if (element.hasAttribute('hidden') || element.getAttribute('aria-hidden') === 'true' || getComputedStyle(element).display === 'none') return false
-      element = element.parentElement
-    }
-    return true
-  })
-}
 export function useWorkflowEditorShortcuts(options: HistoryShortcuts): void {
   const composing = options.composing
   function onCompositionStart(): void { composing.value = true }
   function onCompositionEnd(): void { composing.value = false }
   function onKey(event: KeyboardEvent): void {
-    if (event.defaultPrevented || event.isComposing || composing.value || event.altKey || options.blocked() || modalVisible()) return
+    if (event.defaultPrevented || event.isComposing || composing.value || event.altKey || options.blocked() || hasVisibleWorkflowDialog()) return
     const element = event.target
     if (element instanceof Element && element.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="dialog"], .monaco-editor, .cm-editor')) return
     const mac = /mac|iphone|ipad/i.test(navigator.platform)

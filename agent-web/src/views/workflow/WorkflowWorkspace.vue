@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { workspaceLayout } from '@/workflow/workspaceLayout'
+import { hasVisibleWorkflowDialog } from '@/workflow/editorFocus'
 
 const props = defineProps<{ rightOpen: boolean; bottomOpen: boolean; bottomAvailable: boolean }>()
 const emit = defineEmits<{ 'update:rightOpen': [open: boolean]; 'update:bottomOpen': [open: boolean] }>()
@@ -46,9 +47,9 @@ watch([layout, () => props.rightOpen, () => props.bottomOpen], () => {
 })
 watch(() => [props.rightOpen, layout.value.rightOverlay], async ([open, overlay], previous) => {
   if (open && overlay && (!previous?.[0] || !previous?.[1])) {
-    rightFocus = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
+    rightFocus = !hasVisibleWorkflowDialog() && document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
     await nextTick()
-    if (!disposed && props.rightOpen && layout.value.rightOverlay) right.value?.querySelector<HTMLButtonElement>('button[data-close]')?.focus()
+    if (!disposed && props.rightOpen && layout.value.rightOverlay && !hasVisibleWorkflowDialog()) right.value?.querySelector<HTMLButtonElement>('button[data-close]')?.focus()
   } else if (!open && previous?.[0]) {
     await nextTick()
     restoreFocus(right.value, rightFocus, rightTrigger.value)
@@ -57,9 +58,9 @@ watch(() => [props.rightOpen, layout.value.rightOverlay], async ([open, overlay]
 }, { immediate: true })
 watch(() => [props.bottomOpen, layout.value.bottomOverlay], async ([open, overlay], previous) => {
   if (open && overlay && (!previous?.[0] || !previous?.[1])) {
-    bottomFocus = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
+    bottomFocus = !hasVisibleWorkflowDialog() && document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
     await nextTick()
-    if (!disposed && props.bottomOpen && layout.value.bottomOverlay) bottom.value?.querySelector<HTMLButtonElement>('button[data-close]')?.focus()
+    if (!disposed && props.bottomOpen && layout.value.bottomOverlay && !hasVisibleWorkflowDialog()) bottom.value?.querySelector<HTMLButtonElement>('button[data-close]')?.focus()
   } else if (!open && previous?.[0]) {
     await nextTick()
     restoreFocus(bottom.value, bottomFocus, bottomTrigger.value)

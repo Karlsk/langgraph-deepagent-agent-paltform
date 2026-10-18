@@ -100,3 +100,34 @@ it('closes a short bottom overlay and returns focus to its visible local trigger
  await w.setProps({ bottomOpen: false }); await flushPromises()
  expect(document.activeElement?.textContent).toBe('运行实例')
 })
+
+it.each(['right', 'bottom'] as const)('keeps a foreground dialog focused when the %s dock becomes an overlay', async panel => {
+ const w = render(); await measure(w)
+ if (panel === 'bottom') { await w.setProps({ rightOpen: false, bottomOpen: true }); await flushPromises() }
+ const modal = document.createElement('section'); modal.setAttribute('role', 'dialog')
+ const input = document.createElement('input'); modal.append(input); document.body.append(modal); input.focus()
+ if (panel === 'right') { vi.stubGlobal('innerWidth', 768); window.dispatchEvent(new Event('resize')); await measure(w, 768) }
+ else await measure(w, 1240, 350)
+ expect(w.get(`[data-testid="workspace-${panel}"]`).classes()).toContain('is-overlay')
+ expect(document.activeElement).toBe(input)
+ modal.remove()
+})
+it('does not steal focus from a dialog opened while an overlay focus update is pending', async () => {
+ const w = render(); await measure(w)
+ resize([{ target: w.get('[data-testid="workspace-stage"]').element, contentRect: { width: 768, height: 720 } } as ResizeObserverEntry], {} as ResizeObserver)
+ const modal = document.createElement('section'); modal.setAttribute('role', 'dialog')
+ const input = document.createElement('input'); modal.append(input); document.body.append(modal); input.focus()
+ await flushPromises()
+ expect(w.get('[data-testid="workspace-right"]').classes()).toContain('is-overlay')
+ expect(document.activeElement).toBe(input)
+})
+
+it.each(['hidden', 'aria-hidden', 'inert', 'display', 'visibility'])('still focuses a new overlay when a retained dialog is inactive via %s', async hiddenBy => {
+ const w = render(); await measure(w)
+ const owner = document.createElement('div'); const modal = document.createElement('section'); modal.setAttribute('role', 'dialog'); owner.append(modal); document.body.append(owner)
+ if (hiddenBy === 'display') owner.style.display = 'none'
+ else if (hiddenBy === 'visibility') owner.style.visibility = 'hidden'
+ else owner.setAttribute(hiddenBy, hiddenBy === 'aria-hidden' ? 'true' : '')
+ vi.stubGlobal('innerWidth', 768); window.dispatchEvent(new Event('resize')); await measure(w, 768)
+ expect(document.activeElement).toBe(w.get('[aria-label="收起图结构"]').element)
+})
