@@ -131,9 +131,9 @@ defineExpose({ invalidate: reset })
 </script>
 <template>
   <section ref="panelElement" data-node-debug data-testid="node-debug-panel" class="node-debug-panel" aria-label="临时单节点调试">
-    <header><h3>临时调试 · {{ nodeLabelOf(definition, nodeKey) }}</h3><button data-testid="debug-close" class="app-btn app-btn--secondary" @click="close">关闭</button></header>
+    <header><h3>临时调试 · {{ nodeLabelOf(definition, nodeKey) }}</h3><button data-testid="debug-close" class="app-btn app-btn--secondary" @click="close">停止接收</button></header>
     <p>仅本次内存记录。不会保存草稿；实际模型、HTTP、工具调用及部署 tracing 仍生效。</p>
-    <p>关闭或修改草稿只停止接收，不代表服务端已取消；不会自动重试或补读结果。</p>
+    <p>停止接收或修改草稿只停止本次交付，不代表服务端已取消；不会自动重试或补读结果。</p>
     <p v-if="!canEdit">当前不可调试。</p>
     <p v-if="nodeType === 'loop'">loop 容器请使用完整 task 试运行；可以选择 body 内节点调试。</p>
     <p v-else-if="!supported">此节点类型不支持临时调试。</p>

@@ -10,6 +10,7 @@ const owned = useWorkflowFieldDrafts()
 const context = inject(WORKFLOW_FIELD_CONTEXT, null)
 const ownedRoot = computed<DraftOwner | null>(() => context && props.fieldPath ? { nodeKey: context.nodeKey.value, fieldPath: props.fieldPath } : null)
 const ownedInvalid = computed(() => ownedRoot.value !== null && owned.blockingReasons.value.some(item => draftWithin(ownedRoot.value!, item.owner)))
+function partOwner(index: number, key: string): string | undefined { return ownedRoot.value ? JSON.stringify({ ...ownedRoot.value, fieldPath: [...ownedRoot.value.fieldPath, String(index), key] }) : undefined }
 function defaultOwner(index: number): DraftOwner | null { return ownedRoot.value ? { ...ownedRoot.value, fieldPath: [...ownedRoot.value.fieldPath, String(index), 'default'] } : null }
 function defaultDraft(index: number) { const owner = defaultOwner(index); return owner ? owned.read(owner) : null }
 function discardDefault(index: number): void {
@@ -131,13 +132,13 @@ watch(owned.blockingReasons, notifyValidity, { immediate: true })
 <template>
   <div class="field-def-editor">
     <div v-for="(field, index) in modelValue" :key="rowId(index)" class="field-def-editor__row">
-      <label>字段 <input :data-testid="`field-${id(field)}-key`" :value="field.key" :disabled="readonly" @change="replace(index, { key: ($event.target as HTMLInputElement).value })" /></label>
-      <label>类型 <select :data-testid="`field-${id(field)}-type`" :value="field.type" :disabled="readonly || lockTypes || ownedInvalid" @change="changeType(index, $event)">
+      <label>字段 <input :data-workflow-field-owner="partOwner(index, 'key')" :data-testid="`field-${id(field)}-key`" :value="field.key" :disabled="readonly" @change="replace(index, { key: ($event.target as HTMLInputElement).value })" /></label>
+      <label>类型 <select :data-workflow-field-owner="partOwner(index, 'type')" :data-testid="`field-${id(field)}-type`" :value="field.type" :disabled="readonly || lockTypes || ownedInvalid" @change="changeType(index, $event)">
         <option v-for="type in types" :key="type" :value="type">{{ type }}</option>
       </select></label>
-      <label>必填 <input :data-testid="`field-${id(field)}-required`" type="checkbox" :checked="field.required" :disabled="readonly" @change="replace(index, { required: ($event.target as HTMLInputElement).checked })" /></label>
+      <label>必填 <input :data-workflow-field-owner="partOwner(index, 'required')" :data-testid="`field-${id(field)}-required`" type="checkbox" :checked="field.required" :disabled="readonly" @change="replace(index, { required: ($event.target as HTMLInputElement).checked })" /></label>
       <label>默认值 JSON <textarea :data-workflow-field-owner="defaultOwner(index) ? JSON.stringify(defaultOwner(index)) : undefined" :data-testid="`field-${id(field)}-default`" :value="defaultDraft(index)?.raw ?? drafts[rowId(index)] ?? defaultText(field.default)" :readonly="readonly" @input="changeDefault(index, $event)" /></label>
-      <label>说明 <input :value="field.description" :disabled="readonly" @change="replace(index, { description: ($event.target as HTMLInputElement).value })" /></label>
+      <label>说明 <input :data-workflow-field-owner="partOwner(index, 'description')" :value="field.description" :disabled="readonly" @change="replace(index, { description: ($event.target as HTMLInputElement).value })" /></label>
       <span v-if="defaultDraft(index)?.error || errors[rowId(index)]" role="alert">{{ defaultDraft(index)?.error || errors[rowId(index)] }}</span>
       <button v-if="!readonly && (defaultDraft(index)?.error || errors[rowId(index)])" class="app-btn app-btn--secondary" type="button" @click="discardDefault(index)">放弃默认值草稿</button>
       <button v-if="!readonly" class="app-btn app-btn--danger" type="button" :disabled="ownedInvalid" @click="remove(index)">删除字段</button>

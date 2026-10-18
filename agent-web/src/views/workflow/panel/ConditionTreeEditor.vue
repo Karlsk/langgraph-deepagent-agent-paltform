@@ -37,7 +37,7 @@ function value(side: 'left' | 'right', updated: unknown): void {
 </script>
 <template>
   <fieldset :disabled="readonly">
-    <label>条件运算 <select :value="op" data-testid="condition-op" @change="changeOp"><option value="">无条件</option><option v-for="item in ops" :key="item" :value="item">{{ item }}</option></select></label>
+    <label>条件运算 <select :value="op" data-testid="condition-op" :data-workflow-field-owner="JSON.stringify({ nodeKey: owner.nodeKey, fieldPath: [...owner.fieldPath, 'op'] })" @change="changeOp"><option value="">无条件</option><option v-for="item in ops" :key="item" :value="item">{{ item }}</option></select></label>
     <template v-if="op">
       <BoundValueField :model-value="modelValue?.left" title="left" test-id="condition-left" :owner="ownerFor('left')" :consumer="consumerFor('left')" :definition="definition" :catalog="catalog" :readonly="readonly" @update:model-value="value('left', $event)" @clear="value('left', null)" @draft-validity="validity('left', $event)" @draft-change="emit('draft-change')" />
       <BoundValueField v-if="!unary" :model-value="modelValue?.right" title="right" test-id="condition-right" :owner="ownerFor('right')" :consumer="consumerFor('right')" :definition="definition" :catalog="catalog" :readonly="readonly" @update:model-value="value('right', $event)" @clear="value('right', null)" @draft-validity="validity('right', $event)" @draft-change="emit('draft-change')" />

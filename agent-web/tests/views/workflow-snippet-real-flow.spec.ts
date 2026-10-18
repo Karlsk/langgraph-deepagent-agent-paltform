@@ -88,9 +88,9 @@ describe('actual designer, VueFlow and Axios snippet flow', () => {
     const w = await mounted(); await w.get('[data-id="fetch"]').trigger('click')
     if (kind === 'meta') { await w.get('[data-id="fetch"]').trigger('click'); w.findComponent(WorkflowCanvas).vm.$emit('select-node', null); await flushPromises(); await w.get('[data-testid="properties-button"]').trigger('click'); await w.get('[data-testid="meta-config"]').setValue('{') }
     if (kind === 'json') { w.findComponent(WorkflowCanvas).vm.$emit('select-node', null); await flushPromises(); await w.get('[data-testid="advanced-json-button"]').trigger('click'); await flushPromises(); await w.get('[data-testid="workflow-json"]').setValue('{') }
-    if (kind === 'node-json') await w.get('[data-testid="node-json"]').setValue('{')
+    if (kind === 'node-json') { await w.get('[data-testid="node-advanced-json-button"]').trigger('click'); await flushPromises(); await w.get('[data-testid="node-json"]').setValue('{') }
     if (kind === 'form') { const panel = w.findComponent({ name: 'NodeConfigPanel' }); panel.vm.$emit('draft-validity', true); await nextTick() }
-    if (kind === 'edge') { w.findComponent(WorkflowCanvas).vm.$emit('select-node', null); w.findComponent(WorkflowCanvas).vm.$emit('select-edge', 'v2-edge-0'); await nextTick() }
+    if (kind === 'edge') { w.findComponent(WorkflowCanvas).vm.$emit('select-node', null); w.findComponent(WorkflowCanvas).vm.$emit('select-edge', 'v2-edge-0'); await flushPromises(); await w.get('[data-testid="edge-label"]').setValue('staged edge') }
     expect(w.get('[data-testid="snippet-copy-button"]').attributes('disabled')).toBeDefined()
     expect(calls.filter(c => c.url?.endsWith('/snippet'))).toHaveLength(0)
   })
@@ -142,7 +142,7 @@ describe('actual designer, VueFlow and Axios snippet flow', () => {
     await metaName.trigger('change'); expect(w.get('[data-testid="snippet-paste-button"]').attributes('disabled')).toBeUndefined()
     await w.get('[data-id="fetch"]').trigger('click'); const name = w.get('[data-testid="node-name"]');
     (name.element as HTMLInputElement).value = 'staged'; await name.trigger('input'); expect(w.get('[data-testid="snippet-paste-button"]').attributes('disabled')).toBeDefined()
-    await w.get('[data-id="body_a"]').trigger('click'); await nextTick(); expect(w.get('[data-testid="snippet-paste-button"]').attributes('disabled')).toBeUndefined()
+    await w.get('[data-id="body_a"]').trigger('click'); await flushPromises(); expect(w.get('[data-testid="snippet-paste-button"]').attributes('disabled')).toBeUndefined()
   })
   it('unmounts closed panel metadata and rejects an old callback after close and reopen', async () => {
     const w = await mounted(); expect(w.findComponent({ name: 'WorkflowSnippetDialog' }).exists()).toBe(false)

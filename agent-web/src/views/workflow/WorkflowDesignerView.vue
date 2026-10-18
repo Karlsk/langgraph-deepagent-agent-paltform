@@ -16,6 +16,7 @@ import { useWorkflowCapabilities } from '@/composables/useWorkflowCapabilities'
 import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
 import WorkflowWorkspace from './WorkflowWorkspace.vue'
 import WorkflowAdvancedJsonDialog from './WorkflowAdvancedJsonDialog.vue'
+import NodeAdvancedJsonDialog from './NodeAdvancedJsonDialog.vue'
 import type { CanvasExecution } from '@/workflow/v2RunOverlay'
 import WorkflowRunOverlay from './canvas/WorkflowRunOverlay.vue'
 import WorkflowActionsV2 from './WorkflowActionsV2.vue'
@@ -97,6 +98,16 @@ watch([() => definition.value?.workflow_id, () => definition.value?.version, isD
   if (applyingSnippet) return
   completedRunId.value = null; completedInstances.value = []
 }, { flush: 'sync' })
+const nodeAdvancedJsonOpen = ref(false)
+function restoreNodeAdvancedFocus(): void {
+  void nextTick(() => {
+    if (nodeAdvancedJsonOpen.value || hasVisibleWorkflowDialog()) return
+    const target = rightOpen.value && inspectorTarget.value.kind === 'node'
+      ? document.querySelector<HTMLElement>('[data-testid="node-advanced-json-button"]')
+      : document.querySelector<HTMLElement>('.workspace-switches button')
+    target?.focus()
+  })
+}
 const advancedJsonOpen = ref(false)
 const advancedMenu = ref<HTMLDetailsElement | null>(null)
 let advancedOrigin: HTMLElement | null = null
@@ -163,6 +174,8 @@ async function openIo(slot: 'input' | 'output'): Promise<void> {
 }
 
 function requestInspector(next: InspectorTarget | null): Promise<boolean> {
+  if (composingInput.value) return Promise.resolve(false)
+  commitPendingSourceInputs()
   finishInspectorDecision(false)
   return inspector.request(next)
 }
@@ -258,6 +271,14 @@ watch(fieldDrafts.blockingReasons, blockers => {
     return blockers.some(item => draftWithin(owner, item.owner))
   }))
 }, { flush: 'post' })
+function commitPendingSourceInputs(): void {
+  // Change-only fields must commit before their owner can be replaced or hidden.
+  for (const element of [...pendingSourceInputs.value]) {
+    if ((element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) && element.isConnected && !element.disabled && !element.readOnly) {
+      element.dispatchEvent(new Event('change', { bubbles: true }))
+    }
+  }
+}
 function pruneSourceInputs(): void { pendingSourceInputs.value = new Set([...pendingSourceInputs.value].filter(element => element.isConnected)) }
 const selectedNodeKeys = ref<string[]>([])
 const canvas = ref<InstanceType<typeof WorkflowCanvas> | null>(null)
@@ -525,7 +546,7 @@ watch(definition, () => {
     const pending = new Set(pendingSourceInputs.value); pending.delete(sourceInputTarget); pendingSourceInputs.value = pending
   }
 }, { deep: true, flush: 'sync' })
-watch(selectedNodeId, () => { legacyFormInvalid.value = false; nodeJsonInvalid.value = false; closeDebug(); void nextTick(pruneSourceInputs) }, { flush: 'sync' })
+watch(selectedNodeId, () => { nodeAdvancedJsonOpen.value = false; legacyFormInvalid.value = false; nodeJsonInvalid.value = false; closeDebug(); void nextTick(pruneSourceInputs) }, { flush: 'sync' })
 watch(() => [route.name, route.params.workflowId], () => { closeDebug(); snippet.close(); selectedNodeKeys.value = []; pendingSourceInputs.value = new Set(); sourceInputTarget = null }, { flush: 'sync' })
 watch(canEdit, invalidateDebug, { flush: 'sync' })
 onBeforeUnmount(() => { finishInspectorDecision(false); closeDebug(); pendingSourceInputs.value = new Set(); sourceInputTarget = null })
@@ -599,25 +620,54 @@ async function onSelectNode(id: string | null): Promise<boolean> {
   return true
 }
 
+function revealIssueField(target: HTMLElement): void {
+  for (let parent = target.parentElement; parent; parent = parent.parentElement) {
+    if (parent instanceof HTMLDetailsElement) parent.open = true
+  }
+  target.setAttribute('data-issue-focused', 'true')
+  target.scrollIntoView?.({ block: 'nearest' })
+  const input = target.matches('input,textarea,select,button') ? target : target.querySelector<HTMLElement>('input,textarea,select,button')
+  input?.focus()
+}
 async function onLocatedIssueClick(issue: LocatedV2Issue): Promise<void> {
   if (!definition.value || !isCurrentV2Issue(issue, definition.value)) { ElMessage.warning('定位已过期，请重新预检。'); return }
-  if (!issue.nodeKey && !issue.edgeId) openAdvancedJson()
-  await onIssueClick(issue.nodeKey, issue.edgeId)
-  if (issue.nodeKey) canvas.value?.focusNode?.(issue.nodeKey)
+  const field = issue.field.replace(/^\//, '').replace(/^definition\//, '').split('/')
+  let allowed = true
+  if (issue.nodeKey || issue.edgeId) allowed = await onIssueClick(issue.nodeKey, issue.edgeId)
+  else if (field[0] === 'inputs' || field[0] === 'outputs') {
+    const slot = field[0] === 'inputs' ? 'input' : 'output'
+    allowed = await requestInspector({ kind: slot }); if (allowed) ioSlot.value = slot
+  } else if (['kind', 'name', 'description', 'features', 'config', 'state', 'max_cycles', 'entry_point', 'workflow_id'].includes(field[0])) allowed = await requestInspector({ kind: 'properties' })
+  else openAdvancedJson()
+  if (!allowed || !definition.value || !isCurrentV2Issue(issue, definition.value)) return
+  if (issue.nodeKey) { panelTab.value = 'settings'; canvas.value?.focusNode?.(issue.nodeKey) }
   await nextTick()
-  const relative = issue.field.replace(/^\//, '').split('/').slice(2)
-  const candidates = Array.from(document.querySelectorAll<HTMLElement>('[data-workflow-field-owner]'))
-  const target = candidates.find(element => {
-    try { const owner = JSON.parse(element.dataset.workflowFieldOwner ?? '{}'); return owner.nodeKey === issue.nodeKey && relative.every((part, i) => owner.fieldPath?.[i] === part) } catch { return false }
-  }) ?? (issue.nodeKey ? document.querySelector<HTMLElement>(relative[0] === 'name' ? '[data-testid="node-name"]' : '[data-testid="node-json"]') : null)
-  if (!issue.nodeKey && !issue.edgeId) document.querySelector<HTMLTextAreaElement>('[data-testid="workflow-json"]')?.focus()
-  if (target) {
-    target.setAttribute('data-issue-focused', 'true')
-    target.scrollIntoView?.({ block: 'nearest' })
-    const input = target.matches('input,textarea,select,button') ? target : target.querySelector<HTMLElement>('input,textarea,select,button')
-    input?.focus()
+  if (!definition.value || !isCurrentV2Issue(issue, definition.value)) return
+  const relative = issue.nodeKey || issue.edgeId ? field.slice(2) : field
+  const scope = issue.nodeKey ? document.querySelector('[data-testid="inspector-node"]')
+    : issue.edgeId ? document.querySelector('[data-testid="condition-edge-panel"]')
+    : document.querySelector(field[0] === 'inputs' || field[0] === 'outputs' ? '[data-testid="io-schema-panel"]' : '[data-testid="inspector-properties"]')
+  const candidates = Array.from(scope?.querySelectorAll<HTMLElement>('[data-workflow-field-owner]') ?? [])
+  const target = candidates.map(element => {
+    try {
+      const owner = JSON.parse(element.dataset.workflowFieldOwner ?? '{}')
+      if ((issue.nodeKey && owner.nodeKey !== issue.nodeKey) || !Array.isArray(owner.fieldPath)) return null
+      const path = owner.fieldPath as string[]
+      return path.every((part, i) => relative[i] === part) ? { element, length: path.length } : null
+    } catch { return null }
+  }).filter((item): item is { element: HTMLElement; length: number } => item !== null).sort((a, b) => b.length - a.length)[0]?.element
+    ?? (issue.nodeKey && relative[0] === 'name' ? scope?.querySelector<HTMLElement>('[data-testid="node-name"]') : null)
+    ?? (issue.edgeId ? scope?.querySelector<HTMLElement>(relative[0] === 'label' ? '[data-testid="edge-label"]' : '[data-testid="edge-target"]') : null)
+  if (target) { revealIssueField(target); return }
+  if (issue.nodeKey) {
+    nodeAdvancedJsonOpen.value = true; await nextTick()
+    if (definition.value && isCurrentV2Issue(issue, definition.value)) document.querySelector<HTMLTextAreaElement>('[data-testid="node-json"]')?.focus()
+  } else if (!issue.edgeId) {
+    openAdvancedJson(); await nextTick()
+    if (definition.value && isCurrentV2Issue(issue, definition.value)) document.querySelector<HTMLTextAreaElement>('[data-testid="workflow-json"]')?.focus()
   }
 }
+
 async function onIssueClick(nodeKey?: string, edgeId?: string): Promise<boolean> {
   if (edgeId) return onSelectEdge(edgeId)
   return onSelectNode(nodeKey ?? null)
@@ -820,6 +870,7 @@ function resetRouteDraft(): void {
   finishInspectorDecision(false)
   inspector.reset()
   retainedNodeDraft.value = null
+  nodeAdvancedJsonOpen.value = false
   advancedJsonOpen.value = false
   lastSaveFailed.value = false
   rightOpen.value = true
@@ -865,7 +916,7 @@ function onBeforeUnload(event: BeforeUnloadEvent): void {
 }
 
 const composingInput = ref(false)
-const historyBlocked = computed(() => composingInput.value || topologyReadonly.value || edgeDraftBlocked.value || advancedJsonOpen.value || pendingDeletion.value !== null || snippet.visible.value || pickerOpen.value || pendingAdd.value !== null || pendingMembership.value !== null)
+const historyBlocked = computed(() => composingInput.value || topologyReadonly.value || edgeDraftBlocked.value || advancedJsonOpen.value || nodeAdvancedJsonOpen.value || pendingDeletion.value !== null || snippet.visible.value || pickerOpen.value || pendingAdd.value !== null || pendingMembership.value !== null)
 useWorkflowEditorShortcuts({ composing: composingInput, blocked: () => historyBlocked.value, canUndo: () => designer.canUndo.value, canRedo: () => designer.canRedo.value, undo: designer.undo, redo: designer.redo })
 onMounted(() => { window.addEventListener('beforeunload', onBeforeUnload); document.addEventListener('keydown', onDeleteKey) })
 onBeforeUnmount(() => { window.removeEventListener('beforeunload', onBeforeUnload); document.removeEventListener('keydown', onDeleteKey) })
@@ -921,9 +972,9 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
       </section>
       <section v-show="inspectorTarget.kind === 'properties'" :inert="inspectorTarget.kind !== 'properties' || undefined" data-workflow-draft data-testid="inspector-properties">
       <div class="designer-properties__meta">
-        <label data-workflow-draft>工作流 ID <input data-testid="workflow-id-input" :value="definition?.workflow_id ?? ''" :disabled="!isNewMode || !canEdit || isSaving" @input="onWorkflowIdInput" /></label>
+        <label data-workflow-draft>工作流 ID <input data-testid="workflow-id-input" data-workflow-field-owner='{"nodeKey":"$workflow","fieldPath":["workflow_id"]}' :value="definition?.workflow_id ?? ''" :disabled="!isNewMode || !canEdit || isSaving" @input="onWorkflowIdInput" /></label>
         <label data-workflow-draft>入口节点
-          <select data-testid="entry-point-select" :value="definition?.entry_point ?? ''" :disabled="!canEdit || !definition || isSaving" @change="onEntryPointChange">
+          <select data-testid="entry-point-select" data-workflow-field-owner='{"nodeKey":"$workflow","fieldPath":["entry_point"]}' :value="definition?.entry_point ?? ''" :disabled="!canEdit || !definition || isSaving" @change="onEntryPointChange">
             <option value="">选择入口节点</option>
             <option v-for="node in definition?.nodes ?? []" :key="node.key" :value="node.key">{{ nodeLabelOf(definition, node.key) }}</option>
           </select>
@@ -943,7 +994,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
       </NodeConfigPanel>
       <button v-if="nodeConfigCloseBlocked && !legacyFormInvalid" type="button" class="app-btn app-btn--secondary" data-testid="keep-node-draft" @click="keepNodeDraft">保留草稿并关闭</button>
       <button v-if="nodeConfigCloseBlocked" type="button" class="app-btn app-btn--secondary" data-testid="discard-node-draft" @click="discardNodeDraft">放弃无效草稿</button>
-      <textarea v-show="panelTab === 'settings'" v-if="selectedNode" class="designer-node-json" data-testid="node-json" :value="selectedNodeText" :readonly="!canEdit || isSaving || designer.publicationRefreshRequired.value" spellcheck="false" @input="onNodeInput" />
+      <button v-if="selectedNode" data-testid="node-advanced-json-button" class="app-btn app-btn--secondary" @click="nodeAdvancedJsonOpen = true">高级节点 JSON</button>
       <button type="button" class="app-btn app-btn--secondary" data-testid="node-config-close" :disabled="nodeConfigCloseBlocked" @click="onRequestCloseNodeDialog">关闭</button>
       </section>
       <section v-if="inspectorDecision" data-testid="inspector-draft-decision" role="dialog" aria-label="处理未提交草稿">
@@ -995,6 +1046,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
     <WorkflowAdvancedJsonDialog :open="advancedJsonOpen" :text="jsonText" :invalid="jsonInvalid" :readonly="!canEdit || isSaving || designer.publicationRefreshRequired.value" @request-close="advancedJsonOpen = false" @restore-focus="restoreAdvancedFocus" @input="onDocumentInput" @draft-input="onDraftInputCapture" @draft-change="onDraftInputCapture">
       <details v-if="previewDefinition"><summary>预检规范化副本（未保存）</summary><pre>{{ JSON.stringify(previewDefinition, null, 2) }}</pre><pre>{{ JSON.stringify(previewWarnings, null, 2) }}</pre></details>
     </WorkflowAdvancedJsonDialog>
+    <NodeAdvancedJsonDialog v-if="selectedNode" :open="nodeAdvancedJsonOpen" :text="selectedNodeText" :invalid="nodeJsonInvalid" :title="`高级 JSON · ${nodeLabelOf(definition, selectedNode.key)}`" :readonly="!canEdit || isSaving || designer.publicationRefreshRequired.value" @input="onNodeInput" @request-close="nodeAdvancedJsonOpen = false" @restore-focus="restoreNodeAdvancedFocus" @draft-input="onDraftInputCapture" @draft-change="onDraftInputCapture" />
     <WorkflowSnippetDialog v-if="snippet.visible.value" :state="snippet" :node-names="definition ? Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)])) : null" />
 
     <CanvasContextMenu :visible="menuVisible" :x="menuX" :y="menuY" :items="menuItems" @action="onMenuAction" @close="closeContextMenu" />
@@ -1058,4 +1110,14 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
   .designer-advanced { position: static; }
   .designer-advanced__menu { left: 12px; right: 12px; top: 100%; width: auto; }
 }
+</style>
+
+<style scoped>
+:deep(.workspace-right input:not([type="checkbox"]):not([type="radio"])), :deep(.workspace-right select), :deep(.workspace-right textarea) { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; min-height: 36px; padding: 6px 8px; font-size: 14px; color: var(--color-text-primary); background: var(--color-bg-surface); border: 1px solid var(--color-border-control); border-radius: var(--radius-md); }
+:deep(.workspace-right label) { min-width: 0; gap: 4px; overflow-wrap: anywhere; }
+:deep(.workspace-right fieldset) { min-width: 0; }
+:deep(.workspace-right .field-def-editor__row > label) { flex: 1 1 130px; }
+:deep(.workspace-right .field-def-editor__children) { box-sizing: border-box; min-width: 0; margin-left: 0; padding-left: 10px; }
+:deep(.workspace-right pre) { white-space: pre-wrap; overflow-wrap: anywhere; }
+.designer-inspector-node { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 </style>

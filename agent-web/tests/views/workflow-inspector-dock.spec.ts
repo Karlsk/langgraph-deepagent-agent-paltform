@@ -111,3 +111,10 @@ it('does not disable document history merely because a valid settings dock is vi
  await w.get('[data-testid="editor-undo"]').trigger('click'); await flushPromises()
  expect((w.get('[data-testid="node-name"]').element as HTMLInputElement).value).toBe('Shared')
 })
+it('commits valid pending change-only text before switching its owner', async () => {
+ const w = await render(); const canvas = w.getComponent(Canvas); canvas.vm.$emit('select-node', 'fetch'); await flushPromises()
+ const name = w.get('[data-testid="node-name"]'); (name.element as HTMLInputElement).value = 'retained before switch'; await name.trigger('input')
+ canvas.vm.$emit('select-node', 'body_a'); await flushPromises()
+ await w.get('[data-testid="save-button"]').trigger('click'); await flushPromises()
+ expect(api.saveWorkflow).toHaveBeenCalledWith('rich', expect.objectContaining({ nodes: expect.arrayContaining([expect.objectContaining({ key: 'fetch', name: 'retained before switch' })]) }))
+})

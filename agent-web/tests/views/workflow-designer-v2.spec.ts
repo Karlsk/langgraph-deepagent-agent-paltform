@@ -2,7 +2,7 @@
 import { advancedEditor, advancedValue } from '../helpers/bindingEditor'
 import descriptorsFixture from '../fixtures/node-descriptors.json'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { config, flushPromises, mount } from '@vue/test-utils'
 import type { Component } from 'vue'
 import { useRoute } from 'vue-router'
 import { richWorkflow } from '../fixtures/workflow-v2'
@@ -10,6 +10,8 @@ import { cloneWorkflow } from '@/workflow/v2Model'
 import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
 import { debugDraft, deferred, preparedFixture, resultFixture } from '../fixtures/node-debug'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
+
+config.global.stubs['el-dialog'] = { props: ['modelValue'], template: '<section v-show="modelValue"><slot /><slot name="footer" /></section>' }
 
 const api = vi.hoisted(() => ({ prepareNodeDebug: vi.fn(), executeNodeDebug: vi.fn(), listWorkflows: vi.fn().mockResolvedValue([]), listWorkflowVersions: vi.fn().mockResolvedValue({ items: [], total: 0 }), getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), listNodeDescriptors: vi.fn(), publishWorkflow: vi.fn(), streamTask: vi.fn() }))
 const route = vi.hoisted(() => ({ name: 'workflow-design', params: { workflowId: 'rich' }, query: {} as Record<string, string> }))
