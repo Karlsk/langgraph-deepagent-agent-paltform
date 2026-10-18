@@ -22,7 +22,7 @@ import WorkflowActionsV2 from './WorkflowActionsV2.vue'
 import WorkflowMetaPanelV2 from '@/views/workflow/panel/WorkflowMetaPanelV2.vue'
 import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
 import NodeDebugPanel from '@/views/workflow/panel/NodeDebugPanel.vue'
-import NodeConfigDialog from './NodeConfigDialog.vue'
+import { useWorkflowInspector, type InspectorTarget } from '@/composables/useWorkflowInspector'
 import WorkflowPropertiesDialog from './WorkflowPropertiesDialog.vue'
 import WorkflowSecretsDialog from './WorkflowSecretsDialog.vue'
 import IoSchemaDialog from './IoSchemaDialog.vue'
@@ -117,7 +117,34 @@ function restoreAdvancedFocus(): void {
 const lastSaveFailed = ref(false)
 const issuesExpanded = ref(false)
 const topologyTarget = ref<HTMLElement | null>(null)
-const rightOpen = ref(true)
+const inspector = useWorkflowInspector(beforeInspectorChange)
+const rightOpen = inspector.visible
+const inspectorTarget = inspector.target
+const rightTitle = computed(() => inspectorTarget.value.kind === 'node' ? `节点 · ${nodeLabelOf(definition.value, selectedNodeId.value ?? '')}` : '图结构与问题')
+const inspectorDecision = shallowRef<{ resolve: (allowed: boolean) => void; owner: string | null } | null>(null)
+const retainedNodeDraft = ref<string | null>(null)
+function finishInspectorDecision(allowed: boolean): void {
+  const pending = inspectorDecision.value
+  inspectorDecision.value = null
+  pending?.resolve(allowed)
+}
+async function beforeInspectorChange(from: InspectorTarget, _to: InspectorTarget | null): Promise<boolean> {
+  finishInspectorDecision(false)
+  if (from.kind !== 'node' || !nodeConfigCloseBlocked.value || retainedNodeDraft.value === from.key) return true
+  return new Promise<boolean>(resolve => { inspectorDecision.value = { resolve, owner: from.key } })
+}
+function requestInspector(next: InspectorTarget | null): Promise<boolean> {
+  finishInspectorDecision(false)
+  return inspector.request(next)
+}
+function requestRightOpen(open: boolean): void { void requestInspector(open ? inspectorTarget.value : null) }
+function keepInspectorDraft(): void {
+  if (legacyFormInvalid.value) return
+  retainedNodeDraft.value = selectedNodeId.value
+  finishInspectorDecision(true)
+}
+function showStructure(): void { void requestInspector({ kind: 'structure' }) }
+
 const bottomOpen = ref(false)
 function closeAdvancedMenu(event: Event): void {
   if (!(event.target instanceof Element)) return
@@ -332,16 +359,17 @@ const selectedEdge = computed(() => {
   return index === undefined ? null : definition.value?.edges[Number(index)] ?? null
 })
 const selectedNodeText = ref('')
-const nodeConfigOpen = computed(() => selectedNode.value !== null)
+const nodeEditorGeneration = ref(0)
+const nodeConfigOpen = computed(() => rightOpen.value && inspectorTarget.value.kind === 'node')
 /** 无效 JSON / 未确认 key 草稿期间拒绝关闭，保证草稿留在弹窗里可修正。 */
 const nodeConfigCloseBlocked = computed(() => nodeJsonInvalid.value || activeFormInvalid.value)
 function keepNodeDraft(): void {
   if (legacyFormInvalid.value) return
-  selectedNodeId.value = null
+  retainedNodeDraft.value = selectedNodeId.value
+  void requestInspector(null)
 }
 function onRequestCloseNodeDialog(): void {
-  if (nodeConfigCloseBlocked.value) return
-  selectedNodeId.value = null
+  void requestInspector(null)
 }
 const debugVisible = ref(false)
 const panelTab = ref<'settings' | 'debug'>('settings')
@@ -426,7 +454,7 @@ function onMenuAction(id: string): void {
   if (id === 'import-dsl') { openImportDsl(); return }
   if (!nodeId) return
   if (id === 'configure') { onSelectNode(nodeId); return }
-  if (id === 'test-run') { onSelectNode(nodeId); if (selectedNodeId.value === nodeId) onOpenDebug(); return }
+  if (id === 'test-run') { void onSelectNode(nodeId).then(allowed => { if (allowed) onOpenDebug() }); return }
   if (id === 'remove') { onRemoveNode(nodeId); return }
 }
 function onAddComment(): void {
@@ -472,7 +500,7 @@ watch(definition, () => {
 watch(selectedNodeId, () => { legacyFormInvalid.value = false; nodeJsonInvalid.value = false; closeDebug(); void nextTick(pruneSourceInputs) }, { flush: 'sync' })
 watch(() => [route.name, route.params.workflowId], () => { closeDebug(); snippet.close(); selectedNodeKeys.value = []; pendingSourceInputs.value = new Set(); sourceInputTarget = null }, { flush: 'sync' })
 watch(canEdit, invalidateDebug, { flush: 'sync' })
-onBeforeUnmount(() => { closeDebug(); pendingSourceInputs.value = new Set(); sourceInputTarget = null })
+onBeforeUnmount(() => { finishInspectorDecision(false); closeDebug(); pendingSourceInputs.value = new Set(); sourceInputTarget = null })
 
 watch(definition, (value) => { if (!jsonInvalid.value) jsonText.value = value ? JSON.stringify(value, null, 2) : '' }, { immediate: true })
 watch(selectedNode, (value) => {
@@ -526,18 +554,22 @@ function onMetaPatch(patch: Partial<WorkflowDefinitionV2DTO>): void {
   updateDefinition({ ...definition.value, ...patch })
 }
 
-function onSelectNode(id: string | null): void {
+async function onSelectNode(id: string | null): Promise<boolean> {
   if (menuVisible.value) closeContextMenu()
-  if (edgeDialogOpen.value || nodeJsonInvalid.value || metaInvalid.value || activeFormInvalid.value) return
+  if (edgeDialogOpen.value || metaInvalid.value) return false
   if (id !== null && isIoNodeId(id)) {
     const slot = ioIdOf(id)
     if (slot) ioSchemaDialog.value?.open(slot, id)
-    return
+    return true
   }
-  if (id !== null && isNoteNodeId(id)) return
-  nodeJsonInvalid.value = false
+  if (id !== null && isNoteNodeId(id)) return false
+  if (id === null) return requestInspector({ kind: 'structure' })
+  if (!definition.value?.nodes.some(node => node.key === id)) return false
+  if (!await requestInspector({ kind: 'node', key: id })) return false
   selectedEdgeId.value = null
   selectedNodeId.value = id
+  retainedNodeDraft.value = null
+  return true
 }
 
 async function onLocatedIssueClick(issue: LocatedV2Issue): Promise<void> {
@@ -618,13 +650,20 @@ function onDeleteKey(event: KeyboardEvent): void {
 async function discardNodeDraft(): Promise<void> {
   if (!selectedNode.value) return
   const key = selectedNode.value.key
+  const revision = designer.revision.value
+  const routeGeneration = routeLoadGeneration
   await useConfirm('放弃该节点尚未提交的无效文本？已提交的配置仍保留。', async () => {
-    if (selectedNode.value?.key !== key) throw new Error('stale_draft')
+    if (selectedNode.value?.key !== key || revision !== designer.revision.value || routeGeneration !== routeLoadGeneration) throw new Error('stale_draft')
     nodeJsonInvalid.value = false
     legacyFormInvalid.value = false
     fieldDrafts.discardNode(key)
     selectedNodeText.value = JSON.stringify(selectedNode.value, null, 2)
-    selectedNodeId.value = null
+    retainedNodeDraft.value = null
+    nodeEditorGeneration.value++
+    const switching = inspectorDecision.value !== null
+    finishInspectorDecision(true)
+    if (!switching) void requestInspector(null)
+    void nextTick(pruneSourceInputs)
   }, { successMessage: '无效草稿已放弃' })()
 }
 const pickerOpen = ref(false)
@@ -638,7 +677,7 @@ function openNodePicker(position: { x: number; y: number }, source?: string): vo
 function onAdjacentAdd(payload: { source: string; position: { x: number; y: number } }): void { openNodePicker(payload.position, payload.source) }
 function selectAddedNode(key: string): void {
   selectedEdgeId.value = null
-  selectedNodeId.value = key
+  void onSelectNode(key)
   selectedNodeKeys.value = [key]
   void nextTick(() => canvas.value?.focusNode?.(key))
 }
@@ -756,6 +795,9 @@ onBeforeRouteLeave(async () => {
 onBeforeRouteUpdate(confirmDiscard)
 
 function resetRouteDraft(): void {
+  finishInspectorDecision(false)
+  inspector.reset()
+  retainedNodeDraft.value = null
   advancedJsonOpen.value = false
   lastSaveFailed.value = false
   rightOpen.value = true
@@ -837,7 +879,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
       </div>
     <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="designer.refreshPublished()" @issue="onLocatedIssueClick($event)" />
     </div>
-    <button v-if="fieldIssues.length || jsonInvalid || nodeJsonInvalid || draftBlockers.length" type="button" class="designer-problems" data-testid="workspace-problems" @click="rightOpen = true; issuesExpanded = true">问题 · {{ fieldIssues.length + Number(jsonInvalid) + Number(nodeJsonInvalid) + draftBlockers.length }}</button>
+    <button v-if="fieldIssues.length || jsonInvalid || nodeJsonInvalid || draftBlockers.length" type="button" class="designer-problems" data-testid="workspace-problems" @click="showStructure(); issuesExpanded = true">问题 · {{ fieldIssues.length + Number(jsonInvalid) + Number(nodeJsonInvalid) + draftBlockers.length }}</button>
     <p v-if="designer.publicationRefreshRequired.value" role="alert" data-testid="publication-refresh-required">发布已完成，正文状态待刷新。<button class="app-btn app-btn--secondary" :disabled="isSaving" @click="designer.refreshPublished()">重试刷新</button></p>
     <p v-if="descriptorState.error.value" data-testid="descriptors-error" role="status" class="designer-draft-blockers">{{ descriptorState.error.value }} <button type="button" class="app-btn app-btn--secondary" data-testid="descriptors-retry" @click="descriptorState.refresh()">重试</button></p>
     <p v-else-if="descriptorState.loading.value" data-testid="descriptors-loading" role="status" class="designer-draft-blockers">正在加载节点配置…</p>
@@ -845,13 +887,31 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
     <p v-if="isNewMode" data-testid="debug-create-first">临时调试前请先创建并保存工作流一次。</p>
 
 
-    <WorkflowWorkspace v-model:right-open="rightOpen" v-model:bottom-open="bottomOpen" :bottom-available="!!(completedRunId || liveRunId)">
+    <WorkflowWorkspace :right-open="rightOpen" :right-title="rightTitle" @update:right-open="requestRightOpen" v-model:bottom-open="bottomOpen" :bottom-available="!!(completedRunId || liveRunId)">
       <template #canvas>
       <WorkflowCanvas ref="canvas" :topology-target="topologyTarget" :adjust-loop-key="adjustLoopKey" @adjust-loop="adjustLoop" @adjacent-add="onAdjacentAdd" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="canvasNodes" :edges="canvasEdges" :readonly="!!pendingMembership || designer.publicationRefreshRequired.value || edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid" @delete-nodes="requestNodeDeletion" @update:nodes="onCanvasNodes" @update:edges="onCanvasEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu">
-        <template #branches><BranchPanel v-if="definition" :definition="definition" :revision="designer.revision.value" :source="selectedNodeId" :readonly="topologyReadonly || edgeDialogOpen || nodeConfigOpen || !!pendingAdd" @reorder="reorderBranches" @edit="editBranch" @remove="removeBranch" /></template>
+        <template #branches><BranchPanel v-if="definition" :definition="definition" :revision="designer.revision.value" :source="selectedNodeId" :readonly="topologyReadonly || edgeDialogOpen || !!pendingAdd" @reorder="reorderBranches" @edit="editBranch" @remove="removeBranch" /></template>
       </WorkflowCanvas>
       </template>
       <template #right>
+      <section v-show="inspectorTarget.kind === 'node'" :inert="inspectorTarget.kind !== 'node' || undefined" data-workflow-draft data-testid="inspector-node" class="designer-inspector-node">
+      <NodeConfigPanel v-if="selectedNode" :key="`${selectedNode.key}:${nodeEditorGeneration}`" :node="selectedNode" :contract-refresh-revision="contractRefreshRevision" :issues="selectedNodeIssues" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" :active-tab="panelTab" :debug-available="!isNewMode" @update:active-tab="onPanelTab" @update:node="onNodePatch" @update:flow-outputs="onMetaPatch({ outputs: $event })" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="onDraftChange" @debug="onOpenDebug">
+        <template #debug>
+          <NodeDebugPanel v-if="debugVisible && selectedNode && definition && !isNewMode" ref="debugPanel" :definition="definition" :node-key="selectedNode.key" :can-edit="canEdit" :draft-invalid="isSaving || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || edgeDialogOpen" @close="closeDebug" @issue="onLocatedIssueClick($event)" />
+        </template>
+      </NodeConfigPanel>
+      <button v-if="nodeConfigCloseBlocked && !legacyFormInvalid" type="button" class="app-btn app-btn--secondary" data-testid="keep-node-draft" @click="keepNodeDraft">保留草稿并关闭</button>
+      <button v-if="nodeConfigCloseBlocked" type="button" class="app-btn app-btn--secondary" data-testid="discard-node-draft" @click="discardNodeDraft">放弃无效草稿</button>
+      <textarea v-show="panelTab === 'settings'" v-if="selectedNode" class="designer-node-json" data-testid="node-json" :value="selectedNodeText" :readonly="!canEdit || isSaving || designer.publicationRefreshRequired.value" spellcheck="false" @input="onNodeInput" />
+      <button type="button" class="app-btn app-btn--secondary" data-testid="node-config-close" :disabled="nodeConfigCloseBlocked" @click="onRequestCloseNodeDialog">关闭</button>
+      </section>
+      <section v-if="inspectorDecision" data-testid="inspector-draft-decision" role="dialog" aria-label="处理未提交草稿">
+        <p>当前有未提交的无效文本。继续编辑，或明确保留/放弃当前草稿。</p>
+        <button data-testid="inspector-continue" class="app-btn app-btn--secondary" @click="finishInspectorDecision(false)">继续编辑</button>
+        <button v-if="!legacyFormInvalid" data-testid="inspector-keep" class="app-btn app-btn--secondary" @click="keepInspectorDraft">保留草稿并继续</button>
+        <button data-testid="inspector-discard" class="app-btn app-btn--danger" @click="discardNodeDraft">放弃无效草稿</button>
+      </section>
+      <div v-show="inspectorTarget.kind === 'structure'" :inert="inspectorTarget.kind !== 'structure' || undefined">
       <details :open="issuesExpanded" class="designer-problem-details" @toggle="issuesExpanded = ($event.target as HTMLDetailsElement).open"><summary>问题与编辑状态</summary>
     <div v-if="fieldIssues.length || jsonInvalid || nodeJsonInvalid" data-testid="field-errors" class="designer-field-errors">
       <div v-if="jsonInvalid"><button class="app-btn app-btn--secondary" @click="openAdvancedJson">打开高级 JSON 修复</button>JSON 解析失败、嵌套结构不可编辑或不是完整 v2 定义；请修正原文。</div>
@@ -884,6 +944,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
         </nav>
       <div v-if="selectedEdge"><pre data-testid="edge-json">{{ JSON.stringify(selectedEdge, null, 2) }}</pre><button class="app-btn app-btn--secondary" :disabled="topologyReadonly" @click="edgeDialogOpen = true">编辑边</button><button class="app-btn app-btn--danger" :disabled="topologyReadonly" @click="removeEdge">删除边</button></div>
       <p v-if="!definition?.nodes.length">暂无节点，使用“添加节点”开始编排。</p>
+      </div>
       </template>
       <template #bottom>
     <WorkflowRunOverlay v-if="(completedRunId || liveRunId) && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId ?? liveRunId!" :live-instances="liveInstances" :live-version="liveVersion" :live-active="liveActive" :node-names="Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)]))" @loaded="completedInstances = $event" @select-node="onSelectNode" />
@@ -907,16 +968,6 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
     </section>
     <p v-if="definition && !definition.nodes.some(node => node.key === definition?.entry_point)" data-testid="entry-point-required" role="status" class="designer-draft-blockers">请选择入口节点。<button type="button" class="app-btn app-btn--secondary" @click="propertiesOpen = true">选择入口</button></p>
     <p v-if="deletionIssues.length" data-testid="deletion-issues" role="status" class="designer-draft-blockers">以下引用仍保留，请修复：{{ deletionIssues.join('；') }}</p>
-    <NodeConfigDialog :open="nodeConfigOpen" :title="selectedNode ? `节点 ${selectedNode.name || selectedNode.key}` : '节点配置'" :close-blocked="nodeConfigCloseBlocked" @request-close="onRequestCloseNodeDialog">
-      <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :contract-refresh-revision="contractRefreshRevision" :issues="selectedNodeIssues" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" :active-tab="panelTab" :debug-available="!isNewMode" @update:active-tab="onPanelTab" @update:node="onNodePatch" @update:flow-outputs="onMetaPatch({ outputs: $event })" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="onDraftChange" @debug="onOpenDebug">
-        <template #debug>
-          <NodeDebugPanel v-if="debugVisible && selectedNode && definition && !isNewMode" ref="debugPanel" :definition="definition" :node-key="selectedNode.key" :can-edit="canEdit" :draft-invalid="isSaving || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || edgeDialogOpen" @close="closeDebug" @issue="onLocatedIssueClick($event)" />
-        </template>
-      </NodeConfigPanel>
-      <button v-if="nodeConfigCloseBlocked && !legacyFormInvalid" type="button" class="app-btn app-btn--secondary" data-testid="keep-node-draft" @click="keepNodeDraft">保留草稿并关闭</button>
-      <button v-if="nodeConfigCloseBlocked" type="button" class="app-btn app-btn--secondary" data-testid="discard-node-draft" @click="discardNodeDraft">放弃无效草稿</button>
-      <textarea v-if="selectedNode" class="designer-node-json" data-testid="node-json" :value="selectedNodeText" :readonly="!canEdit || isSaving || designer.publicationRefreshRequired.value" spellcheck="false" @input="onNodeInput" />
-    </NodeConfigDialog>
     <DslPreviewDialog ref="dslPreview" :json="jsonText" :filename="`${definition?.workflow_id || 'workflow'}.json`" />
     <DslImportDialog ref="dslImport" @import="onImportDsl" />
     <WorkflowPropertiesDialog :open="propertiesOpen" @request-close="propertiesOpen = false">

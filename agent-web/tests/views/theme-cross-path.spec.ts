@@ -9,7 +9,7 @@ import { richWorkflow } from '../fixtures/workflow-v2'
 import descriptors from '../fixtures/node-descriptors.json'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
-import NodeConfigDialog from '@/views/workflow/NodeConfigDialog.vue'
+import WorkflowWorkspace from '@/views/workflow/WorkflowWorkspace.vue'
 import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
 import WorkflowExecuteDialog from '@/views/workflow/WorkflowExecuteDialog.vue'
 import WorkflowMonitoringView from '@/views/workflow/WorkflowMonitoringView.vue'
@@ -61,7 +61,7 @@ it('keeps the selected node, invalid raw text, focus and the one document edit a
   expect(api.getWorkflow).toHaveBeenCalledTimes(1)
   expect(api.saveWorkflow).not.toHaveBeenCalled()
   await raw.setValue(JSON.stringify(edited)); await flushPromises()
-  w.getComponent(NodeConfigDialog).vm.$emit('request-close'); await flushPromises()
+  w.getComponent(WorkflowWorkspace).vm.$emit('update:rightOpen', false); await flushPromises()
   await w.get('[data-testid="editor-undo"]').trigger('click'); await flushPromises()
   expect(JSON.parse(input.value).description).toBe('description')
 })

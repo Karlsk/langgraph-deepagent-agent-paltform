@@ -8,7 +8,7 @@ import { debugDraft, preparedFixture, resultFixture } from '../fixtures/node-deb
 import { projectLiveInstance } from '@/workflow/v2RunOverlay'
 import WorkflowActionsV2 from '@/views/workflow/WorkflowActionsV2.vue'
 import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
-import NodeConfigDialog from '@/views/workflow/NodeConfigDialog.vue'
+import WorkflowWorkspace from '@/views/workflow/WorkflowWorkspace.vue'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), listNodeDescriptors: vi.fn(), prepareNodeDebug: vi.fn(), executeNodeDebug: vi.fn(), getWorkflowRunTree: vi.fn(), getWorkflowRun: vi.fn() }))
 vi.mock('@/api/workflow', () => api)
@@ -57,7 +57,7 @@ it('debug, live events and completed audit reads never create document history',
   await w.get('[data-testid="debug-binding-0"]').setValue('{"text":"sample"}')
   await w.get('[data-testid="debug-execute"]').trigger('click'); await flushPromises()
   expect(w.get('[data-testid="debug-result"]').text()).toContain('42')
-  w.getComponent(NodeConfigDialog).vm.$emit('request-close'); await flushPromises()
+  w.getComponent(WorkflowWorkspace).vm.$emit('update:rightOpen', false); await flushPromises()
   const execution = projectLiveInstance({ type: 'node_finished', run_id: 'run', execution_id: 'e1', node_key: 'fetch', node_type: 'python', status: 'success', iteration_index: 0 })!
   w.getComponent(WorkflowActionsV2).vm.$emit('live', { instances: [execution], runId: 'run', workflowVersion: 7, active: false }); await flushPromises()
   w.getComponent(WorkflowActionsV2).vm.$emit('executed', { run_id: 'run' }); await flushPromises()

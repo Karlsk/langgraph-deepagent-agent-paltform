@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { workspaceLayout } from '@/workflow/workspaceLayout'
 import { hasVisibleWorkflowDialog } from '@/workflow/editorFocus'
 
-const props = defineProps<{ rightOpen: boolean; bottomOpen: boolean; bottomAvailable: boolean }>()
+const props = withDefaults(defineProps<{ rightOpen: boolean; bottomOpen: boolean; bottomAvailable: boolean; rightTitle?: string }>(), { rightTitle: '图结构与问题' })
 const emit = defineEmits<{ 'update:rightOpen': [open: boolean]; 'update:bottomOpen': [open: boolean] }>()
 const stage = ref<HTMLElement>()
 const right = ref<HTMLElement>()
@@ -71,7 +71,7 @@ function escape(event: KeyboardEvent): void {
   if (event.defaultPrevented || event.isComposing || event.key !== 'Escape') return
   const target = event.target
   if (!(target instanceof Element) || target.closest('[role="dialog"], [role="menu"], .el-popper')) return
-  if (props.rightOpen && layout.value.rightOverlay && right.value?.contains(target)) {
+  if (props.rightOpen && right.value?.contains(target)) {
     event.preventDefault(); emit('update:rightOpen', false)
   } else if (props.bottomOpen && layout.value.bottomOverlay && bottom.value?.contains(target)) {
     event.preventDefault(); emit('update:bottomOpen', false)
@@ -129,14 +129,14 @@ onBeforeUnmount(() => { disposed = true; observer?.disconnect(); stopResize?.();
           <div class="workspace-panel-body"><slot name="bottom" /></div>
         </section>
       </div>
-      <aside ref="right" v-show="rightOpen" data-testid="workspace-right" class="workspace-right" :class="{ 'is-overlay': layout.rightOverlay }" :style="{ width: `${layout.rightWidth}px` }" :aria-hidden="!rightOpen || undefined" :inert="!rightOpen || undefined" aria-label="图结构与问题">
+      <aside ref="right" v-show="rightOpen" data-testid="workspace-right" class="workspace-right" :class="{ 'is-overlay': layout.rightOverlay }" :style="{ width: `${layout.rightWidth}px` }" :aria-hidden="!rightOpen || undefined" :inert="!rightOpen || undefined" :aria-label="rightTitle">
         <div v-if="!layout.rightOverlay" data-testid="workspace-right-resizer" class="workspace-resizer workspace-resizer--right" role="separator" tabindex="0" aria-label="调整结构面板宽度" aria-orientation="vertical" :aria-valuenow="layout.rightWidth" aria-valuemin="320" :aria-valuemax="Math.min(480, width - (viewportWidth >= 1440 ? 760 : 600))" @pointerdown="resizeStart('right', $event)" @keydown="resizeKey('right', $event)" />
-        <header><strong>图结构与问题</strong><button data-close class="app-btn app-btn--secondary" aria-label="收起图结构" @click="emit('update:rightOpen', false)">×</button></header>
+        <header><strong><slot name="right-title">{{ rightTitle }}</slot></strong><button data-close class="app-btn app-btn--secondary" :aria-label="rightTitle === '图结构与问题' ? '收起图结构' : `收起${rightTitle}`" @click="emit('update:rightOpen', false)">×</button></header>
         <div class="workspace-panel-body"><slot name="right" /></div>
       </aside>
     </div>
     <footer class="workspace-switches">
-      <button ref="rightTrigger" class="app-btn app-btn--secondary" :aria-expanded="rightOpen" @click="emit('update:rightOpen', !rightOpen)">图结构与问题</button>
+      <button ref="rightTrigger" class="app-btn app-btn--secondary" :aria-expanded="rightOpen" @click="emit('update:rightOpen', !rightOpen)">{{ rightTitle }}</button>
       <button v-if="bottomAvailable" ref="bottomTrigger" data-testid="workspace-bottom-toggle" class="app-btn app-btn--secondary" :aria-expanded="bottomOpen" @click="emit('update:bottomOpen', !bottomOpen)">运行实例</button>
     </footer>
   </section>

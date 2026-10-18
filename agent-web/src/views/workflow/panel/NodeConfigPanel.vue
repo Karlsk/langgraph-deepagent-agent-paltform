@@ -72,7 +72,7 @@ function selectTab(tab: 'settings' | 'debug'): void {
         <p v-if="node.type === 'subworkflow' && previewNode" data-testid="subworkflow-pin-preview">预检自动钉选预览：{{ previewNode.config.workflow_id }} @ {{ previewNode.config.version }}；尚未保存，PUT 将重新校验。</p>
         <fieldset class="node-config-panel__basic">
           <legend>基础信息</legend>
-          <label>节点 key <input data-testid="node-key" :value="node.key" readonly aria-readonly="true" title="系统生成的稳定标识，不可修改" /></label>
+          <details><summary>高级信息</summary><label>节点 key <input data-testid="node-key" :value="node.key" readonly aria-readonly="true" title="系统生成的稳定标识，不可修改；可选中复制" /></label></details>
           <label>显示名称 <input data-testid="node-name" :value="node.name" :disabled="readonly" @change="patch({ name: ($event.target as HTMLInputElement).value })" /></label>
           <label v-if="node.type === 'llm' || node.type === 'react'">Answer <input data-testid="node-is-answer" type="checkbox" :checked="node.is_answer" :disabled="readonly" @change="patch({ is_answer: ($event.target as HTMLInputElement).checked })" /></label>
         </fieldset>
@@ -88,7 +88,7 @@ function selectTab(tab: 'settings' | 'debug'): void {
           </ul>
           <p v-else data-testid="node-outputs-empty">尚无输出字段。请按该节点的输出来源完成配置，或等待节点配置加载。</p>
         </section>
-        <button v-if="!readonly" class="app-btn app-btn--danger node-config-panel__delete-btn" type="button" @click="emit('remove-node', node.key)">删除节点</button>
+        <details v-if="!readonly"><summary>更多操作</summary><button class="app-btn app-btn--danger node-config-panel__delete-btn" type="button" @click="emit('remove-node', node.key)">删除节点</button></details>
       </div>
       <div v-show="activeTab === 'debug'" class="node-config-panel__debug">
         <slot name="debug" />

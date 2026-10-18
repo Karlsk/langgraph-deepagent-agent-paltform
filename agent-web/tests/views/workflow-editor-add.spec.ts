@@ -43,7 +43,7 @@ it.each(['toolbar', 'context', 'adjacent'])('adds from %s with descriptor defaul
   expect(added).toMatchObject({ type: 'http', name: 'HTTP 请求 1', is_answer: false })
   expect(after.edges).toEqual(richWorkflow.edges)
   expect((w.get('[data-testid="node-key"]').element as HTMLInputElement).value).toBe(added.key)
-  expect(w.find('[data-testid="node-config-dialog"]').exists()).toBe(true)
+  expect(w.get('[data-testid="inspector-node"]').isVisible()).toBe(true)
   await w.get('[data-testid="node-config-close"]').trigger('click'); await flushPromises()
   await w.get('[data-testid="editor-undo"]').trigger('click'); await flushPromises()
   expect(documentOf(w)).toEqual(richWorkflow)
