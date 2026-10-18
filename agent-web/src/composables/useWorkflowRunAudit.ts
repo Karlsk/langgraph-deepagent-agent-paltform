@@ -16,26 +16,28 @@ export function useWorkflowRunAudit(workflowId: () => string, runId: () => strin
   let generation = 0, selection = 0, disposed = false
   let abort = new AbortController(), loaded = false
   let pending: Promise<void> | null = null
-  const reads = new Map<string,Promise<WorkflowRunDetail>>()
+  const reads = new Map<string,{ promise:Promise<WorkflowRunDetail>; abort:AbortController }>()
+  function stopReads():void { for(const read of reads.values())read.abort.abort();reads.clear() }
   function reset(): void {
-    generation++; selection++; abort.abort(); abort = new AbortController(); pending = null; reads.clear(); loaded = false
+    generation++; selection++; abort.abort(); abort = new AbortController(); pending = null; stopReads(); loaded = false
     detailsByRun.value = {}; tree.value = []; rootId.value = null; selectedRunId.value = runId(); selectedInstance.value = null; loading.value = false; error.value = ''
   }
   async function read(workflow: string, id: string, current: number): Promise<WorkflowRunDetail> {
     const cached = detailsByRun.value[id]
     if (cached?.workflow_id === workflow) return cached
     const key = `${workflow}:${id}`
-    let request = reads.get(key)
-    if (!request) {
-      request = getWorkflowRun(workflow,id,abort.signal).then(value=>{
-        if (value.run_id !== id || value.workflow_id !== workflow) throw new Error('audit_identity_mismatch')
-        if (current === generation && !disposed) detailsByRun.value = {...detailsByRun.value,[id]:value}
-        return value
-      }).finally(()=>{if(current===generation)reads.delete(key)})
-      reads.set(key,request)
-    }
+    const existing = reads.get(key)
+    if (existing) return existing.promise
+    const requestAbort = new AbortController()
+    const request = getWorkflowRun(workflow,id,requestAbort.signal).then(value=>{
+      if (requestAbort.signal.aborted || value.run_id !== id || value.workflow_id !== workflow) throw new Error('audit_identity_mismatch')
+      if (current === generation && !disposed) detailsByRun.value = {...detailsByRun.value,[id]:value}
+      return value
+    }).finally(()=>{if(current===generation && reads.get(key)?.promise===request)reads.delete(key)})
+    reads.set(key,{promise:request,abort:requestAbort})
     return request
   }
+
   function load(): Promise<void> {
     if (disposed || !runId() || !workflowId() || loaded) return Promise.resolve()
     if (pending) return pending
@@ -59,6 +61,7 @@ export function useWorkflowRunAudit(workflowId: () => string, runId: () => strin
     if(disposed)return
     const row=tree.value.find(row=>row.run_id===id)
     if(!row)return
+    stopReads()
     const current=generation, selected=++selection
     selectedRunId.value=id;selectedInstance.value=null;error.value='';loading.value=true
     try { await read(row.workflow_id,id,current) }
@@ -71,7 +74,7 @@ export function useWorkflowRunAudit(workflowId: () => string, runId: () => strin
     selectedInstance.value=key
   }
   watch([workflowId,runId],reset,{flush:'sync'})
-  onScopeDispose(()=>{disposed=true;generation++;selection++;abort.abort();reads.clear()})
+  onScopeDispose(()=>{disposed=true;generation++;selection++;abort.abort();stopReads()})
   return { detail,tree,detailsByRun,instances,loading,error,selectedRunId,selectedInstance,load,selectRun,selectInstance }
 }
 export type WorkflowRunAuditController = ReturnType<typeof useWorkflowRunAudit>

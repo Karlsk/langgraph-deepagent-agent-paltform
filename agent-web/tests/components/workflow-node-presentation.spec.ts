@@ -42,3 +42,6 @@ it.each([WorkflowNode, LoopNode])('marks a fully successful invocation group wit
  const empty = mount(component, { props: { data: { ...data, executionInstances: [] } } })
  expect(empty.classes()).not.toContain('all-success'); empty.unmount()
 })
+it.each([WorkflowNode, LoopNode])('selects instances through an isolated keyboard-capable status button',async component=>{
+ const onSelectExecution=vi.fn(),bubbled=vi.fn();const w=mount(component,{props:{data:{node:{...node,type:'loop'},loopBounds:{width:700,height:400},executionInstances:[{status:'failed'} as CanvasExecution],onSelectExecution}}});w.element.addEventListener('click',bubbled);const button=w.get('button[data-testid="node-execution-summary"]');expect(button.classes()).toContain('nodrag');expect(button.classes()).toContain('nopan');await button.trigger('click');expect(onSelectExecution).toHaveBeenCalledTimes(1);expect(bubbled).not.toHaveBeenCalled();w.unmount()
+})

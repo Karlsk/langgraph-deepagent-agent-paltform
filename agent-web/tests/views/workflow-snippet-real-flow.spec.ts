@@ -185,10 +185,9 @@ describe('actual designer, VueFlow and Axios snippet flow', () => {
   })
   it('keeps old live and completed run identities and instances when appending a snippet', async () => {
     const w = await mounted()
-    const instance = { instance_id: 'old:e1', execution_id: 'e1', run_id: 'old', node_key: 'fetch', node_type: 'llm', status: 'success', iteration_index: null, sub_run_id: null, canvas_key: 'fetch', parent_run_id: null, parent_node_key: null }
-    w.findComponent(WorkflowActionsV2).vm.$emit('live', { instances: [instance], runId: 'old', workflowVersion: 7, active: false }); await nextTick()
-    w.findComponent(WorkflowActionsV2).vm.$emit('executed', { run_id: 'old' }); await nextTick()
-    w.findComponent(WorkflowRunOverlay).vm.$emit('loaded', [instance]); await nextTick()
+    const instance = { instance_id: 'old:e1', execution_id: 'e1', run_id: 'old', node_key: 'fetch', node_type: 'future_plugin', status: 'success' as const, iteration_index: null, sub_run_id: null, canvas_key: 'fetch', parent_run_id: null, parent_node_key: null }
+    const task=w.findComponent(WorkflowActionsV2).props('taskController')!
+    task.definition.value=JSON.parse(JSON.stringify(richWorkflow));task.rootRunId.value='old';task.workflowVersion.value=7;task.instances.value=[instance];await nextTick()
     const before = w.findComponent(WorkflowRunOverlay).props()
     await w.get('[data-testid="snippet-paste-button"]').trigger('click')
     await w.get('[data-testid="snippet-paste-text"]').setValue(JSON.stringify(snippetDocument())); await w.get('[data-testid="snippet-prepare"]').trigger('click'); await flushPromises()

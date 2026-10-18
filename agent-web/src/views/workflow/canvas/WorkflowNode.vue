@@ -6,7 +6,7 @@ import type { CanvasExecution } from '@/workflow/v2RunOverlay'
 import { nodeSummary, executionSummary } from '@/workflow/nodePresentation'
 
 interface Props {
-  data: { node: NodeV2DTO; loopOwners?: string[]; loopOwnerNames?: string[]; executionInstances?: CanvasExecution[]; displayLabel?: string; onAdd?: () => void }
+  data: { node: NodeV2DTO; loopOwners?: string[]; loopOwnerNames?: string[]; executionInstances?: CanvasExecution[]; onSelectExecution?: () => void; executionSelected?: boolean; displayLabel?: string; onAdd?: () => void }
 }
 const props = defineProps<Props>()
 const node = computed(() => props.data.node)
@@ -17,7 +17,7 @@ const icons: Record<string, string> = { llm: '🤖', react: '🧠', output: '�
 </script>
 
 <template>
-  <div class="workflow-node" :class="[`workflow-node--${node.type}`, { 'has-failed': executions.failed > 0, 'is-running': executions.running > 0, 'all-success': executions.total > 0 && executions.success === executions.total }]">
+  <div class="workflow-node" :class="[`workflow-node--${node.type}`, { 'is-selected-run': data.executionSelected, 'has-failed': executions.failed > 0, 'is-running': executions.running > 0, 'all-success': executions.total > 0 && executions.success === executions.total }]">
     <header>
       <span class="workflow-node__icon" aria-hidden="true">{{ icons[node.type] ?? '⬡' }}</span>
       <strong class="workflow-node__name" :title="title">{{ title }}</strong>
@@ -25,10 +25,10 @@ const icons: Record<string, string> = { llm: '🤖', react: '🧠', output: '�
     </header>
     <p class="workflow-node__summary" :title="summary">{{ summary }}</p>
     <small v-if="data.loopOwners?.length" class="workflow-node__scope" :title="(data.loopOwnerNames ?? data.loopOwners).join(', ')">body · {{ (data.loopOwnerNames ?? data.loopOwners).join(', ') }}</small>
-    <span v-if="executions.total" class="workflow-node__status" data-testid="node-execution-summary" role="status">
+    <button v-if="executions.total" type="button" class="workflow-node__status nodrag nopan" data-testid="node-execution-summary" :aria-label="`查看 ${title} 的 ${executions.total} 个运行实例`" @pointerdown.stop @mousedown.stop @keydown.stop @click.stop="data.onSelectExecution?.()">
       <span aria-hidden="true">{{ executions.failed ? '×' : executions.running ? '◷' : executions.success === executions.total ? '✓' : '○' }}</span>
       {{ executions.total }} 次 · 失败 {{ executions.failed }} · 运行中 {{ executions.running }} · 成功 {{ executions.success }}<span v-if="executions.other"> · 其他 {{ executions.other }}</span>
-    </span>
+    </button>
     <Handle type="target" :position="Position.Left" />
     <Handle type="source" :position="Position.Right" />
   </div>
@@ -50,4 +50,6 @@ header { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .workflow-node.all-success { border-color: var(--color-success-600); }
 .workflow-node.is-running { border-color: var(--color-primary-500); }
 .workflow-node.has-failed { border-color: var(--color-danger-600); }
+.is-selected-run { outline: 2px solid var(--color-primary-500); outline-offset: 3px; }
+button[data-testid="node-execution-summary"] { color:var(--color-text-secondary);background:var(--color-bg-surface);border:1px solid var(--color-border-default);border-radius:var(--radius-sm);cursor:pointer;text-align:left; }
 </style>

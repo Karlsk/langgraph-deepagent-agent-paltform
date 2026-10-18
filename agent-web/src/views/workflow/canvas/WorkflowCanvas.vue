@@ -19,6 +19,7 @@ interface Props {
   nodes: Node[]
   edges: Edge[]
   executions?: CanvasExecution[]
+  selectedExecutionKey?: string | null
   readonly?: boolean
   adjustLoopKey?: string | null
 }
@@ -43,6 +44,7 @@ const emit = defineEmits<{
   'update:edges': [edges: Edge[]]
   'selection-change': [keys: string[]]
   'select-node': [id: string | null]
+  'select-execution': [key: string]
   'select-edge': [id: string]
   'adjust-loop': [key: string]
   'adjacent-add': [payload: { source: string; position: { x: number; y: number } }]
@@ -67,10 +69,10 @@ function getFlowPosition(clientX: number, clientY: number): { x: number; y: numb
   const converted = flow.value?.screenToFlowCoordinate({ x: clientX, y: clientY })
   return converted && Number.isFinite(converted.x) && Number.isFinite(converted.y) ? converted : { x: 0, y: 0 }
 }
-function focusNode(key: string): void {
+function focusNode(key: string, select = true): void {
   const node = flow.value?.findNode(key)
   if (!node || !flow.value) return
-  flow.value.addSelectedNodes([node])
+  if (select) flow.value.addSelectedNodes([node])
   void flow.value.fitView({ nodes: [key], maxZoom: 1, padding: 0.5, duration: 150 })
 }
 function resetPreview(): void {
@@ -112,7 +114,9 @@ function measuredLoopBounds(node: Node): { width: number; height: number } {
 const displayNodes = computed(() => localNodes.value.map(node => ({ ...node, data: {
   ...node.data,
   ...(node.data?.node?.type === 'loop' ? { loopBounds: measuredLoopBounds(node), adjusting: props.adjustLoopKey === node.id, onAdjust: props.readonly ? undefined : () => emit('adjust-loop', node.id) } : {}),
-  ...(props.executions?.length ? { executionInstances: props.executions.filter(instance => instance.canvas_key === node.id) } : {}),
+  ...(node.data?.node ? { executionInstances: props.executions?.filter(instance => instance.canvas_key === node.id) ?? [],
+  onSelectExecution: () => emit('select-execution', node.id),
+  executionSelected: props.selectedExecutionKey === node.id } : {}),
   ...(node.data?.node && !props.readonly && node.id !== 'END' && !isIoNodeId(node.id) && !isNoteNodeId(node.id) ? { onAdd: () => emit('adjacent-add', { source: node.id, position: { x: node.position.x + 240, y: node.position.y } }) } : node.data?.node ? { onAdd: undefined } : {}),
 } })))
 const nodeTypes = {

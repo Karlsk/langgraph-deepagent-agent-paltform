@@ -17,6 +17,7 @@ import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
 import WorkflowWorkspace from './WorkflowWorkspace.vue'
 import WorkflowAdvancedJsonDialog from './WorkflowAdvancedJsonDialog.vue'
 import NodeAdvancedJsonDialog from './NodeAdvancedJsonDialog.vue'
+import { instanceKey, sameInstance, verifiedCanvasKey, type RunInstanceKey } from '@/workflow/runIdentity'
 import type { CanvasExecution } from '@/workflow/v2RunOverlay'
 import WorkflowRunOverlay from './canvas/WorkflowRunOverlay.vue'
 import WorkflowActionsV2 from './WorkflowActionsV2.vue'
@@ -78,36 +79,49 @@ watch([documentIdentity, isDirty], ([identity, dirty]) => {
   if (!dirty) savedIdentity.value = identity
 }, { immediate: true })
 useWorkflowIdentitySource(computed(() => leavingIdentity.value ? savedIdentity.value : documentIdentity.value))
-const completedInstances = ref<CanvasExecution[]>([])
-const completedRunId = ref<string | null>(null)
-const liveInstances = ref<CanvasExecution[]>([])
-const liveRunId = ref<string | null>(null)
-const liveVersion = ref<number | null>(null)
-const liveActive = ref(false)
-function clearLive(): void { liveInstances.value = []; liveRunId.value = null; liveVersion.value = null; liveActive.value = false }
-function updateLive(state: { instances: CanvasExecution[]; runId: string | null; workflowVersion: number | null; active: boolean }): void {
-  if (state.runId && state.runId !== completedRunId.value) {
-    completedRunId.value = null
-    completedInstances.value = []
-  }
-  liveInstances.value = state.instances
-  liveRunId.value = state.runId
-  liveVersion.value = state.workflowVersion
-  liveActive.value = state.active
-}
 const taskController = useWorkflowTaskRun({
   workflowId: () => route.name === 'workflow-design' ? String(route.params.workflowId ?? '') : '',
   blocked: () => designer.publicationRefreshRequired.value || isDirty.value || isSaving.value || isValidating.value || edgeDraftBlocked.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value,
-  onExecuted: result => { completedRunId.value = result.run_id },
-  onLive: updateLive,
 })
 const runAudit = useWorkflowRunAudit(()=>String(route.params.workflowId ?? ''),()=>taskController.rootRunId.value)
-watch(completedRunId, () => { completedInstances.value = [] })
-let applyingSnippet = false
-watch([() => definition.value?.workflow_id, () => definition.value?.version, isDirty], () => {
-  if (applyingSnippet) return
-  completedRunId.value = null; completedInstances.value = []
-}, { flush: 'sync' })
+const liveRunId = taskController.rootRunId
+const liveInstances = taskController.instances
+const liveVersion = taskController.workflowVersion
+const liveActive = taskController.loading
+const instanceFilter = ref<string | null>(null)
+watch(liveRunId,()=>{instanceFilter.value=null},{flush:'sync'})
+const liveTree = computed(() => {
+  if (!liveRunId.value || liveVersion.value === null || !taskController.definition.value) return []
+  return [{run_id:liveRunId.value,workflow_id:taskController.definition.value.workflow_id,workflow_version:liveVersion.value,parent_run_id:null as string|null,parent_node_key:null as string|null,status:'running' as const},
+    ...[...new Map(liveInstances.value.filter(i=>i.run_id!==liveRunId.value).map(i=>[i.run_id,{run_id:i.run_id,workflow_id:'',workflow_version:0,parent_run_id:i.parent_run_id,parent_node_key:i.parent_node_key,status:i.status}])).values()]]
+})
+const runInstances = computed(() => {
+  const current=definition.value, source=taskController.definition.value, root=liveRunId.value
+  const map=(i:CanvasExecution, rows:typeof liveTree.value, version:number|null):CanvasExecution=>({...i,canvas_key:current&&root?verifiedCanvasKey(i,source,version,current,root,rows):null})
+  const auditVersion=runAudit.tree.value.find(r=>r.run_id===root)?.workflow_version ?? null
+  return [...liveInstances.value.map(i=>map(i,liveTree.value,liveVersion.value)),...runAudit.instances.value.map(i=>map(i,runAudit.tree.value,auditVersion))]
+})
+const canvasExecutions = computed(()=>runInstances.value.filter(i=>i.canvas_key!==null))
+const visibleRunInstances = computed(()=>instanceFilter.value===null?runInstances.value:runInstances.value.filter(i=>i.canvas_key===instanceFilter.value))
+const selectedExecutionKey = computed(()=>runInstances.value.find(i=>sameInstance(instanceKey(i),runAudit.selectedInstance.value))?.canvas_key ?? null)
+async function selectRunInstance(key:RunInstanceKey):Promise<void> {
+  const current=routeLoadGeneration
+  if(!await requestInspector({kind:'run'}) || current!==routeLoadGeneration)return
+  const instance=runInstances.value.find(i=>sameInstance(instanceKey(i),key))
+  if(!instance)return
+  if(workspace.value?.exclusivePanels)bottomOpen.value=false
+  runAudit.selectInstance(key)
+  if(instance.canvas_key)canvas.value?.focusNode(instance.canvas_key,false)
+}
+async function openNodeExecutions(key:string):Promise<void> {
+  const current=routeLoadGeneration
+  if(!await requestInspector({kind:'run'}) || current!==routeLoadGeneration)return
+  if(workspace.value?.exclusivePanels)bottomOpen.value=false
+  instanceFilter.value=key
+  const matches=runInstances.value.filter(i=>i.canvas_key===key)
+  if(matches.length===1)await selectRunInstance(instanceKey(matches[0]!))
+  else runAudit.selectInstance(null)
+}
 const nodeAdvancedJsonOpen = ref(false)
 function restoreNodeAdvancedFocus(): void {
   void nextTick(() => {
@@ -366,8 +380,7 @@ const snippet = useWorkflowSnippet({
   capture: () => definition.value ? { definition: definition.value, selectedNodeKeys: selectedNodeKeys.value, canEdit: canEdit.value,
     inputReady: snippetInputReady.value, anchor: pendingPasteAnchor ?? canvas.value?.getAnchor?.() ?? { x: 0, y: 0 } } : null,
   applyPatch: (patch, anchor) => {
-    applyingSnippet = true
-    try { designer.applySnippetPatch(patch, anchor) } finally { applyingSnippet = false; pendingPasteAnchor = null }
+    try { designer.applySnippetPatch(patch, anchor) } finally { pendingPasteAnchor = null }
   },
 })
 function onSelectionChange(keys: string[]): void { selectedNodeKeys.value = keys.filter(key => key !== 'END' && definition.value?.nodes.some(node => node.key === key)) }
@@ -935,7 +948,6 @@ function resetRouteDraft(): void {
   cancelNodeDeletion()
   deletionIssues.value = []
   fieldDrafts.reset()
-  clearLive()
   jsonInvalid.value = false
   nodeJsonInvalid.value = false
   outputSemanticInvalid.value = false
@@ -950,8 +962,6 @@ function resetRouteDraft(): void {
   adjustLoopKey.value = null
   adjacentSource.value = null
   pickerOpen.value = false
-  completedRunId.value = null
-  completedInstances.value = []
 }
 
 watch(() => [route.name, route.params.workflowId] as const, ([name, workflowId]) => {
@@ -1001,7 +1011,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
           </div>
         </details>
       </div>
-    <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :task-controller="taskController" task-dock @request-task="openTask" :can-edit="canEdit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDraftBlocked || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="designer.refreshPublished()" @issue="onLocatedIssueClick($event)" />
+    <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :task-controller="taskController" task-dock @request-task="openTask" :can-edit="canEdit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDraftBlocked || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @busy="actionsBusy = $event" @published="designer.refreshPublished()" @issue="onLocatedIssueClick($event)" />
     </div>
     <button v-if="fieldIssues.length || jsonInvalid || nodeJsonInvalid || draftBlockers.length" type="button" class="designer-problems" data-testid="workspace-problems" @click="showStructure(); issuesExpanded = true">问题 · {{ fieldIssues.length + Number(jsonInvalid) + Number(nodeJsonInvalid) + draftBlockers.length }}</button>
     <p v-if="designer.publicationRefreshRequired.value" role="alert" data-testid="publication-refresh-required">发布已完成，正文状态待刷新。<button class="app-btn app-btn--secondary" :disabled="isSaving" @click="designer.refreshPublished()">重试刷新</button></p>
@@ -1011,14 +1021,14 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
     <p v-if="isNewMode" data-testid="debug-create-first">临时调试前请先创建并保存工作流一次。</p>
 
 
-    <WorkflowWorkspace ref="workspace" :right-open="rightOpen" :right-title="rightTitle" @update:right-open="requestRightOpen" :bottom-open="bottomOpen" @update:bottom-open="requestBottomOpen" :bottom-available="!!(completedRunId || liveRunId)">
+    <WorkflowWorkspace ref="workspace" :right-open="rightOpen" :right-title="rightTitle" @update:right-open="requestRightOpen" :bottom-open="bottomOpen" @update:bottom-open="requestBottomOpen" :bottom-available="!!liveRunId">
       <template #canvas>
-      <WorkflowCanvas ref="canvas" :topology-target="topologyTarget" :adjust-loop-key="adjustLoopKey" @adjust-loop="adjustLoop" @adjacent-add="onAdjacentAdd" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="canvasNodes" :edges="canvasEdges" :readonly="!!pendingMembership || designer.publicationRefreshRequired.value || edgeDraftBlocked || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid" @delete-nodes="requestNodeDeletion" @update:nodes="onCanvasNodes" @update:edges="onCanvasEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu">
+      <WorkflowCanvas ref="canvas" :topology-target="topologyTarget" :adjust-loop-key="adjustLoopKey" @adjust-loop="adjustLoop" @adjacent-add="onAdjacentAdd" @selection-change="onSelectionChange" :executions="canvasExecutions" :selected-execution-key="selectedExecutionKey" @select-execution="openNodeExecutions" :nodes="canvasNodes" :edges="canvasEdges" :readonly="!!pendingMembership || designer.publicationRefreshRequired.value || edgeDraftBlocked || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid" @delete-nodes="requestNodeDeletion" @update:nodes="onCanvasNodes" @update:edges="onCanvasEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu">
         <template #branches><BranchPanel v-if="definition" :definition="definition" :revision="designer.revision.value" :source="selectedNodeId" :readonly="topologyReadonly || edgeDraftBlocked || !!pendingAdd" @reorder="reorderBranches" @edit="editBranch" @remove="removeBranch" /></template>
       </WorkflowCanvas>
       </template>
       <template #right>
-      <TaskRunPanel v-if="taskController.definition.value || inspectorTarget.kind === 'run'" v-show="inspectorTarget.kind === 'run'" :inert="inspectorTarget.kind !== 'run' || undefined" :controller="taskController" :audit="runAudit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDraftBlocked || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" :current-definition="definition" />
+      <TaskRunPanel v-if="taskController.definition.value || inspectorTarget.kind === 'run'" v-show="inspectorTarget.kind === 'run'" :inert="inspectorTarget.kind !== 'run' || undefined" :controller="taskController" :audit="runAudit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDraftBlocked || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" :current-definition="definition" :instances="visibleRunInstances" :instance-filter="instanceFilter" @all-instances="instanceFilter = null" @select-instance="selectRunInstance" />
       <section v-show="inspectorTarget.kind === 'edge'" :inert="inspectorTarget.kind !== 'edge' || undefined">
 <ConditionEdgePanel v-if="selectedEdge" ref="edgePanel" :key="selectedEdgeId!" :revision="designer.revision.value" :edge="selectedEdge" :definition="definition ?? undefined" :catalog="catalog" :consumer="{ node_key: selectedEdge.source, field_path: ['edges', selectedEdgeId?.replace('v2-edge-', '') ?? '', 'condition'], phase: 'edge-condition', binding_mode: 'ref' }" :node-names="definition?.nodes.map(n => ({ key: n.key, name: nodeLabelOf(definition, n.key) })) ?? []" :readonly="topologyReadonly" @apply="applyEdgeDraft" />
         <button v-if="selectedEdge" class="app-btn app-btn--danger" :disabled="topologyReadonly || edgeDraftBlocked" @click="removeEdge">删除边</button>
@@ -1094,7 +1104,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
       </div>
       </template>
       <template #bottom>
-    <WorkflowRunOverlay v-if="(completedRunId || liveRunId) && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId ?? liveRunId!" :live-instances="liveInstances" :live-version="liveVersion" :live-active="liveActive" :node-names="Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)]))" @loaded="completedInstances = $event" @select-node="onSelectNode" />
+    <WorkflowRunOverlay v-if="liveRunId && definition" :run-id="liveRunId" :audit="runAudit" :instances="runInstances" :live-version="liveVersion" :live-active="liveActive" :selected-instance="runAudit.selectedInstance.value" :node-names="Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)]))" @select-instance="selectRunInstance" />
       </template>
     </WorkflowWorkspace>
     <WorkflowAdvancedJsonDialog :open="advancedJsonOpen" :text="jsonText" :invalid="jsonInvalid" :readonly="!canEdit || isSaving || designer.publicationRefreshRequired.value" @request-close="advancedJsonOpen = false" @restore-focus="restoreAdvancedFocus" @input="onDocumentInput" @draft-input="onDraftInputCapture" @draft-change="onDraftInputCapture">
