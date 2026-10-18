@@ -33,11 +33,13 @@ export function useWorkflowTaskRun(options: { workflowId: () => string; blocked?
   const instances = ref<CanvasExecution[]>([])
   const recovery = ref(false)
   interface StoredTask { taskId: string; workflowId: string; runId: string; workflowVersion: number | null; ownerId: number }
+  let ownedTask: StoredTask | null = null
   function storageKey(id: string): string { return `workflow-task:${id}` }
   function rememberTask(id: string): void {
     const ownerId = getUser()?.id
     if (!taskId || !rootRunId.value || ownerId == null) return
-    try { sessionStorage.setItem(storageKey(id), JSON.stringify({ taskId, workflowId: id, runId: rootRunId.value, workflowVersion: workflowVersion.value, ownerId })) }
+    ownedTask = { taskId, workflowId: id, runId: rootRunId.value, workflowVersion: workflowVersion.value, ownerId }
+    try { sessionStorage.setItem(storageKey(id), JSON.stringify(ownedTask)) }
     catch { /* private browsing or storage quota */ }
   }
   function forgetTask(id: string): void {
@@ -105,6 +107,7 @@ export function useWorkflowTaskRun(options: { workflowId: () => string; blocked?
       if (pollTimer) clearInterval(pollTimer)
       pollTimer = null
     }
+    if (event.replay_incomplete) showRecovery()
     publishLive(!done && !recovery.value)
   }
   const runParents = new Map<string, { parentRunId: string; parentNodeKey: string; rootCanvasKey: string }>()
@@ -114,11 +117,10 @@ export function useWorkflowTaskRun(options: { workflowId: () => string; blocked?
       cursor = createContiguousTaskCursor(event.task_id, -1, handleFrame)
     }
     if (cursor) cursor.accept(event)
-    if (event.replay_incomplete) showRecovery()
   }
-  async function restoreTask(id: string, current: number): Promise<void> {
-    let saved: StoredTask | null = null
-    try { saved = JSON.parse(sessionStorage.getItem(storageKey(id)) ?? 'null') as StoredTask | null }
+  async function restoreTask(id: string, current: number, own?: StoredTask | null): Promise<void> {
+    let saved: StoredTask | null = own ?? null
+    try { if (own === undefined) saved = JSON.parse(sessionStorage.getItem(storageKey(id)) ?? 'null') as StoredTask | null }
     catch { forgetTask(id); return }
     if (!saved) return
     if (saved.workflowId !== id || saved.ownerId == null || saved.ownerId !== getUser()?.id
@@ -135,11 +137,12 @@ export function useWorkflowTaskRun(options: { workflowId: () => string; blocked?
         forgetTask(id)
         return
       }
+      ownedTask = saved
       // Authorization precedes projection. Replay from zero so displayed state and cursor agree.
       for (const event of response.events) acceptFrame(event)
       if (!cursor && response.run_id === saved.runId) {
         rootRunId.value = saved.runId
-        workflowVersion.value = saved.workflowVersion
+        workflowVersion.value = null
       }
       if (!cursor) {
         if (rootRunId.value) showRecovery()
@@ -155,9 +158,11 @@ export function useWorkflowTaskRun(options: { workflowId: () => string; blocked?
       try {
         const rows = await getWorkflowRunTree(id, saved.runId, readAbort?.signal)
         if (current !== generation) return
-        if (rows.some(row => row.run_id === saved.runId && row.workflow_id === id)) {
+        const root = rows.find(row => row.run_id === saved.runId && row.workflow_id === id)
+        if (root) {
+          ownedTask = saved
           rootRunId.value = saved.runId
-          workflowVersion.value = saved.workflowVersion
+          workflowVersion.value = root.workflow_version
           tree.value = rows
           showRecovery()
           return
@@ -174,17 +179,17 @@ export function useWorkflowTaskRun(options: { workflowId: () => string; blocked?
       const polledTaskId = taskId
       try {
         const response = await fetchTaskStreamUpdates(id, polledTaskId, cursor.nextCursor, readAbort?.signal)
-        if (current !== generation || taskId !== polledTaskId || !cursor) return
+        if (current !== generation || taskId !== polledTaskId || !cursor || done) return
         for (const event of response.events) acceptFrame(event)
         if (response.replay_incomplete || response.replay_state === 'incomplete') { showRecovery(); return }
         if (response.replay_state === 'complete' && response.status !== 'running' && !done) showRecovery()
-      } catch { if (current === generation && taskId === polledTaskId) showRecovery() }
+      } catch { if (current === generation && taskId === polledTaskId && !done) showRecovery() }
       finally { if (current === generation) pollInFlight = false }
     }, 1000)
   }
 
   function reset(): void {
-    generation++; releaseDelivery(); opening = null; publishedResult = null
+    generation++; releaseDelivery(); opening = null; publishedResult = null; ownedTask = null
     runParents.clear(); rootRunId.value = null; workflowVersion.value = null; done = false
     deliveryStatus.value = 'pending'; treeLoading.value = false; instances.value = []; recovery.value = false
     definition.value = null; result.value = null; tree.value = null; issues.value = []; values.value = {}; error.value = ''; loading.value = false; definitionLoading.value = false
@@ -195,7 +200,7 @@ export function useWorkflowTaskRun(options: { workflowId: () => string; blocked?
     if (opening) return opening
     const current = generation; const id = options.workflowId()
     if (!id) return Promise.resolve()
-    definitionLoading.value = true
+    definitionLoading.value = true; error.value = ''
     readAbort = new AbortController()
     opening = (async () => {
       try {
@@ -236,7 +241,7 @@ export function useWorkflowTaskRun(options: { workflowId: () => string; blocked?
     if (disposed || definitionLoading.value || loading.value) return
     stopDelivery(); const current = generation
     done = false; recovery.value = false; loading.value = true; readAbort = new AbortController()
-    await restoreTask(options.workflowId(), current)
+    await restoreTask(options.workflowId(), current, ownedTask)
     if (current === generation && !cursor) { loading.value = false; recovery.value = true }
   }
   watch(options.workflowId, reset, { flush: 'sync' })
@@ -247,11 +252,17 @@ export function useWorkflowTaskRun(options: { workflowId: () => string; blocked?
     const inputs: Record<string, unknown> = {}
     issues.value = []
     error.value = ''
+    for (const field of definition.value.inputs) {
+      const raw = values.value[field.key] ?? ''
+      if (raw === '' && !field.required) continue
+      try { inputs[field.key] = field.type === 'str' ? raw : JSON.parse(raw) }
+      catch { error.value = `${field.key}: 请输入有效 JSON 值`; return }
+    }
     result.value = null
     tree.value = null
     treeLoading.value = false
     forgetTask(options.workflowId())
-    publishedResult = null
+    publishedResult = null; ownedTask = null
     releaseDelivery()
     runParents.clear()
     instances.value = []
@@ -260,12 +271,6 @@ export function useWorkflowTaskRun(options: { workflowId: () => string; blocked?
     workflowVersion.value = null
     done = false
     deliveryStatus.value = 'pending'
-    for (const field of definition.value.inputs) {
-      const raw = values.value[field.key] ?? ''
-      if (raw === '' && !field.required) continue
-      try { inputs[field.key] = field.type === 'str' ? raw : JSON.parse(raw) }
-      catch { error.value = `${field.key}: 请输入有效 JSON 值`; return }
-    }
     const current = ++generation
     const id = options.workflowId()
     abort = new AbortController()

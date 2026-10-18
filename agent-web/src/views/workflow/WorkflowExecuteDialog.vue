@@ -15,6 +15,6 @@ onBeforeUnmount(() => { if (owned) emit('closed') })
 </script>
 <template>
   <el-dialog :model-value="modelValue" title="Task 试运行" width="min(720px, calc(100vw - 32px))" @update:model-value="emit('update:modelValue', $event)">
-    <TaskRunView :controller="controller" :blocked="blocked" />
+    <TaskRunView :controller="controller" :blocked="blocked" :hide-continues="!owned" />
   </el-dialog>
 </template>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowTaskRunController } from '@/composables/useWorkflowTaskRun'
-const props = withDefaults(defineProps<{ controller: WorkflowTaskRunController; blocked?: boolean }>(), { blocked: false })
+const props = withDefaults(defineProps<{ controller: WorkflowTaskRunController; blocked?: boolean; hideContinues?: boolean }>(), { blocked: false, hideContinues: false })
 const { definition, values, result, issues, error, definitionLoading, loading, tree, treeLoading, deliveryStatus, recovery, rootRunId, workflowVersion, execute, openTree, stopDelivery, resume, reloadInputs } = props.controller
 </script>
 <template>
@@ -32,7 +32,7 @@ const { definition, values, result, issues, error, definitionLoading, loading, t
     </ul>
 
 <button v-if="loading" class="app-btn app-btn--secondary" data-testid="task-stop-delivery" @click="stopDelivery">停止接收</button>
-<p>隐藏视图继续接收；停止接收不等于服务端取消。</p>
+<p>{{ hideContinues ? '隐藏视图继续接收' : '关闭弹窗结束本次接收，重开后经授权恢复' }}；停止接收不等于服务端取消。</p>
 <button class="app-btn app-btn--secondary" data-testid="task-reload-inputs" :disabled="loading || definitionLoading" @click="reloadInputs">重新读取输入契约（保留输入）</button>
 <button v-if="recovery" class="app-btn app-btn--secondary" data-testid="task-resume" :disabled="loading" @click="resume">恢复接收已有任务</button>
 </section>

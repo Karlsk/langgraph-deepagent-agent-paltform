@@ -66,3 +66,26 @@ it('explicitly reloads changed input declarations while retaining raw input and 
 it('restored active delivery remains running and cannot start a duplicate task',async()=>{
  vi.useFakeTimers();sessionStorage.setItem('workflow-task:rich',JSON.stringify({taskId:'task',workflowId:'rich',runId:'root',workflowVersion:8,ownerId:5}));api.fetchTaskStreamUpdates.mockResolvedValueOnce({events:[init()],status:'running',run_id:'root',replay_state:'pending'});const {run}=setup();await run.open();expect(run.loading.value).toBe(true);await run.execute();expect(api.streamTask).not.toHaveBeenCalled();expect(vi.getTimerCount()).toBe(1)
 })
+it('resumes its own task after a second controller overwrites shared storage',async()=>{
+ const a=setup();await a.run.open();a.run.values.value.query='{}';void a.run.execute();await flushPromises();receive(frame(1,'task_result',{run_id:'root',workflow_version:8,outputs:{answer:'A'}}));a.run.stopDelivery()
+ const b=setup();await b.run.open();b.run.values.value.query='{}';api.streamTask.mockImplementationOnce(async (_id,_input,cb)=>{cb(frame(0,'task_init',{task_id:'task-B',run_id:'root-B',workflow_version:8}));return new Promise(()=>{})});void b.run.execute();await flushPromises()
+ api.fetchTaskStreamUpdates.mockResolvedValueOnce({events:[init(),frame(1,'task_result',{run_id:'root',workflow_version:8,outputs:{answer:'A'}}),frame(2,'done',{status:'success'})],run_id:'root',status:'done',replay_state:'complete'});await a.run.resume();expect(api.fetchTaskStreamUpdates.mock.calls.at(-1)?.[1]).toBe('task');expect(a.run.rootRunId.value).toBe('root');expect(a.run.result.value?.outputs.answer).toBe('A')
+})
+it('keeps a local invalid retry error when the prior successful stream resolves late',async()=>{
+ let finish!:()=>void;api.streamTask.mockImplementationOnce(async (_id,_input,cb)=>{receive=cb;cb(init());return new Promise<void>(resolve=>{finish=resolve})});const {run}=setup();await run.open();run.values.value.query='{}';void run.execute();await flushPromises();receive(frame(1,'task_result',{run_id:'root',workflow_version:8,outputs:{answer:42}}));receive(frame(2,'done',{status:'success'}));run.values.value.query='{';await run.execute();finish();await flushPromises();expect(run.error.value).toContain('请输入有效 JSON');expect(api.streamTask).toHaveBeenCalledTimes(1)
+})
+it.each(['reject','incomplete'])('does not downgrade complete success after late poll %s',async outcome=>{
+ vi.useFakeTimers();let resolve!:(r:unknown)=>void;let reject!:(r:unknown)=>void;api.fetchTaskStreamUpdates.mockReturnValueOnce(new Promise((ok,fail)=>{resolve=ok;reject=fail}));const {run}=setup();await run.open();run.values.value.query='{}';void run.execute();await flushPromises();receive(frame(2,'done',{status:'success'}));await vi.advanceTimersByTimeAsync(1000);receive(frame(1,'task_result',{run_id:'root',workflow_version:8,outputs:{answer:42}}));if(outcome==='reject')reject(new Error('late'));else resolve({events:[],replay_incomplete:true,status:'running',replay_state:'incomplete'});await flushPromises();expect(run.recovery.value).toBe(false);expect(run.deliveryStatus.value).toBe('success');expect(vi.getTimerCount()).toBe(0)
+})
+it('ignores foreign replay flags without stopping its gap polling',async()=>{
+ vi.useFakeTimers();const {run}=setup();await run.open();run.values.value.query='{}';void run.execute();await flushPromises();receive(frame(2,'done',{status:'success'}));receive(frame(1,'error',{task_id:'foreign-task',replay_incomplete:true}));expect(run.recovery.value).toBe(false);expect(run.loading.value).toBe(true);expect(vi.getTimerCount()).toBe(1)
+})
+it('takes expired-buffer version evidence from the authorized root audit',async()=>{
+ sessionStorage.setItem('workflow-task:rich',JSON.stringify({taskId:'task',workflowId:'rich',runId:'root',workflowVersion:7,ownerId:5}));api.fetchTaskStreamUpdates.mockRejectedValueOnce(new Error('expired'));api.getWorkflowRunTree.mockResolvedValueOnce([{run_id:'root',workflow_id:'rich',workflow_version:8,parent_run_id:null,status:'success'}]);const {run}=setup();await run.open();expect(run.workflowVersion.value).toBe(8);expect(run.definition.value?.version).toBe(7)
+})
+it('clears a failed initial load error on a successful retry',async()=>{
+ api.getWorkflow.mockRejectedValueOnce(new Error('offline'));const {run}=setup();await run.open();expect(run.error.value).toContain('无法加载');await run.open();expect(run.definition.value).not.toBeNull();expect(run.error.value).toBe('')
+})
+it('explains that the list-owned dialog ends receipt when closed',async()=>{
+ const w=mount(ExecuteDialog,{props:{modelValue:true,workflowId:'rich'},global:{stubs:{ElDialog:{template:'<div><slot /></div>'}}}});await flushPromises();expect(w.text()).toContain('关闭弹窗结束本次接收');expect(w.text()).not.toContain('隐藏视图继续接收');w.unmount()
+})

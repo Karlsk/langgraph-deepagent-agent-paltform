@@ -109,8 +109,9 @@ async function openChat(app: AgentAppRow): Promise<void> {
   finally { sessionLoading.value = false }
 }
 /** 右键菜单等外部入口复用「Task 试运行」；守卫与按钮一致。 */
+const taskEntryBlocked = computed(() => (props.blocked && !props.taskController?.rootRunId.value) || publishing.value)
 function openExecute(): void {
-  if (props.definition.kind !== 'task' || props.blocked || publishing.value) return
+  if (props.definition.kind !== 'task' || taskEntryBlocked.value) return
   executeVisible.value = true
 }
 onBeforeUnmount(() => { generation++; if (publishing.value) { publishing.value = false; emit('busy', false) } })
@@ -131,7 +132,7 @@ defineExpose({ openExecute })
           <button class="app-btn app-btn--secondary" data-testid="versions-prev" :disabled="page <= 1 || historyLoading" @click="loadVersions(page - 1)">上一页</button><span>第 {{ page }} 页 · {{ total }} 个版本</span><button class="app-btn app-btn--secondary" data-testid="versions-next" :disabled="page * 20 >= total || historyLoading" @click="loadVersions(page + 1)">下一页</button>
         </section>
       </div></details>
-      <button v-if="definition.kind === 'task'" class="app-btn app-btn--secondary" data-testid="open-task" :disabled="blocked || publishing" @click="openExecute">Task 试运行</button>
+      <button v-if="definition.kind === 'task'" class="app-btn app-btn--secondary" data-testid="open-task" :disabled="taskEntryBlocked" @click="openExecute">Task 试运行</button>
     </div>
     <details v-if="blocked || published || issues.length" class="workflow-actions__popover workflow-actions__feedback" :open="issues.length > 0 || !!published"><summary>{{ issues.length ? `${issues.length} 个问题` : published ? `已发布 v${published.version}` : '请先保存' }}</summary><div class="workflow-actions__panel">
       <p v-if="blocked">请先保存有效的编辑内容，再发布或试运行。</p>
