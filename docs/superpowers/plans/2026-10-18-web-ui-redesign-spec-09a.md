@@ -1,6 +1,6 @@
 # Web UI Spec09A 运行控制器实施计划
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. 继承当前会话实施方式，阶段结束一次独立整段复核；修复后只针对修复复核。
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking. 继承当前会话实施方式，阶段结束一次独立整段复核；修复后只针对修复复核。
 
 **Goal:** 将已保存Task的控制与展示分开，使设计器隐藏视图继续接收，列表弹窗仍在关闭时清理。
 
@@ -39,10 +39,10 @@
 
 `WorkflowExecuteDialog`原`modelValue/workflowId`和`executed/live/closed`接口保留，增加可选`controller?: WorkflowTaskRunController`。未提供时wrapper创建并拥有控制器，关闭/换ID/销毁清理；提供时仅控制展示，不清外部控制器。只有控制器创建者注册onExecuted/onLive回调，外部wrapper不重复转发同一结果。GET包装只给本任务实际使用的getWorkflow/updates/runTree添加可选signal，wire不变。
 
-- [ ] RED：新controller无组件挂载也可运行；open两次只GET/restore一次；隐藏/纯视图卸载保留请求；stop与scope dispose拒绝迟到success/error/finally。列表关闭仍abort，原props/events及恢复测试保留。
-- [ ] RED：Review Focus1/2/3/5，fake timers验证连续缺口/重复/非法task身份、单timer/pollInFlight、交付失败但结果保留、其他owner拒绝、buffer过期授权audit恢复；真正停止后旧timer不可重启。
-- [ ] 提取原控制逻辑，不新写SSE状态机；导出纯视图并精简wrapper。保留错误、input解析、运行树、父子实例和既有审计日志；API可选signal仅本地上下文。
-- [ ] GREEN：运行controller、execute-v2、v2-task-stream、p6-sse-cross-path、API相关测试及`npm --prefix agent-web run type-check`；记录有效RED与退出码。本地commit `refactor(web): extract task run controller from execute dialog`。
+- [x] RED：新controller无组件挂载也可运行；open两次只GET/restore一次；隐藏/纯视图卸载保留请求；stop与scope dispose拒绝迟到success/error/finally。列表关闭仍abort，原props/events及恢复测试保留。
+- [x] RED：Review Focus1/2/3/5，fake timers验证连续缺口/重复/非法task身份、单timer/pollInFlight、交付失败但结果保留、其他owner拒绝、buffer过期授权audit恢复；真正停止后旧timer不可重启。
+- [x] 提取原控制逻辑，不新写SSE状态机；导出纯视图并精简wrapper。保留错误、input解析、运行树、父子实例和既有审计日志；API可选signal仅本地上下文。
+- [x] GREEN：运行controller、execute-v2、v2-task-stream、p6-sse-cross-path、API相关测试及`npm --prefix agent-web run type-check`；记录有效RED与退出码。本地commit `refactor(web): extract task run controller from execute dialog`。
 
 ## Task 2：设计器所有权与版本差异（UI09R-C；R09-02/04）
 
@@ -50,23 +50,25 @@
 
 **Interfaces:** Actions增加可选`taskController?: WorkflowTaskRunController`，默认仍拥有原弹窗入口；`openExecute():void`与Task按钮统一调用同一blocked/publishing/kind守卫。设计器页面创建控制器，onExecuted/onLive沿现有文档run展示入口，传给Actions/dialog；关闭外部dialog只隐藏，不emit停止清空运行，页面销毁/换ID才清理。独立停止接收按钮准确命名，重新显示不重请求。controller源版本是`definition.version`，实际`workflowVersion`由同一根run的task_init/run_started/result及有权audit更新，其他run响应不能冒充根版本，差异为只读computed，不覆盖原values。
 
-- [ ] RED：执行→隐藏dialog→编辑设置→重开仍同task、原输入/结果，监听/补读timer数量不增；stop/离页/换ID清理且标签不称取消；Actions两种入口都检查dirty/invalid，不PUT/POST。
-- [ ] RED：Review Focus1/3/4：GETv7后外部保存v8，实际task_init/result/auditv8显示差异且输入仍源v7；422保留原文；晚到旧版本/错误/加载不可覆盖新ID；恢复旧v7而GETv8不伪造一致。业务结果与done交付终态分别显示。
-- [ ] 页面接外部controller并保持原普通dialog展示，无结果tabs/实例画布选择。有效输入/隐藏不改DSL、history、存储字段或现有Chat App pin语义；审计读取不自动成为重执行。
-- [ ] GREEN：task-controller-cross-path、workspace-actions、publish、execute、inspector、原Task输入/恢复回归及type-check；本地commit `feat(web): own task delivery at the designer page`。
+- [x] RED：执行→隐藏dialog→编辑设置→重开仍同task、原输入/结果，监听/补读timer数量不增；stop/离页/换ID清理且标签不称取消；Actions两种入口都检查dirty/invalid，不PUT/POST。
+- [x] RED：Review Focus1/3/4：GETv7后外部保存v8，实际task_init/result/auditv8显示差异且输入仍源v7；422保留原文；晚到旧版本/错误/加载不可覆盖新ID；恢复旧v7而GETv8不伪造一致。业务结果与done交付终态分别显示。
+- [x] 页面接外部controller并保持原普通dialog展示，无结果tabs/实例画布选择。有效输入/隐藏不改DSL、history、存储字段或现有Chat App pin语义；审计读取不自动成为重执行。
+- [x] GREEN：task-controller-cross-path、workspace-actions、publish、execute、inspector、原Task输入/恢复回归及type-check；本地commit `feat(web): own task delivery at the designer page`。
 
 ## Task 3：09A独立验收与前置门禁（UI09R-D；验收1–5）
 
 **Files:** 更新09A spec、导航、agent-web README及本计划；新`docs/changelog/web-ui-redesign/spec-09a-verification.md`。原始证据/唯一账本`docs/changelog/web-ui-redesign/evidence/spec-09a/`，09阶段引用同一账本，不另建矛盾进度源。
 
-- [ ] 新fake仅合成任务：双主题×1440/1280/1920/768输入可读，主动断流/乱序缺口/结果后交付失败、隐藏接收/明确停止/离页、恢复授权与外部保存版本差异、列表关闭恢复、dirty不POST/PUT；console/network及timer/请求次数有证据，停服务仅清拥有的PID/端口/标签页。
-- [ ] 最终一次全量`npm --prefix agent-web run test -- --coverage --coverage.provider=v8 --coverage.reporter=text --coverage.reporter=json-summary --coverage.reporter=json --reporter=default --reporter=json --maxWorkers=2`，reportsDirectory/outputFile写本地evidence；顺序type-check/build。每个触及生产模块行≥80%，记录函数/分支及>5s慢项；无Python改动/历史兼容/真实DB为有依据N/A。
-- [ ] 一次fresh-context独立复核本阶段完整范围与五项Review Focus，集中TDD修复重要问题并重跑受影响检查，后续只修复范围复核。保存所有裁决/Declined原因与代价，阻断未清不能开09。
-- [ ] 删除自己的临时记录前先归档命令、映射、评审与指纹；按rdp-imp验收交接规则执行rdp-verification，逐项R09-01..04、UI09R-A..D及验收1..5全部PASS或有依据N/A，更新spec/报告/导航/计划并本地commit。
-- [ ] 仅门禁关闭后启动[09计划](2026-10-18-web-ui-redesign-spec-09.md)，继续同分支；不push/merge/deploy，不删除evidence或用户数据。
+- [x] 新fake仅合成任务：双主题×1440/1280/1920/768输入可读，主动断流/乱序缺口/结果后交付失败、隐藏接收/明确停止/离页、恢复授权与外部保存版本差异、列表关闭恢复、dirty不POST/PUT；console/network及timer/请求次数有证据，停服务仅清拥有的PID/端口/标签页。
+- [x] 最终一次全量`npm --prefix agent-web run test -- --coverage --coverage.provider=v8 --coverage.reporter=text --coverage.reporter=json-summary --coverage.reporter=json --reporter=default --reporter=json --maxWorkers=2`，reportsDirectory/outputFile写本地evidence；顺序type-check/build。每个触及生产模块行≥80%，记录函数/分支及>5s慢项；无Python改动/历史兼容/真实DB为有依据N/A。
+- [x] 一次fresh-context独立复核本阶段完整范围与五项Review Focus，集中TDD修复重要问题并重跑受影响检查，后续只修复范围复核。保存所有裁决/Declined原因与代价，阻断未清不能开09。
+- [x] 删除自己的临时记录前先归档命令、映射、评审与指纹；按rdp-imp验收交接规则执行rdp-verification，逐项R09-01..04、UI09R-A..D及验收1..5全部PASS或有依据N/A，更新spec/报告/导航/计划并本地commit。
+- [x] 仅门禁关闭后启动[09计划](2026-10-18-web-ui-redesign-spec-09.md)，继续同分支；不push/merge/deploy，不删除evidence或用户数据。
 
 ## 自检与审阅状态
 
 UI09R-A→1/2，B→1，C→2，D→3；R09-01/03→1，02/04→2；验收1→1/2/3，2→1/3，3→2/3，4→1/2/3，5→2/3。五项Review Focus均有所属任务测试，返回字段/方法与下游09消费一致。本计划待用户审阅确认，未启动产品编码。
 
 用户已确认实施两份具体计划；按09A验收门禁后进入09，不再请求重复批准。
+
+最终09A验收通过：源码b7081440，1901/202、type/build及双主题fake浏览器PASS，8项复核发现集中修复，无延期Minor；详见Spec09A验证报告。后续09按已确认计划继续。
