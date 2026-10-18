@@ -47,7 +47,7 @@ it('debug, live events and completed audit reads never create document history',
   api.prepareNodeDebug.mockResolvedValue(preparedFixture())
   api.executeNodeDebug.mockResolvedValue(resultFixture())
   api.getWorkflowRunTree.mockResolvedValue([{ run_id: 'run', workflow_id: 'rich', workflow_version: 7, parent_run_id: null, parent_node_key: null, status: 'success' }])
-  api.getWorkflowRun.mockResolvedValue({ nodes: [{ id: 1, run_id: 'run', node_key: 'fetch', node_type: 'python', status: 'success', iteration_index: 0, sub_run_id: null }] })
+  api.getWorkflowRun.mockResolvedValue({workflow_id:'rich',run_id:'run',root_run_id:'run',execution_logs:[], nodes: [{ id: 1, run_id: 'run', node_key: 'fetch', node_type: 'python', status: 'success', iteration_index: 0, sub_run_id: null }] })
   const w = mount(WorkflowDesignerView, { attachTo: document.body }); await flushPromises()
   const read = () => (w.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value
   const original = read()
@@ -59,8 +59,7 @@ it('debug, live events and completed audit reads never create document history',
   expect(w.get('[data-testid="debug-result"]').text()).toContain('42')
   w.getComponent(WorkflowWorkspace).vm.$emit('update:rightOpen', false); await flushPromises()
   const execution = projectLiveInstance({ type: 'node_finished', run_id: 'run', execution_id: 'e1', node_key: 'fetch', node_type: 'python', status: 'success', iteration_index: 0 })!
-  w.getComponent(WorkflowActionsV2).vm.$emit('live', { instances: [execution], runId: 'run', workflowVersion: 7, active: false }); await flushPromises()
-  w.getComponent(WorkflowActionsV2).vm.$emit('executed', { run_id: 'run' }); await flushPromises()
+  const task=w.getComponent(WorkflowActionsV2).props('taskController')!;task.definition.value=debugDraft();task.rootRunId.value='run';task.workflowVersion.value=7;task.instances.value=[execution];await flushPromises()
   await w.get('[data-testid="load-overlay"]').trigger('click'); await flushPromises()
   expect(w.findAll('[data-testid="audit-instance"]')).toHaveLength(1)
   expect(read()).toBe(original)

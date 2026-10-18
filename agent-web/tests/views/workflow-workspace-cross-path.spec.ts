@@ -51,11 +51,11 @@ it('retains every live invocation and the same overlay while hiding and reopenin
  const w = await render(); const actions = w.getComponent(Actions); const workspace = w.getComponent(Workspace)
  const first = projectLiveInstance({ type: 'node_finished', run_id: 'root', execution_id: 'one', node_key: 'body_a', node_type: 'llm', status: 'failed', iteration_index: 0 })!
  const second = projectLiveInstance({ type: 'node_finished', run_id: 'root', execution_id: 'two', node_key: 'body_a', node_type: 'llm', status: 'success', iteration_index: 1, sub_run_id: 'child' })!
- actions.vm.$emit('live', { instances: [first], runId: 'root', workflowVersion: 7, active: true }); await flushPromises()
+ const task=actions.props('taskController')!;task.definition.value=read();task.rootRunId.value='root';task.workflowVersion.value=7;task.instances.value=[first];await flushPromises()
  const overlay = w.getComponent(Overlay).vm.$; const before = read()
  expect(workspace.props('bottomOpen')).toBe(false)
  for (const open of [true, false, true]) { workspace.vm.$emit('update:bottomOpen', open); await flushPromises() }
- actions.vm.$emit('live', { instances: [first, second], runId: 'root', workflowVersion: 7, active: true }); await flushPromises()
+ task.instances.value=[first,second];await flushPromises()
  expect(w.getComponent(Overlay).vm.$).toBe(overlay); expect(w.getComponent(Actions).vm.$).toBe(actions.vm.$)
  expect(w.findAll('[data-testid="live-instance"]').map(row => row.attributes('data-instance-id'))).toEqual(['root:one', 'root:two'])
  expect(w.text()).toContain('child'); expect(w.text()).toContain('失败 1')
@@ -64,8 +64,8 @@ it('retains every live invocation and the same overlay while hiding and reopenin
 it('discards an old pending audit only when changing workflow, with no residue in the new host', async () => {
  let release!: (value: unknown) => void
  api.getWorkflowRunTree.mockReturnValueOnce(new Promise(resolve => { release = resolve }))
- const w = await render(); w.getComponent(Actions).vm.$emit('live', { instances: [], runId: 'old', workflowVersion: 7, active: false }); await flushPromises()
- await w.get('[data-testid="load-overlay"]').trigger('click')
+ api.getWorkflowRun.mockResolvedValueOnce({workflow_id:'rich',run_id:'old',root_run_id:'old',nodes:[],execution_logs:[]});const w = await render();const task=w.getComponent(Actions).props('taskController')!;task.definition.value=read();task.rootRunId.value='old';task.workflowVersion.value=7;await flushPromises()
+ await w.get('[data-testid="load-overlay"]').trigger('click');await flushPromises()
  useRoute().params.workflowId = 'next'; await flushPromises()
  release([]); await flushPromises()
  expect(read().workflow_id).toBe('next'); expect(w.findComponent(Overlay).exists()).toBe(false)

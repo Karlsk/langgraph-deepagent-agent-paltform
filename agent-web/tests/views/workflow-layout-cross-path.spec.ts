@@ -7,7 +7,7 @@ import App from '@/App.vue'
 import productionRouter from '@/router'
 import { workflowMedia } from '../fixtures/workflow-media'
 import WorkflowActionsV2 from '@/views/workflow/WorkflowActionsV2.vue'
-import WorkflowExecuteDialog from '@/views/workflow/WorkflowExecuteDialog.vue'
+import TaskRunPanel from '@/views/workflow/panel/TaskRunPanel.vue'
 import type { StreamEvent } from '@/types'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 import { cloneWorkflow, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
@@ -83,7 +83,7 @@ it('ignores an old API failure while the current request is still loading',async
  const {wrapper,router}=await renderAt('/workflow/A/api');await router.push('/workflow/B/api');await flushPromises();a.reject(new Error('old failure'));await flushPromises();expect(wrapper.find('[data-testid="api-error"]').exists()).toBe(false);expect(wrapper.text()).toContain('加载中');b.resolve(doc('B'));await flushPromises();expect(wrapper.get('[data-testid="shell-title"]').text()).toBe('Name B');expect(wrapper.get('[data-testid="api-inputs"]').text()).toContain('question_B')
 })
 
-it('keeps designer, actions, running dialog and stream alive through navigation and breakpoint changes',async()=>{
+it('keeps designer, actions, run panel and stream alive through navigation and breakpoint changes',async()=>{
  const media=workflowMedia(false)
  let onFrame!: (event:StreamEvent)=>void
  let finish!:()=>void
@@ -95,13 +95,13 @@ it('keeps designer, actions, running dialog and stream alive through navigation 
  onFrame({type:'task_init',task_id:'t',seq:0,run_id:'root',workflow_version:7})
  const designer=wrapper.findComponent(WorkflowDesignerView).vm.$.uid
  const actions=wrapper.findComponent(WorkflowActionsV2).vm.$.uid
- const dialog=wrapper.findComponent(WorkflowExecuteDialog).vm.$.uid
+ const dialog=wrapper.findComponent(TaskRunPanel).vm.$.uid
  const requests=api.getWorkflow.mock.calls.length
  for(const wide of [false,true,false]){
   media.resize(wide);await flushPromises()
   if(!wide){await wrapper.get('[aria-label="打开工作流导航"]').trigger('click');await flushPromises();await wrapper.get('[data-testid="workflow-navigation-close"]').trigger('click')}
   await flushPromises()
-  expect(wrapper.findComponent(WorkflowDesignerView).vm.$.uid).toBe(designer);expect(wrapper.findComponent(WorkflowActionsV2).vm.$.uid).toBe(actions);expect(wrapper.findComponent(WorkflowExecuteDialog).vm.$.uid).toBe(dialog)
+  expect(wrapper.findComponent(WorkflowDesignerView).vm.$.uid).toBe(designer);expect(wrapper.findComponent(WorkflowActionsV2).vm.$.uid).toBe(actions);expect(wrapper.findComponent(TaskRunPanel).vm.$.uid).toBe(dialog)
  }
  expect(api.getWorkflow).toHaveBeenCalledTimes(requests);expect(api.streamTask).toHaveBeenCalledTimes(1)
  onFrame({type:'task_result',task_id:'t',seq:1,run_id:'root',workflow_version:7,outputs:{answer:'continued'},duration_ms:10});onFrame({type:'done',task_id:'t',seq:2,status:'success'});finish();await flushPromises();expect(wrapper.text()).toContain('continued')
