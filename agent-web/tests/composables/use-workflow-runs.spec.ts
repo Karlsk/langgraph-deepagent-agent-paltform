@@ -5,7 +5,8 @@
  * mock `@/api/workflow`，不触网；「近 N 天」窗口用注入时钟固定。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { effectScope } from 'vue'
+import { effectScope, ref } from 'vue'
+import { flushPromises } from '@vue/test-utils'
 
 import { useWorkflowRuns } from '@/composables/useWorkflowRuns'
 import type { WorkflowRunSummary } from '@/api/workflow'
@@ -75,7 +76,7 @@ describe('useWorkflowRuns 加载与选中', () => {
     const state = setup()
     await state.load()
 
-    expect(apiMock.listWorkflowRuns).toHaveBeenCalledWith('rich', { page: 1, pageSize: 20 })
+    expect(apiMock.listWorkflowRuns).toHaveBeenCalledWith('rich', { page: 1, pageSize: 20 }, expect.any(AbortSignal))
     expect(state.rows.value.map((row) => row.run_id)).toEqual(['r-1', 'r-2'])
     expect(state.total.value).toBe(2)
     expect(state.page.value).toBe(1)
@@ -101,7 +102,7 @@ describe('useWorkflowRuns 加载与选中', () => {
     await state.refresh()
 
     expect(state.selectedRunId.value).toBe('r-2')
-    expect(apiMock.listWorkflowRuns).toHaveBeenLastCalledWith('rich', { page: 1, pageSize: 20 })
+    expect(apiMock.listWorkflowRuns).toHaveBeenLastCalledWith('rich', { page: 1, pageSize: 20 }, expect.any(AbortSignal))
   })
 
   it('选中项从结果里消失时回落到首行', async () => {
@@ -119,7 +120,7 @@ describe('useWorkflowRuns 加载与选中', () => {
     const state = setup()
     await state.load(3)
 
-    expect(apiMock.listWorkflowRuns).toHaveBeenCalledWith('rich', { page: 3, pageSize: 20 })
+    expect(apiMock.listWorkflowRuns).toHaveBeenCalledWith('rich', { page: 3, pageSize: 20 }, expect.any(AbortSignal))
     expect(state.page.value).toBe(3)
     expect(state.pageCount.value).toBe(3)
   })
@@ -130,7 +131,7 @@ describe('useWorkflowRuns 加载与选中', () => {
     state.filters.status = 'running'
     await state.apply()
 
-    expect(apiMock.listWorkflowRuns).toHaveBeenLastCalledWith('rich', { page: 1, pageSize: 20, status: 'running' })
+    expect(apiMock.listWorkflowRuns).toHaveBeenLastCalledWith('rich', { page: 1, pageSize: 20, status: 'running' }, expect.any(AbortSignal))
     expect(state.page.value).toBe(1)
   })
 
@@ -145,4 +146,60 @@ describe('useWorkflowRuns 加载与选中', () => {
     expect(state.page.value).toBe(1)
     expect(state.loading.value).toBe(false)
   })
+})
+
+it('isolates workflow changes synchronously and rejects old success after A to B to A', async () => {
+  const id = ref('A'), scope = effectScope(); scopes.push(scope)
+  let finish!: (value: unknown) => void
+  apiMock.listWorkflowRuns.mockImplementation(async (workflow: string) => pageResult([run(workflow, { workflow_id: workflow })], 1, 1))
+  apiMock.listWorkflowRuns.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+  const state = scope.run(() => useWorkflowRuns(() => id.value))!
+  const old = state.load()
+  id.value = 'B'
+  expect(state.selectedRunId.value).toBeNull()
+  await flushPromises(); expect(state.rows.value[0]?.run_id).toBe('B')
+  id.value = 'A'; expect(state.rows.value).toEqual([])
+  await flushPromises(); expect(state.rows.value[0]?.run_id).toBe('A')
+  finish(pageResult([run('OLD')], 99, 3)); await old
+  expect(state.rows.value[0]?.run_id).toBe('A'); expect(state.page.value).toBe(1); expect(state.total.value).toBe(1)
+})
+it('keeps the newer page loading when the old page fails and finally arrives', async () => {
+  const state = setup(); await state.load()
+  let reject!: (reason: unknown) => void, finish!: (value: unknown) => void
+  apiMock.listWorkflowRuns.mockReturnValueOnce(new Promise((_resolve, fail) => { reject = fail }))
+  const old = state.load(2)
+  const oldSignal = apiMock.listWorkflowRuns.mock.calls.at(-1)?.[2] as AbortSignal | undefined
+  apiMock.listWorkflowRuns.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+  const latest = state.load(3)
+  reject(new Error('old503')); await old
+  expect(oldSignal?.aborted).toBe(true); expect(state.loading.value).toBe(true); expect(state.error.value).toBeNull()
+  finish(pageResult([run('third')], 45, 3)); await latest
+  expect(state.page.value).toBe(3); expect(state.selectedRunId.value).toBe('third')
+})
+it('coalesces pending reads and prevents delivery after disposal', async () => {
+  const scope = effectScope(); scopes.push(scope)
+  const state = scope.run(() => useWorkflowRuns(() => 'rich'))!
+  let finish!: (value: unknown) => void
+  apiMock.listWorkflowRuns.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+  const first = state.load(); const second = state.load()
+  expect(apiMock.listWorkflowRuns).toHaveBeenCalledTimes(1)
+  const signal = apiMock.listWorkflowRuns.mock.calls.at(-1)?.[2] as AbortSignal | undefined
+  scope.stop(); finish(pageResult([run('disposed')], 1, 1)); await Promise.all([first, second])
+  expect(signal?.aborted).toBe(true); expect(state.rows.value).toEqual([])
+})
+it('uses applied query filters rather than a search draft to label empty results', async () => {
+  apiMock.listWorkflowRuns.mockResolvedValue(pageResult([], 0, 1))
+  const state = setup(); await state.load()
+  expect(state).toHaveProperty('hasAppliedFilters')
+  state.filters.term = 'not submitted'
+  expect(state.hasAppliedFilters.value).toBe(false)
+  await state.apply(); expect(state.hasAppliedFilters.value).toBe(true)
+  state.filters.term = ''; expect(state.hasAppliedFilters.value).toBe(true)
+  await state.apply(); expect(state.hasAppliedFilters.value).toBe(false)
+})
+it('rejects selection from a stale row outside the current page', async () => {
+  const state = setup(); await state.load()
+  state.select('foreign-run')
+  expect(state.selectedRunId.value).toBe('r-1')
+  state.select(null); expect(state.selectedRunId.value).toBeNull()
 })

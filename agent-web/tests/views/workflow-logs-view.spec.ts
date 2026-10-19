@@ -71,7 +71,7 @@ describe('WorkflowLogsView 首屏', () => {
   it('按默认分页读取 run 列表', async () => {
     const wrapper = await mountView()
 
-    expect(apiMock.listWorkflowRuns).toHaveBeenCalledWith('rich', { page: 1, pageSize: PAGE_SIZE })
+    expect(apiMock.listWorkflowRuns).toHaveBeenCalledWith('rich', { page: 1, pageSize: PAGE_SIZE }, expect.any(AbortSignal))
     expect(wrapper.findAll('[data-testid^="run-list-item-"]')).toHaveLength(2)
     expect(wrapper.get('[data-testid="run-list-item-r-2"]').text()).toContain('upstream timeout 504')
     expect(wrapper.get('[data-testid="run-page-info"]').text()).toContain('共 2 条')
@@ -98,7 +98,7 @@ describe('WorkflowLogsView 首屏', () => {
     apiMock.listWorkflowRuns.mockResolvedValue(page([], 0, 1))
     const wrapper = await mountView()
 
-    expect(wrapper.get('[data-testid="run-list-empty"]').text()).toContain('没有符合条件的运行记录')
+    expect(wrapper.get('[data-testid="run-list-empty"]').text()).toContain('暂无运行记录')
     expect(wrapper.get('[data-testid="trace-empty"]').text()).toContain('选择左侧一条运行记录')
   })
 
@@ -196,4 +196,14 @@ describe('WorkflowLogsView 分页', () => {
     expect(wrapper.get('[data-testid="run-page-info"]').text()).toContain('2 / 3')
     expect(wrapper.get('[data-testid="run-page-prev"]').attributes('disabled')).toBeUndefined()
   })
+})
+
+it('separates list failure from empty results and supplies an explicit retry', async () => {
+  apiMock.listWorkflowRuns.mockRejectedValueOnce(new Error('503'))
+  const w = await mountView()
+  expect(w.find('[data-testid="run-list-empty"]').exists()).toBe(false)
+  await w.get('[data-testid="run-list-retry"]').trigger('click'); await flushPromises()
+  expect(w.find('[data-testid="run-list-error"]').exists()).toBe(false)
+  expect(w.find('[data-testid="run-list-item-r-1"]').exists()).toBe(true)
+  w.unmount()
 })

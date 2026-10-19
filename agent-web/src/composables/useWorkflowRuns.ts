@@ -1,15 +1,9 @@
-/**
- * 运行日志（trace）列表状态：筛选条件、分页与选中态。
- *
- * 后端 `GET /workflows/{id}/runs` 的无筛选平铺页是已弃用形态（响应带
- * Deprecation/Sunset 头），因此本 composable 只要设置了任一筛选条件就发送
- * `status` / `q` / `start_time`；授权仍由服务端按会话归属收敛，前端不做补偿。
- */
-import { computed, reactive, ref } from 'vue'
+/** 运行日志筛选、分页与选择；每次读取只属于其工作流和查询目标。 */
+import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 
 import { listWorkflowRuns, type WorkflowRunListQuery, type WorkflowRunSummary } from '@/api/workflow'
-import { useRequest } from '@/composables/useRequest'
+import type { PageResult } from '@/types'
 
 export type RunStatusFilter = 'all' | 'running' | 'success' | 'failed'
 export type RunRangeFilter = 'all' | '1d' | '7d' | '30d'
@@ -38,6 +32,7 @@ export interface UseWorkflowRunsReturn {
   pageSize: number
   loading: Ref<boolean>
   error: Ref<unknown>
+  hasAppliedFilters: ComputedRef<boolean>
   selectedRunId: Ref<string | null>
   selected: ComputedRef<WorkflowRunSummary | null>
   buildQuery: (target: number) => WorkflowRunListQuery
@@ -56,7 +51,14 @@ export function useWorkflowRuns(
   const filters = reactive<WorkflowRunFilters>({ status: 'all', range: 'all', term: '' })
   const page = ref(1)
   const selectedRunId = ref<string | null>(null)
-  const { data, loading, error, execute } = useRequest(listWorkflowRuns)
+  const data = shallowRef<PageResult<WorkflowRunSummary> | null>(null)
+  const loading = ref(false), error = ref<unknown>(null)
+  const appliedQuery = shallowRef<WorkflowRunListQuery | null>(null)
+  const hasAppliedFilters = computed(() => !!(appliedQuery.value?.status || appliedQuery.value?.q || appliedQuery.value?.startTime))
+  let generation = 0, disposed = false, requested = false
+  let abort: AbortController | null = null, pending: Promise<void> | null = null
+  let pendingKey = '', dataScope = ''
+  function stop(): void { generation++; abort?.abort(); abort = null; pending = null; pendingKey = ''; loading.value = false }
 
   const rows = computed<WorkflowRunSummary[]>(() => data.value?.items ?? [])
   const total = computed(() => data.value?.total ?? 0)
@@ -82,12 +84,37 @@ export function useWorkflowRuns(
     selectedRunId.value = ids[0] ?? null
   }
 
-  async function load(target = page.value): Promise<void> {
-    const result = await execute(workflowId(), buildQuery(target))
-    if (result === null) return
-    page.value = result.page
-    keepSelection()
+  function load(target = page.value): Promise<void> {
+    const id = workflowId()
+    if (disposed || !id || !Number.isInteger(target) || target < 1) return Promise.resolve()
+    requested = true
+    const context = JSON.stringify([id, filters.status, filters.range, filters.term.trim()])
+    const key = JSON.stringify([context, target])
+    if (pending && pendingKey === key) return pending
+    stop()
+    const query = buildQuery(target), current = generation, controller = new AbortController()
+    abort = controller; pendingKey = key
+    if (dataScope !== context) { data.value = null; selectedRunId.value = null; appliedQuery.value = null }
+    loading.value = true; error.value = null
+    pending = (async () => {
+      try {
+        const result = await listWorkflowRuns(id, query, controller.signal)
+        if (disposed || current !== generation || controller.signal.aborted || workflowId() !== id) return
+        data.value = result; dataScope = context; appliedQuery.value = query; page.value = result.page
+        keepSelection()
+      } catch (cause) { if (!disposed && current === generation && !controller.signal.aborted) error.value = cause }
+      finally { if (!disposed && current === generation) { loading.value = false; pending = null } }
+    })()
+    return pending
   }
+
+  watch(workflowId, () => {
+    stop(); data.value = null; dataScope = ''; appliedQuery.value = null; error.value = null
+    selectedRunId.value = null; page.value = 1
+    filters.status = 'all'; filters.range = 'all'; filters.term = ''
+    if (requested) void load(1)
+  }, { flush: 'sync' })
+  onScopeDispose(() => { disposed = true; stop() })
 
   async function apply(): Promise<void> {
     page.value = 1
@@ -95,6 +122,7 @@ export function useWorkflowRuns(
   }
 
   function select(runId: string | null): void {
+    if (runId !== null && !rows.value.some(row => row.run_id === runId)) return
     selectedRunId.value = runId
   }
 
@@ -107,6 +135,7 @@ export function useWorkflowRuns(
     pageSize,
     loading,
     error,
+    hasAppliedFilters,
     selectedRunId,
     selected,
     buildQuery,

@@ -5,7 +5,7 @@
  * 列表走 `GET /workflows/{id}/runs` 的筛选形态（status / q / start_time），
  * 该形态是受支持的查询，不再返回弃用响应头；右侧详情走单 run + 运行树端点。
  */
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 
 import WorkflowRunTracePanel from '@/views/workflow/panel/WorkflowRunTracePanel.vue'
@@ -32,18 +32,11 @@ const route = useRoute()
 const workflowId = computed(() => String(route.params.workflowId ?? ''))
 
 const {
-  filters, rows, total, page, pageCount, loading, error, selectedRunId, load, apply, refresh, select,
+  filters, rows, total, page, pageCount, loading, error, hasAppliedFilters, selectedRunId, load, apply, refresh, select,
 } = useWorkflowRuns(() => workflowId.value, { pageSize: 20 })
 
 onMounted(() => {
   void load()
-})
-
-watch(workflowId, () => {
-  filters.status = 'all'
-  filters.range = 'all'
-  filters.term = ''
-  void apply()
 })
 
 function pickStatus(value: RunStatusFilter): void {
@@ -79,13 +72,13 @@ function rowLabel(row: WorkflowRunSummary): string {
 </script>
 
 <template>
-    <section class="workflow-logs" data-testid="workflow-logs-view">
-      <header class="workflow-logs__head">
+    <section class="workflow-logs page-view" data-testid="workflow-logs-view">
+      <header class="workflow-logs__head page-view__header">
         <div>
-          <h1 class="workflow-logs__title">日志</h1>
+          <h1 class="workflow-logs__title page-view__title">日志</h1>
           <p class="workflow-logs__desc">{{ workflowId }} · 运行轨迹与逐节点审计</p>
         </div>
-        <button type="button" class="workflow-logs__action" data-testid="logs-refresh" :disabled="loading" @click="refresh()">
+        <button type="button" class="workflow-logs__action app-btn app-btn--secondary" data-testid="logs-refresh" :disabled="loading" @click="refresh()">
           {{ loading ? '加载中…' : '刷新' }}
         </button>
       </header>
@@ -104,7 +97,7 @@ function rowLabel(row: WorkflowRunSummary): string {
             v-for="item in STATUS_FILTERS"
             :key="item.value"
             type="button"
-            class="workflow-logs__chip"
+            class="workflow-logs__chip app-btn app-btn--secondary"
             :class="{ 'is-active': filters.status === item.value }"
             :data-testid="`run-filter-status-${item.value}`"
             :aria-pressed="filters.status === item.value"
@@ -118,7 +111,7 @@ function rowLabel(row: WorkflowRunSummary): string {
             v-for="item in RANGE_FILTERS"
             :key="item.value"
             type="button"
-            class="workflow-logs__chip"
+            class="workflow-logs__chip app-btn app-btn--secondary"
             :class="{ 'is-active': filters.range === item.value }"
             :data-testid="`run-filter-range-${item.value}`"
             :aria-pressed="filters.range === item.value"
@@ -127,21 +120,21 @@ function rowLabel(row: WorkflowRunSummary): string {
             {{ item.label }}
           </button>
         </div>
-        <button type="button" class="workflow-logs__action" data-testid="run-filter-apply" @click="apply()">筛选</button>
-        <button type="button" class="workflow-logs__action" data-testid="run-filter-reset" @click="resetFilters">重置</button>
+        <button type="button" class="workflow-logs__action app-btn app-btn--secondary" data-testid="run-filter-apply" @click="apply()">筛选</button>
+        <button type="button" class="workflow-logs__action app-btn app-btn--secondary" data-testid="run-filter-reset" @click="resetFilters">重置</button>
       </div>
 
       <p v-if="error" class="workflow-logs__error" data-testid="run-list-error" role="alert">
-        运行记录加载失败，请重试。
+        运行记录加载失败，请重试。 <button type="button" data-testid="run-list-retry" class="app-btn app-btn--secondary" :disabled="loading" @click="refresh()">重试</button>
       </p>
 
       <div class="workflow-logs__body">
-        <div class="workflow-logs__list">
+        <div class="workflow-logs__list content-card">
           <div v-if="loading && !rows.length" class="workflow-logs__hint" data-testid="run-list-loading">加载中…</div>
-          <div v-else-if="!rows.length" class="workflow-logs__hint" data-testid="run-list-empty">
-            没有符合条件的运行记录。
+          <div v-else-if="!error && !rows.length" class="workflow-logs__hint" data-testid="run-list-empty">
+            {{ hasAppliedFilters ? '没有符合条件的运行记录。' : '暂无运行记录。' }}
           </div>
-          <ul v-else class="workflow-logs__runs" data-testid="run-list">
+          <ul v-else-if="rows.length" class="workflow-logs__runs" data-testid="run-list">
             <li v-for="row in rows" :key="row.run_id">
               <button
                 type="button"
@@ -163,7 +156,7 @@ function rowLabel(row: WorkflowRunSummary): string {
           <div v-if="total > 0" class="workflow-logs__pager">
             <button
               type="button"
-              class="workflow-logs__action"
+              class="workflow-logs__action app-btn app-btn--secondary"
               data-testid="run-page-prev"
               :disabled="page <= 1"
               @click="load(page - 1)"
@@ -173,7 +166,7 @@ function rowLabel(row: WorkflowRunSummary): string {
             <span class="workflow-logs__page-info" data-testid="run-page-info">{{ page }} / {{ pageCount }} · 共 {{ total }} 条</span>
             <button
               type="button"
-              class="workflow-logs__action"
+              class="workflow-logs__action app-btn app-btn--secondary"
               data-testid="run-page-next"
               :disabled="page >= pageCount"
               @click="load(page + 1)"
@@ -198,9 +191,9 @@ function rowLabel(row: WorkflowRunSummary): string {
 .workflow-logs__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .workflow-logs__search {
   flex: 1;
-  min-width: 200px;
+  min-width: min(200px, 100%);
   padding: 6px 10px;
-  border: 1px solid var(--color-border-default);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-md);
   background: var(--color-bg-surface);
   color: var(--color-text-primary);
@@ -209,7 +202,7 @@ function rowLabel(row: WorkflowRunSummary): string {
 .workflow-logs__group { display: flex; gap: 6px; }
 .workflow-logs__chip {
   padding: 5px 12px;
-  border: 1px solid var(--color-border-default);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-md);
   background: var(--color-bg-surface);
   color: var(--color-text-secondary);
@@ -223,7 +216,7 @@ function rowLabel(row: WorkflowRunSummary): string {
 }
 .workflow-logs__action {
   padding: 5px 12px;
-  border: 1px solid var(--color-border-default);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-md);
   background: var(--color-bg-surface);
   color: var(--color-text-secondary);

@@ -213,6 +213,7 @@ export interface WorkflowRunListQuery {
 export function listWorkflowRuns(
   workflowId: string,
   query: WorkflowRunListQuery = {},
+  signal?: AbortSignal,
 ): Promise<import('@/types').PageResult<WorkflowRunSummary>> {
   return get<import('@/types').PageResult<WorkflowRunSummary>>(
     `/workflows/${encodeURIComponent(workflowId)}/runs`,
@@ -225,6 +226,7 @@ export function listWorkflowRuns(
         start_time: query.startTime,
         end_time: query.endTime,
       },
+      ...(signal ? { signal } : {}),
     },
   )
 }

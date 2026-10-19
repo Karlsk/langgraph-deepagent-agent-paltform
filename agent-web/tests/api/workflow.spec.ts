@@ -227,3 +227,11 @@ it('forwards cancellation for version reads without expanding wire parameters', 
  await listWorkflowVersions('a/b', 2, 20, signal)
  expect(requestMock.get).toHaveBeenCalledWith('/workflows/a%2Fb/versions', { params: { page: 2, pageSize: 20 }, signal })
 })
+
+it('forwards an optional log request signal without changing query fields', async () => {
+  const abort = new AbortController()
+  await listWorkflowRuns('flow/id', { page: 2, pageSize: 20, q: 'literal' }, abort.signal)
+  expect(requestMock.get).toHaveBeenCalledWith('/workflows/flow%2Fid/runs', {
+    params: { page: 2, pageSize: 20, status: undefined, q: 'literal', start_time: undefined, end_time: undefined }, signal: abort.signal,
+  })
+})
