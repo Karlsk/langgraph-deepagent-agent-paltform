@@ -45,3 +45,11 @@ T10-06：摘要列表行不提供“预览画布/恢复”按钮，不把version
 ## 7. 范围外
 
 完整运行state快照、写变量/重置、暂停/从节点续跑、历史正文API/恢复、运行数据本地持久化。
+
+## 8. 实施准备（2026-10-19）
+
+本地`workflow-reimp/25545dca`，准备前干净、无worktree。09/09A联合补修已验收；413份源/测试/配置/依赖指纹一致，采用1932项/205文件及type-check/build前置证据，本轮新跑目录/发布/审计/宿主等86项/7文件通过。已形成[四任务实施计划](../../superpowers/plans/2026-10-19-web-ui-redesign-spec-10.md)，等待审阅确认；当前未编写Spec10产品代码。
+
+现状：`catalogEntries`与designer目录失效机制可直接复用，目录只有path/type/description及node scope等元信息，没有secrets段或值展示授权标志。运行详情提供run input_data/output_data及node inputs/outputs；持久记录器已脱敏，节点DTO的泛型meta不提供冻结省略/未执行标志。变量值仅消费已授权持久审计；所选live execution未关联明确audit行时显示无法确定，既有实时结果仍由09显示。缺失sys/state/config不从default或snapshot补值；复制和展开同源，保留服务端脱敏/截断内容。
+
+底宿主已有240px/resize/覆盖/inert能力，本轮计划无run也可展开声明，保留原运行实例入口；右侧通过原草稿守卫接版本摘要。版本接口已有真实page/pageSize，当前历史popover在Actions内；计划抽为共享摘要组件，设计器停靠、列表保留popover。冻结路径/body/storage不改，仅允许版本GET的可选本地AbortSignal透传。实施方式沿用当前会话和最后一次独立复核；证据仅本地ignored，11仍未实施。
