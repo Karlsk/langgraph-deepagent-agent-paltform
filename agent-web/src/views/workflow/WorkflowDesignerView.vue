@@ -26,6 +26,7 @@ import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
 import NodeDebugPanel from '@/views/workflow/panel/NodeDebugPanel.vue'
 import TaskRunPanel from './panel/TaskRunPanel.vue'
 import VariableInspector from './panel/VariableInspector.vue'
+import VersionSummaryPanel from './panel/VersionSummaryPanel.vue'
 import type { InspectionTarget } from '@/workflow/variableInspection'
 import { useWorkflowRunAudit } from '@/composables/useWorkflowRunAudit'
 import { useWorkflowTaskRun } from '@/composables/useWorkflowTaskRun'
@@ -156,7 +157,7 @@ const topologyTarget = ref<HTMLElement | null>(null)
 const inspector = useWorkflowInspector(beforeInspectorChange)
 const rightOpen = inspector.visible
 const inspectorTarget = inspector.target
-const rightTitle = computed(() => inspectorTarget.value.kind === 'node' ? `节点 · ${nodeLabelOf(definition.value, selectedNodeId.value ?? '')}` : inspectorTarget.value.kind === 'edge' ? '条件边设置' : inspectorTarget.value.kind === 'properties' ? '工作流属性' : inspectorTarget.value.kind === 'input' ? '输入设置' : inspectorTarget.value.kind === 'output' ? '返回结果 / Answer' : inspectorTarget.value.kind === 'run' ? '运行输入与结果' : '图结构与问题')
+const rightTitle = computed(() => inspectorTarget.value.kind === 'node' ? `节点 · ${nodeLabelOf(definition.value, selectedNodeId.value ?? '')}` : inspectorTarget.value.kind === 'edge' ? '条件边设置' : inspectorTarget.value.kind === 'properties' ? '工作流属性' : inspectorTarget.value.kind === 'input' ? '输入设置' : inspectorTarget.value.kind === 'output' ? '返回结果 / Answer' : inspectorTarget.value.kind === 'run' ? '运行输入与结果' : inspectorTarget.value.kind === 'versions' ? '版本摘要' : '图结构与问题')
 const inspectorDecision = shallowRef<{ resolve: (allowed: boolean) => void; owner: string | null; kind: 'node' | 'edge' | 'properties' | 'input' | 'output'; origin: HTMLElement | null } | null>(null)
 const retainedNodeDraft = ref<string | null>(null)
 watch(inspectorDecision, async pending => {
@@ -190,7 +191,7 @@ async function beforeInspectorChange(from: InspectorTarget, to: InspectorTarget 
   else if (from.kind === 'edge') blocked = to !== null && edgeDraftBlocked.value
   else if (from.kind === 'properties') blocked = !!metaErrors.value.workflow
   else if (from.kind === 'input' || from.kind === 'output') blocked = !!metaErrors.value.io
-  if (!blocked || from.kind === 'structure' || from.kind === 'run') return true
+  if (!blocked || from.kind === 'structure' || from.kind === 'run' || from.kind === 'versions') return true
   const kind = from.kind
   // A retained edge may be hidden: reveal its owner before awaiting a decision.
   rightOpen.value = true
@@ -251,6 +252,10 @@ async function openTask(): Promise<void> {
   if (!await requestInspector({ kind: 'run' }) || current !== routeLoadGeneration) return
   if (workspace.value?.exclusivePanels) bottomOpen.value = false
   await taskController.open()
+}
+async function openVersions(): Promise<void> {
+  if (rightOpen.value && inspectorTarget.value.kind === 'versions') { await requestInspector(null); return }
+  if (await requestInspector({ kind: 'versions' }) && workspace.value?.exclusivePanels) bottomOpen.value = false
 }
 function showStructure(): void { void requestInspector({ kind: 'structure' }) }
 
@@ -1022,7 +1027,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
           </div>
         </details>
       </div>
-    <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :task-controller="taskController" task-dock @request-task="openTask" :can-edit="canEdit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDraftBlocked || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @busy="actionsBusy = $event" @published="designer.refreshPublished()" @issue="onLocatedIssueClick($event)" />
+    <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :task-controller="taskController" task-dock version-dock @request-task="openTask" @request-versions="openVersions" :can-edit="canEdit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDraftBlocked || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @busy="actionsBusy = $event" @published="designer.refreshPublished()" @issue="onLocatedIssueClick($event)" />
     </div>
     <button v-if="fieldIssues.length || jsonInvalid || nodeJsonInvalid || draftBlockers.length" type="button" class="designer-problems" data-testid="workspace-problems" @click="showStructure(); issuesExpanded = true">问题 · {{ fieldIssues.length + Number(jsonInvalid) + Number(nodeJsonInvalid) + draftBlockers.length }}</button>
     <p v-if="designer.publicationRefreshRequired.value" role="alert" data-testid="publication-refresh-required">发布已完成，正文状态待刷新。<button class="app-btn app-btn--secondary" :disabled="isSaving" @click="designer.refreshPublished()">重试刷新</button></p>
@@ -1039,6 +1044,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
       </WorkflowCanvas>
       </template>
       <template #right>
+      <VersionSummaryPanel v-if="definition && !isNewMode" v-show="inspectorTarget.kind === 'versions'" :inert="inspectorTarget.kind !== 'versions' || undefined" :workflow-id="definition.workflow_id" :saved-version="savedIdentity?.version ?? null" :dirty="hasBlockingDraft" :active="rightOpen && inspectorTarget.kind === 'versions'" />
       <TaskRunPanel v-if="taskController.definition.value || inspectorTarget.kind === 'run'" v-show="inspectorTarget.kind === 'run'" :inert="inspectorTarget.kind !== 'run' || undefined" :controller="taskController" :audit="runAudit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDraftBlocked || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" :current-definition="definition" :instances="visibleRunInstances" :instance-filter="instanceFilter" @all-instances="instanceFilter = null" @select-instance="selectRunInstance" />
       <section v-show="inspectorTarget.kind === 'edge'" :inert="inspectorTarget.kind !== 'edge' || undefined">
 <ConditionEdgePanel v-if="selectedEdge" ref="edgePanel" :key="selectedEdgeId!" :revision="designer.revision.value" :edge="selectedEdge" :definition="definition ?? undefined" :catalog="catalog" :consumer="{ node_key: selectedEdge.source, field_path: ['edges', selectedEdgeId?.replace('v2-edge-', '') ?? '', 'condition'], phase: 'edge-condition', binding_mode: 'ref' }" :node-names="definition?.nodes.map(n => ({ key: n.key, name: nodeLabelOf(definition, n.key) })) ?? []" :readonly="topologyReadonly" @apply="applyEdgeDraft" />

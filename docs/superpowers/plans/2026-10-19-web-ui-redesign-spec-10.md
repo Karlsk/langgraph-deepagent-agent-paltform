@@ -72,11 +72,11 @@ VersionSummaryPanel props为`workflowId:string`、`savedVersion:number|null`、`
 
 Actions增加可选`versionDock?:boolean`默认false及`request-versions`事件；设计器true时按钮仅委托右侧，不并存旧历史popover。列表false时保留原popover开合，用同一VersionSummaryPanel读取；关闭不新请求，重新打开可重试，发布成功沿原条件刷新已加载摘要。摘要行为不改pin、发布状态或Task/Chat入口。
 
-- [ ] RED：真实第1/2页、上一页/下一页禁用、loading/empty/error与重试原目标页；long comment与HTML字样只按文本显示，dirty只提示已保存vN与未保存草稿，没有伪本地快照。
-- [ ] RED：Review Focus4覆盖A→B→A、两页交错、迟到success/error/finally/401和卸载；API signal转发但wire仍只有page/pageSize，旧响应和通知不污染当前。
-- [ ] RED：设计器版本入口走既有草稿守卫（Review Focus5）；列表popover仍可分页/发布后刷新。摘要行无预览/恢复按钮，无正文或contract请求，编辑定义/undo/pin/status指纹不变。
-- [ ] Run新三测试及`workflow-publish-v2`、workspace-actions、inspector和API相关回归，确认FAIL→最小实现→GREEN及type-check；若旧断言需增加signal，保留原ID/page/pageSize和调用次数断言。
-- [ ] 本地commit `feat(web): dock paged read-only workflow version summaries`。
+- [x] RED：真实第1/2页、上一页/下一页禁用、loading/empty/error与重试原目标页；long comment与HTML字样只按文本显示，dirty只提示已保存vN与未保存草稿，没有伪本地快照。
+- [x] RED：Review Focus4覆盖A→B→A、两页交错、迟到success/error/finally/401和卸载；API signal转发但wire仍只有page/pageSize，旧响应和通知不污染当前。
+- [x] RED：设计器版本入口走既有草稿守卫（Review Focus5）；列表popover仍可分页/发布后刷新。摘要行无预览/恢复按钮，无正文或contract请求，编辑定义/undo/pin/status指纹不变。
+- [x] Run新三测试及`workflow-publish-v2`、workspace-actions、inspector和API相关回归，确认FAIL→最小实现→GREEN及type-check；若旧断言需增加signal，保留原ID/page/pageSize和调用次数断言。
+- [x] 本地commit `feat(web): dock paged read-only workflow version summaries`。
 
 ## Task 4：七维、浏览器、复核与文档收口（UI10-D，验收1–6）
 
@@ -94,4 +94,4 @@ Actions增加可选`versionDock?:boolean`默认false及`request-versions`事件�
 
 预检结论：Spec10已有书面设计，当前准备把实际DTO与接入方式登记到原spec；没有新的后端/产品语义决策。运行值限定持久审计是“所选审计实例已记录值”的直接落实；未关联实时实例保留身份和无法确定提示，原实时结果能力继续由09提供。底部三页签保留已有实例能力，不另建变量编辑器。现有执行方式沿用当前会话实施，阶段结束一次独立复核。
 
-本计划已自检任务/验收映射、接口和五项Review Focus，用户已于2026-10-19确认实施，沿用当前会话执行。Task1/2已完成；后续任务继续按本计划推进。
+本计划已自检任务/验收映射、接口和五项Review Focus，用户已于2026-10-19确认实施，沿用当前会话执行。Task1/2/3已完成；后续任务继续按本计划推进。

@@ -41,11 +41,11 @@ it('loads read-only version history with stable paging', async () => {
   const wrapper = mountActions()
   await wrapper.get('[data-testid="version-history"]').trigger('click')
   await flushPromises()
-  expect(api.listWorkflowVersions).toHaveBeenCalledWith('rich', 1, 20)
+  expect(api.listWorkflowVersions).toHaveBeenCalledWith('rich', 1, 20, expect.any(AbortSignal))
   expect(wrapper.text()).toContain('release')
   await wrapper.get('[data-testid="versions-next"]').trigger('click')
   await flushPromises()
-  expect(api.listWorkflowVersions).toHaveBeenLastCalledWith('rich', 2, 20)
+  expect(api.listWorkflowVersions).toHaveBeenLastCalledWith('rich', 2, 20, expect.any(AbortSignal))
 })
 it('disables duplicate publication, handles server failure safely, and hides admin controls', async () => {
   let reject!: (reason: unknown) => void
@@ -68,7 +68,7 @@ it('pages backwards, refreshes open history after publish and shows safe history
   await flushPromises()
   await wrapper.get('[data-testid="versions-prev"]').trigger('click')
   await flushPromises()
-  expect(api.listWorkflowVersions).toHaveBeenLastCalledWith('rich', 1, 20)
+  expect(api.listWorkflowVersions).toHaveBeenLastCalledWith('rich', 1, 20, expect.any(AbortSignal))
   await wrapper.get('[data-testid="publish-workflow"]').trigger('click')
   await flushPromises()
   expect(api.listWorkflowVersions).toHaveBeenCalledTimes(3)

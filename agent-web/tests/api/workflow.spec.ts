@@ -220,3 +220,10 @@ it('requests the exact immutable version contract without falling back after fai
   await expect(getWorkflowVersionContract('flow/id', 7)).rejects.toBe(error)
   expect(requestMock.get).toHaveBeenCalledExactlyOnceWith('/workflows/flow%2Fid/versions/7/contract')
 })
+
+it('forwards cancellation for version reads without expanding wire parameters', async () => {
+ const signal = new AbortController().signal
+ requestMock.get.mockResolvedValue({ items: [], total: 0, page: 2, pageSize: 20 })
+ await listWorkflowVersions('a/b', 2, 20, signal)
+ expect(requestMock.get).toHaveBeenCalledWith('/workflows/a%2Fb/versions', { params: { page: 2, pageSize: 20 }, signal })
+})

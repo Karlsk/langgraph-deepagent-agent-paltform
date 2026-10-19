@@ -1,39 +1,39 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { publishWorkflow, listWorkflowVersions, type WorkflowTaskResult, type WorkflowPublishResult, type WorkflowVersionSummary } from '@/api/workflow'
+import { publishWorkflow, type WorkflowTaskResult, type WorkflowPublishResult } from '@/api/workflow'
 import { listPublishedAgentApps, type AgentAppRow } from '@/api/agentapps'
 import { createSession } from '@/api/sessions'
 import type { WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import { issuesFromV2Error, type LocatedV2Issue } from '@/workflow/v2Issues'
 import WorkflowExecuteDialog from './WorkflowExecuteDialog.vue'
+import VersionSummaryPanel from './panel/VersionSummaryPanel.vue'
 import type { WorkflowTaskRunController } from '@/composables/useWorkflowTaskRun'
 import type { CanvasExecution } from '@/workflow/v2RunOverlay'
 
-const props = defineProps<{ definition: WorkflowDefinitionV2DTO; canEdit: boolean; blocked: boolean; taskController?: WorkflowTaskRunController; taskDock?: boolean }>()
-const emit = defineEmits<{ 'request-task': []; executed: [result: WorkflowTaskResult]; live: [state: { instances: CanvasExecution[]; runId: string | null; workflowVersion: number | null; active: boolean }]; taskClosed: []; published: []; busy: [value: boolean]; issue: [value: LocatedV2Issue] }>()
+const props = defineProps<{ definition: WorkflowDefinitionV2DTO; canEdit: boolean; blocked: boolean; taskController?: WorkflowTaskRunController; taskDock?: boolean; versionDock?: boolean }>()
+const emit = defineEmits<{ 'request-task': []; 'request-versions': []; executed: [result: WorkflowTaskResult]; live: [state: { instances: CanvasExecution[]; runId: string | null; workflowVersion: number | null; active: boolean }]; taskClosed: []; published: []; busy: [value: boolean]; issue: [value: LocatedV2Issue] }>()
 const router = useRouter()
 const comment = ref('')
 const historyMenu = ref<HTMLDetailsElement>()
+const historyOpen = ref(false)
+const historyPanel = ref<InstanceType<typeof VersionSummaryPanel>>()
 function showHistory(): void {
+  if (props.versionDock) { emit('request-versions'); return }
   const menu = historyMenu.value
   if (!menu) return
   menu.open = !menu.open
-  if (menu.open && !historyLoading.value) void loadVersions(1)
+  historyOpen.value = menu.open
 }
 function closePopover(event: KeyboardEvent): void {
   if (event.defaultPrevented || event.isComposing || event.key !== 'Escape' || !(event.target instanceof Element)) return
   const panel = event.target.closest('details')
   if (!(panel instanceof HTMLDetailsElement)) return
-  panel.open = false; panel.querySelector<HTMLElement>('summary button, summary')?.focus(); event.preventDefault(); event.stopPropagation()
+  panel.open = false; if (panel === historyMenu.value) historyOpen.value = false; panel.querySelector<HTMLElement>('summary button, summary')?.focus(); event.preventDefault(); event.stopPropagation()
 }
 const publishing = ref(false)
 const published = ref<WorkflowPublishResult | null>(null)
 const issues = ref<LocatedV2Issue[]>([])
-const versions = ref<WorkflowVersionSummary[] | null>(null)
-const page = ref(1)
-const total = ref(0)
-const historyLoading = ref(false)
 const executeVisible = ref(false)
 const apps = ref<AgentAppRow[]>([])
 const appsLoading = ref(false)
@@ -58,9 +58,9 @@ async function refreshApps(): Promise<void> {
 watch([() => props.definition.workflow_id, () => props.definition.kind], () => {
   generation++
   if (publishing.value) { publishing.value = false; emit('busy', false) }
-  historyLoading.value = false
+  historyOpen.value = false
+  if (historyMenu.value) historyMenu.value.open = false
   published.value = null
-  versions.value = null
   issues.value = []
   apps.value = []
   if (props.definition.kind === 'chat') void refreshApps()
@@ -80,23 +80,9 @@ async function publish(): Promise<void> {
     published.value = result
     emit('published')
     // Only App publication changes a pin. A workflow publication never rewrites apps.
-    if (versions.value) await loadVersions(1)
+    if (historyPanel.value?.hasLoaded) await historyPanel.value.refresh()
   } catch (cause) { if (current === generation) issues.value = issuesFromV2Error(cause, props.definition) }
   finally { if (current === generation) { publishing.value = false; emit('busy', false) } }
-}
-async function loadVersions(next: number): Promise<void> {
-  if (historyLoading.value) return
-  const current = generation
-  historyLoading.value = true
-  issues.value = []
-  try {
-    const response = await listWorkflowVersions(props.definition.workflow_id, next, 20)
-    if (current !== generation) return
-    versions.value = response.items
-    page.value = response.page
-    total.value = response.total
-  } catch (cause) { if (current === generation) issues.value = issuesFromV2Error(cause, props.definition) }
-  finally { if (current === generation) historyLoading.value = false }
 }
 async function openChat(app: AgentAppRow): Promise<void> {
   if (sessionLoading.value || !readyApps.value.some(row => row.id === app.id)) return
@@ -126,13 +112,8 @@ defineExpose({ openExecute })
         <details class="workflow-actions__popover" data-testid="publish-options"><summary>发布选项</summary><div class="workflow-actions__panel"><label>发布备注（可选）<input v-model="comment" data-testid="publish-comment" maxlength="512" placeholder="发布备注（可选）" :disabled="publishing" /></label></div></details>
         <button class="app-btn app-btn--primary" data-testid="publish-workflow" :disabled="blocked || publishing" @click="publish">{{ publishing ? '发布中…' : '发布已保存版本' }}</button>
       </template>
-      <details ref="historyMenu" class="workflow-actions__popover"><summary @click.prevent="showHistory"><button class="app-btn app-btn--secondary" data-testid="version-history" @click.stop.prevent="showHistory">版本历史</button></summary><div class="workflow-actions__panel"><p v-if="historyLoading">正在读取版本…</p>
-        <section v-if="versions !== null" aria-label="只读版本历史">
-          <p>历史快照只读；编辑器始终编辑当前定义。</p>
-          <ul><li v-for="version in versions" :key="version.version">v{{ version.version }} · {{ version.kind }} · {{ version.status }} · {{ version.created_at }} · {{ version.comment ?? '—' }}</li></ul>
-          <button class="app-btn app-btn--secondary" data-testid="versions-prev" :disabled="page <= 1 || historyLoading" @click="loadVersions(page - 1)">上一页</button><span>第 {{ page }} 页 · {{ total }} 个版本</span><button class="app-btn app-btn--secondary" data-testid="versions-next" :disabled="page * 20 >= total || historyLoading" @click="loadVersions(page + 1)">下一页</button>
-        </section>
-      </div></details>
+      <button v-if="versionDock" class="app-btn app-btn--secondary" data-testid="version-history" @click="showHistory">版本摘要</button>
+      <details v-else ref="historyMenu" class="workflow-actions__popover"><summary @click.prevent="showHistory"><button class="app-btn app-btn--secondary" data-testid="version-history" @click.stop.prevent="showHistory">版本摘要</button></summary><div class="workflow-actions__panel"><VersionSummaryPanel ref="historyPanel" :workflow-id="definition.workflow_id" :saved-version="definition.version" :dirty="blocked" :active="historyOpen" /></div></details>
       <button v-if="definition.kind === 'task'" class="app-btn app-btn--secondary" data-testid="open-task" :disabled="taskEntryBlocked" @click="openExecute">Task 试运行</button>
     </div>
     <details v-if="blocked || published || issues.length" class="workflow-actions__popover workflow-actions__feedback" :open="issues.length > 0 || !!published"><summary>{{ issues.length ? `${issues.length} 个问题` : published ? `已发布 v${published.version}` : '请先保存' }}</summary><div class="workflow-actions__panel">

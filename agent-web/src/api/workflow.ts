@@ -270,8 +270,8 @@ export interface WorkflowVersionSummary {
   created_at: string
   comment: string | null
 }
-export function listWorkflowVersions(id: string, page = 1, pageSize = 20): Promise<import('@/types').PageResult<WorkflowVersionSummary>> {
-  return get(`/workflows/${encodeURIComponent(id)}/versions`, { params: { page, pageSize } })
+export function listWorkflowVersions(id: string, page = 1, pageSize = 20, signal?: AbortSignal): Promise<import('@/types').PageResult<WorkflowVersionSummary>> {
+  return get(`/workflows/${encodeURIComponent(id)}/versions`, { params: { page, pageSize }, ...(signal ? { signal } : {}) })
 }
 
 export function getWorkflowVersionContract(id: string, version: number): Promise<WorkflowVersionContractDTO> {
