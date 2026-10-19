@@ -1,11 +1,11 @@
-import { computed, ref, shallowRef } from 'vue'
+import { computed, readonly, ref, shallowRef } from 'vue'
 import { getWorkflow, getWorkflowCatalog, saveWorkflow, validateWorkflow } from '@/api/workflow'
 import { notifySuccess } from '@/utils/notify'
 import { applyV2Graph, definitionToV2Graph, type V2GraphEdge, type V2GraphNode } from '@/workflow/v2Graph'
 import type { SnippetPatchDTO } from '@/workflow/v2Snippet'
 import { cloneV2Value, cloneWorkflow, createBlankWorkflow, type VariableCatalogDTO, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import { createEditorHistory, commitEditorHistory, undoEditorHistory, redoEditorHistory, replaceEditorHistoryPresent, type EditorHistoryState } from '@/workflow/editorHistory'
-import { assembleEditorDocument } from '@/workflow/editorDocument'
+import { assembleEditorDocument, type EditorDocumentMeta } from '@/workflow/editorDocument'
 import { documentStructureIssue, editableFingerprint, getEditableContent } from '@/workflow/editorDocument'
 import { issuesFromV2Error, mapV2Issues, type LocatedV2Issue } from '@/workflow/v2Issues'
 
@@ -53,6 +53,10 @@ function isV2Definition(value: unknown): value is WorkflowDefinitionV2DTO {
 }
 
 export function useWorkflowDesignerV2() {
+  const savedMeta = shallowRef<EditorDocumentMeta | null>(null)
+  function rememberSavedMeta(value: WorkflowDefinitionV2DTO): void {
+    savedMeta.value = { workflow_id: value.workflow_id, kind: value.kind, version: value.version, status: value.status }
+  }
   const catalog = shallowRef<VariableCatalogDTO | null>(null)
   const previewDefinition = shallowRef<WorkflowDefinitionV2DTO | null>(null)
   const previewWarnings = shallowRef<unknown[]>([])
@@ -105,6 +109,7 @@ export function useWorkflowDesignerV2() {
     isLoading.value = false
     selectedNodeId.value = null
     savedDefinition = null
+    savedMeta.value = null
     const blank = createBlankWorkflow(init?.workflowId ?? '', init?.kind ?? 'task')
     if (init?.name) blank.name = init.name
     if (init?.description) blank.description = init.description
@@ -129,6 +134,7 @@ export function useWorkflowDesignerV2() {
       history.value = null
       definition.value = null
       savedDefinition = null
+      savedMeta.value = null
       cleanContent = null
       nodes.value = []
       edges.value = []
@@ -143,6 +149,7 @@ export function useWorkflowDesignerV2() {
       if (!isV2Definition(result)) throw new Error('invalid_v2_definition')
       history.value = createEditorHistory(getEditableContent(result))
       project(result)
+      rememberSavedMeta(result)
       savedDefinition = savedStamp(result)
       cleanContent = editableFingerprint(getEditableContent(result))
       isDirty.value = false
@@ -322,6 +329,7 @@ export function useWorkflowDesignerV2() {
   }
 
   function installCanonical(saved: WorkflowDefinitionV2DTO): void {
+    rememberSavedMeta(saved)
     const content = getEditableContent(saved)
     history.value = history.value ? replaceEditorHistoryPresent(history.value, content) : createEditorHistory(content)
     project(saved)
@@ -361,7 +369,7 @@ export function useWorkflowDesignerV2() {
     } finally { if (context === loadRevision) isSaving.value = false }
   }
 
-  return { canUndo, canRedo, undo, redo, refreshPublished, publicationRefreshRequired, revision, commitDocument, catalog, previewDefinition, previewWarnings, isValidating, invalidateCatalog, preflight, loadCatalog, definition, nodes, edges, baseline, selectedNodeId, selectedNode, isDirty, isLoading,
+  return { savedMeta: readonly(savedMeta), canUndo, canRedo, undo, redo, refreshPublished, publicationRefreshRequired, revision, commitDocument, catalog, previewDefinition, previewWarnings, isValidating, invalidateCatalog, preflight, loadCatalog, definition, nodes, edges, baseline, selectedNodeId, selectedNode, isDirty, isLoading,
     isSaving, fieldIssues, graphConflict, canSave, startNew, load, save, updateDefinition, replaceDefinition,
     updateNodes, updateEdges, updateNodeJson, applySnippetPatch }
 }

@@ -253,6 +253,17 @@ async function openTask(): Promise<void> {
   if (workspace.value?.exclusivePanels) bottomOpen.value = false
   await taskController.open()
 }
+const versionSummary = ref<InstanceType<typeof VersionSummaryPanel>>()
+watch([() => definition.value?.workflow_id, () => definition.value?.kind], (_next, previous) => {
+  if (previous && inspectorTarget.value.kind === 'versions') void requestInspector(null)
+}, { flush: 'sync' })
+async function onWorkflowPublished(): Promise<void> {
+  const previousVersion = designer.savedMeta.value?.version, current = routeLoadGeneration, id = definition.value?.workflow_id
+  if (!await designer.refreshPublished()) return
+  await nextTick()
+  if (current !== routeLoadGeneration || definition.value?.workflow_id !== id) return
+  if (designer.savedMeta.value?.version === previousVersion && inspectorTarget.value.kind === 'versions' && rightOpen.value && versionSummary.value?.hasLoaded) await versionSummary.value.refresh()
+}
 async function openVersions(): Promise<void> {
   if (rightOpen.value && inspectorTarget.value.kind === 'versions') { await requestInspector(null); return }
   if (await requestInspector({ kind: 'versions' }) && workspace.value?.exclusivePanels) bottomOpen.value = false
@@ -608,6 +619,7 @@ function onDraftInputCapture(event: Event): void {
   const target = event.target
   if (!(target instanceof Element) || !target.closest('[data-workflow-draft]') || target.closest('[data-node-debug]')) return
   // Capture precedes child handlers, including staged/invalid text that never updates the DSL.
+  invalidateCatalog()
   invalidateDebug()
   snippet.close()
   const pending = new Set([...pendingSourceInputs.value].filter(element => element.isConnected))
@@ -1027,7 +1039,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
           </div>
         </details>
       </div>
-    <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :task-controller="taskController" task-dock version-dock @request-task="openTask" @request-versions="openVersions" :can-edit="canEdit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDraftBlocked || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @busy="actionsBusy = $event" @published="designer.refreshPublished()" @issue="onLocatedIssueClick($event)" />
+    <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :task-controller="taskController" task-dock version-dock @request-task="openTask" @request-versions="openVersions" :can-edit="canEdit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDraftBlocked || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @busy="actionsBusy = $event" @published="onWorkflowPublished" @issue="onLocatedIssueClick($event)" />
     </div>
     <button v-if="fieldIssues.length || jsonInvalid || nodeJsonInvalid || draftBlockers.length" type="button" class="designer-problems" data-testid="workspace-problems" @click="showStructure(); issuesExpanded = true">问题 · {{ fieldIssues.length + Number(jsonInvalid) + Number(nodeJsonInvalid) + draftBlockers.length }}</button>
     <p v-if="designer.publicationRefreshRequired.value" role="alert" data-testid="publication-refresh-required">发布已完成，正文状态待刷新。<button class="app-btn app-btn--secondary" :disabled="isSaving" @click="designer.refreshPublished()">重试刷新</button></p>
@@ -1044,7 +1056,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
       </WorkflowCanvas>
       </template>
       <template #right>
-      <VersionSummaryPanel v-if="definition && !isNewMode" v-show="inspectorTarget.kind === 'versions'" :inert="inspectorTarget.kind !== 'versions' || undefined" :workflow-id="definition.workflow_id" :saved-version="savedIdentity?.version ?? null" :dirty="hasBlockingDraft" :active="rightOpen && inspectorTarget.kind === 'versions'" />
+      <VersionSummaryPanel ref="versionSummary" v-if="definition && !isNewMode" v-show="inspectorTarget.kind === 'versions'" :inert="inspectorTarget.kind !== 'versions' || undefined" :workflow-id="designer.savedMeta.value?.workflow_id ?? ''" :saved-version="designer.savedMeta.value?.version ?? null" :dirty="hasBlockingDraft || definition.workflow_id !== designer.savedMeta.value?.workflow_id || definition.kind !== designer.savedMeta.value?.kind" :active="rightOpen && inspectorTarget.kind === 'versions'" />
       <TaskRunPanel v-if="taskController.definition.value || inspectorTarget.kind === 'run'" v-show="inspectorTarget.kind === 'run'" :inert="inspectorTarget.kind !== 'run' || undefined" :controller="taskController" :audit="runAudit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDraftBlocked || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" :current-definition="definition" :instances="visibleRunInstances" :instance-filter="instanceFilter" @all-instances="instanceFilter = null" @select-instance="selectRunInstance" />
       <section v-show="inspectorTarget.kind === 'edge'" :inert="inspectorTarget.kind !== 'edge' || undefined">
 <ConditionEdgePanel v-if="selectedEdge" ref="edgePanel" :key="selectedEdgeId!" :revision="designer.revision.value" :edge="selectedEdge" :definition="definition ?? undefined" :catalog="catalog" :consumer="{ node_key: selectedEdge.source, field_path: ['edges', selectedEdgeId?.replace('v2-edge-', '') ?? '', 'condition'], phase: 'edge-condition', binding_mode: 'ref' }" :node-names="definition?.nodes.map(n => ({ key: n.key, name: nodeLabelOf(definition, n.key) })) ?? []" :readonly="topologyReadonly" @apply="applyEdgeDraft" />

@@ -63,3 +63,10 @@ it('can inspect nested arrays with literal dotted keys using only returned data'
   await select(w, 'outputs', ['object', 'a.b', '1'])
   expect(w.get('[data-testid="inspection-value"]').text()).toBe('null')
 })
+it('can reveal additional returned fields while a name search hides the first batch', async () => {
+  const w = render(); const next = run(); next.nodes![0]!.outputs = Object.fromEntries(Array.from({ length: 150 }, (_, index) => [`key${index}`, index])); await w.setProps({ detail: next })
+  await w.get('[data-testid="inspect-expand-outputs"]').trigger('click'); await w.get('[data-testid="inspection-search"]').setValue('key149')
+  const more = w.findAll('button').find(button => button.text() === '继续显示已返回字段')
+  expect(more).toBeDefined(); await more!.trigger('click'); await select(w, 'outputs', ['key149'])
+  expect(w.get('[data-testid="inspection-value"]').text()).toBe('149')
+})

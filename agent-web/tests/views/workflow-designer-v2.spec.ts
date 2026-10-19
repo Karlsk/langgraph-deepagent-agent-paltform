@@ -31,7 +31,7 @@ beforeEach(() => {
   Object.assign(useRoute(), { name: 'workflow-design', params: { workflowId: 'rich' }, query: {} })
   api.getWorkflow.mockResolvedValue(cloneWorkflow(richWorkflow))
   api.getWorkflowCapabilities.mockResolvedValue({ can_edit: true })
-  api.validateWorkflow.mockResolvedValue({ definition: cloneWorkflow(richWorkflow), catalog: {}, warnings: [] })
+  api.validateWorkflow.mockResolvedValue({ definition: cloneWorkflow(richWorkflow), catalog: { sys: [], input: [], config: [], state: [], nodes: {} }, warnings: [] })
   api.saveWorkflow.mockResolvedValue({ ...cloneWorkflow(richWorkflow), version: 8 })
 })
 
@@ -393,7 +393,7 @@ it('shows normalized child pin as an unsaved preview without changing the source
   const preview = cloneWorkflow(original)
   preview.nodes[0].config.version = 8
   api.getWorkflow.mockResolvedValueOnce(original)
-  api.validateWorkflow.mockResolvedValueOnce({ definition: preview, catalog: {}, warnings: [{ code: 'SUBWORKFLOW_VERSION_PINNED' }] })
+  api.validateWorkflow.mockResolvedValueOnce({ definition: preview, catalog: { sys: [], input: [], config: [], state: [], nodes: {} }, warnings: [{ code: 'SUBWORKFLOW_VERSION_PINNED' }] })
   const wrapper = mount(WorkflowDesignerView as Component)
   await flushPromises()
   await wrapper.get('[data-testid="preflight-button"]').trigger('click')

@@ -57,3 +57,21 @@ it('uses the same explicit audit invocation selected by the run panel, without c
   expect(w.get('[data-testid="variable-inspector"]').text()).not.toMatch(/ROOT_ONLY|LIVE_ONLY/)
   expect(api.streamTask).toHaveBeenCalledTimes(1); expect(api.saveWorkflow).not.toHaveBeenCalled()
 })
+
+it('invalidates authority on input-only field rename and rejects a late catalog response', async () => {
+  await render(); await owner.current!.loadCatalog(); await flushPromises()
+  w.getComponent(Workspace).vm.$emit('update:bottomOpen', true); await flushPromises()
+  expect(w.get('[data-testid="inspection-authority"]').text()).toContain('权威')
+  let resolve!: (value: unknown) => void
+  api.getWorkflowCatalog.mockReturnValueOnce(new Promise(done => { resolve = done }))
+  const pending = owner.current!.loadCatalog()
+  w.getComponent(Canvas).vm.$emit('select-node', '__io_input__'); await flushPromises()
+  const input = w.get('[data-testid="field-query-key"]')
+  ;(input.element as HTMLInputElement).value = 'renamed'
+  await input.trigger('input'); await flushPromises()
+  expect(owner.current!.definition.value!.inputs[0]!.key).toBe('query')
+  resolve({ input: [{ path: ['input', 'query'], type: 'object', description: '' }], sys: [], config: [], state: [], nodes: {} })
+  expect(await pending).toBe(false); await flushPromises()
+  expect(owner.current!.catalog.value).toBeNull()
+  expect(w.get('[data-testid="inspection-authority"]').text()).toContain('暂定')
+})

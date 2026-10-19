@@ -310,3 +310,11 @@ it('installs last-node deletion as one editable empty document projection', asyn
   state.updateDefinition({ ...state.definition.value!, description: 'still editable' })
   expect(state.definition.value?.description).toBe('still editable')
 })
+it('retains canonical saved metadata through raw identity edits and updates it only after persistence', async () => {
+  const state = useWorkflowDesignerV2(); await state.load('rich')
+  expect(state.savedMeta.value).toEqual({ workflow_id: 'rich', kind: 'task', version: 7, status: 'published' })
+  state.replaceDefinition({ ...cloneWorkflow(richWorkflow), workflow_id: 'unsaved_identity', kind: 'chat' })
+  expect(state.savedMeta.value).toEqual({ workflow_id: 'rich', kind: 'task', version: 7, status: 'published' })
+  await state.save(); expect(state.savedMeta.value?.version).toBe(8)
+  state.startNew(); expect(state.savedMeta.value).toBeNull()
+})

@@ -26,7 +26,7 @@ beforeEach(() => {
   Object.assign(useRoute(), { name: 'workflow-design', params: { workflowId: 'rich' }, query: {} })
   api.getWorkflow.mockResolvedValue(cloneWorkflow(richWorkflow))
   api.getWorkflowCapabilities.mockResolvedValue({ can_edit: true })
-  api.validateWorkflow.mockResolvedValue({ definition: cloneWorkflow(richWorkflow), catalog: {}, warnings: [] })
+  api.validateWorkflow.mockResolvedValue({ definition: cloneWorkflow(richWorkflow), catalog: { sys: [], input: [], config: [], state: [], nodes: {} }, warnings: [] })
   api.saveWorkflow.mockResolvedValue({ ...cloneWorkflow(richWorkflow), version: 8 })
 })
 
@@ -47,7 +47,7 @@ it('keeps automatic pins provisional, refreshes after failed PUT, and installs o
     const definition = cloneWorkflow(request.definition)
     definition.nodes[0].config.version = latest
     definition.nodes[0].outputs = childContract(latest).outputs as never
-    return { definition, catalog: {}, warnings: [] }
+    return { definition, catalog: { sys: [], input: [], config: [], state: [], nodes: {} }, warnings: [] }
   })
   api.saveWorkflow.mockImplementationOnce(async () => {
     latest = 4

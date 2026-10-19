@@ -18,7 +18,7 @@ const namespaces = computed(() => [...new Set(rows.value.map(row => row.namespac
 const chosen = computed(() => props.target && selected.value ? inspectAuditValue(props.detail, props.target, selected.value) : null)
 const node = computed(() => props.target?.instance?.kind === 'audit' ? props.detail?.nodes?.find(row => row.run_id === props.target?.runId && String(row.id) === props.target?.instance?.id) : null)
 interface ValueRow { side: 'inputs' | 'outputs'; path: string[]; container: boolean }
-const values = computed(() => {
+const valueRows = computed(() => {
   const result: ValueRow[] = []
   if (!props.target) return result
   function visit(side: 'inputs' | 'outputs', path: string[], value: unknown): void {
@@ -34,8 +34,9 @@ const values = computed(() => {
     const source = inspectAuditValue(props.detail, props.target, { target: props.target, side, path: [] })
     if (source.state === 'recorded') visit(side, [], source.value)
   }
-  return result.filter(row => `${row.side} ${JSON.stringify(row.path)}`.toLowerCase().includes(search.value.toLowerCase()))
+  return result
 })
+const values = computed(() => valueRows.value.filter(row => `${row.side} ${JSON.stringify(row.path)}`.toLowerCase().includes(search.value.toLowerCase())))
 function toggle(side: string, path: string[]): void {
   const next = new Set(expanded.value), key = pathId(side, path)
   if (next.has(key)) next.delete(key); else next.add(key)
@@ -68,7 +69,7 @@ watch(() => [JSON.stringify(props.target), props.detail, selected.value], () => 
   <p v-else-if="detail && detail.workflow_version !== definition.version">契约差异：当前文档 v{{ definition.version }}，审计 v{{ detail.workflow_version ?? '未记录' }}；值按审计原样显示。</p>
   <p v-if="!values.length">尚无所选审计记录或匹配路径，未记录 / 无法确定。sys/state/config未记录时不会补默认值。</p>
   <ul><li v-for="row in values" :key="pathId(row.side,row.path)"><button v-if="row.container" :data-testid="row.path.length ? 'inspect-expand' : `inspect-expand-${row.side}`" :data-path="JSON.stringify(row.path)" :aria-expanded="expanded.has(pathId(row.side,row.path))" class="app-btn app-btn--secondary" @click="toggle(row.side,row.path)">{{ expanded.has(pathId(row.side,row.path)) ? '收起' : '展开' }}</button> <button data-testid="inspect-select" :data-side="row.side" :data-path="JSON.stringify(row.path)" class="app-btn app-btn--secondary" @click="choose(row)">{{ row.side }} {{ JSON.stringify(row.path) }}</button></li></ul>
-  <button v-if="values.length >= limit" class="app-btn app-btn--secondary" @click="limit += 100">继续显示已返回字段</button>
+  <button v-if="valueRows.length >= limit" class="app-btn app-btn--secondary" @click="limit += 100">继续显示已返回字段</button>
   <p v-if="selected" data-testid="inspection-selected-status">{{ chosen?.state === 'recorded' ? '所选审计字段' : '所选字段失效：未记录 / 无法确定，请重新选择。' }} · {{ selected.target.runId }} · {{ selected.side }} {{ JSON.stringify(selected.path) }}</p>
   <pre v-if="chosen?.state === 'recorded'" data-testid="inspection-value">{{ JSON.stringify(chosen.value, null, 2) }}</pre>
   <button data-testid="inspection-copy" class="app-btn app-btn--secondary" :disabled="!chosen?.canCopy" @click="copy">复制所选可展示记录</button><p v-if="feedback" role="status">{{ feedback }}</p>

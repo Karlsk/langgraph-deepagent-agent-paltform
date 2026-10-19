@@ -27,7 +27,7 @@ beforeEach(() => {
   route.query = {}
   api.getWorkflow.mockResolvedValue(cloneWorkflow(richWorkflow))
   api.getWorkflowCapabilities.mockResolvedValue({ can_edit: true })
-  api.validateWorkflow.mockResolvedValue({ definition: cloneWorkflow(richWorkflow), catalog: {}, warnings: [] })
+  api.validateWorkflow.mockResolvedValue({ definition: cloneWorkflow(richWorkflow), catalog: { sys: [], input: [], config: [], state: [], nodes: {} }, warnings: [] })
   api.saveWorkflow.mockResolvedValue({ ...cloneWorkflow(richWorkflow), version: 8 })
 })
 
@@ -147,7 +147,7 @@ it.each([false, true])('keeps publication notice and open history after designer
   await flushPromises()
   await wrapper.get('[data-testid="version-history"]').trigger('click')
   await flushPromises()
-  expect(wrapper.get('[aria-label="只读版本历史"]').text()).toContain('release')
+  expect(wrapper.get('[data-testid="version-summary-panel"]').text()).toContain('release')
   const version = noChange ? 7 : 8
   api.publishWorkflow.mockResolvedValueOnce({ version, published_at: 'publication-time', no_change: noChange })
   api.getWorkflow.mockResolvedValueOnce({ ...cloneWorkflow(richWorkflow), version, status: 'published' })
@@ -156,7 +156,7 @@ it.each([false, true])('keeps publication notice and open history after designer
   expect(api.getWorkflow).toHaveBeenCalledTimes(2)
   expect(wrapper.get('[role="status"]').text()).toContain(noChange ? '无变更，仍为 v7' : '已发布 v8')
   expect(wrapper.get('[role="status"]').text()).toContain('publication-time')
-  expect(wrapper.get('[aria-label="只读版本历史"]').text()).toContain('release')
+  expect(wrapper.get('[data-testid="version-summary-panel"]').text()).toContain('release')
   expect(api.listWorkflowVersions).toHaveBeenCalledTimes(2)
 })
 
@@ -176,7 +176,9 @@ it('does not refetch chat Apps for parent description edits but refreshes on act
   await wrapper.get('[data-testid="workflow-json"]').setValue(JSON.stringify({ ...chat, workflow_id: 'another_chat' }))
   await flushPromises()
   expect(api.listPublishedAgentApps).toHaveBeenCalledTimes(2)
-  expect(wrapper.find('[aria-label="只读版本历史"]').exists()).toBe(false)
+  expect(wrapper.get('[data-testid="workspace-right"]').attributes('aria-hidden')).toBe('true')
+  expect(wrapper.get('[data-testid="workspace-right"]').attributes('inert')).toBeDefined()
+  expect(api.listWorkflowVersions.mock.calls[0]![3].aborted).toBe(true)
   await wrapper.get('[data-testid="workflow-json"]').setValue(JSON.stringify({ ...chat, workflow_id: 'another_chat', kind: 'task' }))
   await flushPromises()
   expect(api.listPublishedAgentApps).toHaveBeenCalledTimes(2)
