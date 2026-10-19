@@ -82,9 +82,9 @@
 - [ ] 对原§4的11条矩阵逐行核对实现/测试/真实浏览器：主题→资源弹窗→刷新；卡→编排/API/日志/监测；LLM/HTTP/Python→output保存运行；精确pin/Loop/条件；文本/JSON错稿恢复与issue；拖拽/连线/删除/片段undo/redo；Task断线补读到追踪/变量；Chat会话流与HIL；多轮/子流实例；摘要/监测/日志；权限/迁移/回收站。前置截图不能代替当前黄金路径；fake需覆盖实际API/SSE DTO，不接真实模型。Expected：每行明确PASS/FAIL/BLOCKED/NOT_RUN及路径证据，不伪造全state或旧schema兼容。
 - [ ] 本轮两主题各1440×900、1280×800、1920×1080、768工作台与390资源表单；记录实际canvas和面板尺寸、表单scroll、菜单键盘/焦点、真实IME（若不可用如实标未验证）、长图/多实例、console/network。所有确认/审批测试只操作自有fake。主题、复制、查看不增加请求/监听；Task隐藏仍接收，导航沿原dirty/auth守卫。Expected：必需场景无丢值/串身份/横向页面溢出或隐藏焦点。
 - [ ] 使用Task1保存的同机同浏览器同fixture基线，比对100节点图、默认页卡片和长返回对象；重复20次主题/面板/选择/路由回环，记录交互耗时、请求数、图表/监听对称清理和可取得的内存采样。无新请求/持续增长；有明显卡顿或增长先复现定位并修正，不能凭单测耗时宣称浏览器性能通过。
-- [ ] 完成实现后一次fresh-context完整Spec11增量review，携带本计划五项Review Focus及账本裁决；由执行器按影响重评级，一次集中TDD修复Critical/Important，Minor如实延期记录，不无故重派复核。Expected：阻断清零；明确处理reviewer未判定项，不能将其默认为通过。
-- [ ] 最终一次全量`npm --prefix agent-web run test -- --coverage --coverage.provider=v8 --coverage.reporter=text --coverage.reporter=json-summary --coverage.reporter=json --coverage.reportsDirectory=../docs/changelog/web-ui-redesign/evidence/spec-11/coverage --reporter=default --reporter=json --outputFile=../docs/changelog/web-ui-redesign/evidence/spec-11/tests.json --maxWorkers=2`，再type-check/build及diff范围/依赖检查。Expected：全部零失败；触及生产模块行≥80%，函数/分支及缺失行单列；慢单项>5s查因。没有Python/后端修改，相关运行时导入/数据库迁移有依据N/A。
-- [ ] 删除自有临时workspace前先归档任务映射、真实命令退出码、失败、复核/裁决、环境与实际脏快照指纹；读rdp-imp acceptance并按rdp-verification七维核对T11-01..05/UI11-A..D/矩阵11行。Expected：必需项全部PASS或有依据N/A才完整关闭；环境不足和未测项保留，未通过不改文档迎合代码。
+- [x] 完成实现后一次fresh-context完整Spec11增量review，携带本计划五项Review Focus及账本裁决；由执行器按影响重评级，一次集中TDD修复Critical/Important，Minor如实延期记录，不无故重派复核。Expected：阻断清零；明确处理reviewer未判定项，不能将其默认为通过。
+- [x] 最终一次全量`npm --prefix agent-web run test -- --coverage --coverage.provider=v8 --coverage.reporter=text --coverage.reporter=json-summary --coverage.reporter=json --coverage.reportsDirectory=../docs/changelog/web-ui-redesign/evidence/spec-11/coverage --reporter=default --reporter=json --outputFile=../docs/changelog/web-ui-redesign/evidence/spec-11/tests.json --maxWorkers=2`，再type-check/build及diff范围/依赖检查。Expected：全部零失败；触及生产模块行≥80%，函数/分支及缺失行单列；慢单项>5s查因。没有Python/后端修改，相关运行时导入/数据库迁移有依据N/A。
+- [x] 删除自有临时workspace前先归档任务映射、真实命令退出码、失败、复核/裁决、环境与实际脏快照指纹；读rdp-imp acceptance并按rdp-verification七维核对T11-01..05/UI11-A..D/矩阵11行。Expected：必需项全部PASS或有依据N/A才完整关闭；环境不足和未测项保留，未通过不改文档迎合代码。
 - [ ] 同步原spec/导航/frontend规范/验收报告；01–11状态一致并标出范围外与人工限制。恢复主题/视口/剪贴板，仅关自建tab/经PID核对的服务，evidence保留。本地commit `docs(web): close observability and full-site acceptance`，不push/merge/deploy。
 
 ## 任务依赖、自检与执行交接
@@ -94,3 +94,9 @@ Task1/2共享workflow API包装与真实request回归，Task3也扩展同一回�
 映射：UI11-A→1/2/3/4，B→1/2/3/4，C/D→5；T11-01→1，02→2，03→3，04→4/5，05→所有任务；§4前10行→5+1/2/3，最后1行→4/5。所有新行为有RED→GREEN；原样保留能力先characterization再回归，不制造RED。
 
 已自检原条目覆盖、输入输出签名、五项Review Focus及最终矩阵，无新的后端/产品语义待决。沿用已有当前会话执行及最后一次独立复核选择。本计划已于2026-10-19获用户确认，当前会话开始执行；确认前仅进行了探索和准备。
+
+## 当前执行结果（2026-10-19）
+
+Task1–4完成，提交358bf9ea/088c9b8a/50de3923/ea90e181；完整增量复核后R11-01集中修复219691f7，最终2009项/216文件、types/build和模块行门槛通过。Task5完成自动门禁、独立复核、部分完整浏览器黄金路径与同机耗时比较，剩余原生IME、持续heap/监听、完整键盘焦点/路由回环等保持BLOCKED/NOT_RUN，未达全部Expected，不标Task5完成。
+
+裁决：不新增重复的umbrella测试来镜像已覆盖业务；当前216文件中的真实flow、request、router、SSE与组件用例结合本轮浏览器逐行映射，缺实测项明确保留。文档按真实状态收口，提交采用`docs(web): record observability acceptance and remaining checks`，而非宣称完整关闭。详见[验收记录](../../changelog/web-ui-redesign/spec-11-verification.md)。
