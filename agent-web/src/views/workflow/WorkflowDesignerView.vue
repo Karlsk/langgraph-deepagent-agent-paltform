@@ -25,6 +25,8 @@ import WorkflowMetaPanelV2 from '@/views/workflow/panel/WorkflowMetaPanelV2.vue'
 import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
 import NodeDebugPanel from '@/views/workflow/panel/NodeDebugPanel.vue'
 import TaskRunPanel from './panel/TaskRunPanel.vue'
+import VariableInspector from './panel/VariableInspector.vue'
+import type { InspectionTarget } from '@/workflow/variableInspection'
 import { useWorkflowRunAudit } from '@/composables/useWorkflowRunAudit'
 import { useWorkflowTaskRun } from '@/composables/useWorkflowTaskRun'
 import { useWorkflowInspector, type InspectorTarget } from '@/composables/useWorkflowInspector'
@@ -253,6 +255,15 @@ async function openTask(): Promise<void> {
 function showStructure(): void { void requestInspector({ kind: 'structure' }) }
 
 const bottomOpen = ref(false)
+const bottomView = ref<'declarations' | 'values' | 'instances'>('declarations')
+const inspectionTarget = computed<InspectionTarget | null>(() => {
+  const root = liveRunId.value, runId = runAudit.selectedRunId.value ?? root
+  if (!root || !runId) return null
+  const workflowId = runAudit.tree.value.find(row => row.run_id === runId)?.workflow_id
+    ?? runAudit.detailsByRun.value[runId]?.workflow_id ?? (runId === root ? taskController.definition.value?.workflow_id : '') ?? ''
+  return { workflowId, rootRunId: root, runId, instance: runAudit.selectedInstance.value }
+})
+watch(liveRunId, () => { bottomView.value = 'declarations' }, { flush: 'sync' })
 function closeAdvancedMenu(event: Event): void {
   if (!(event.target instanceof Element)) return
   const menu = event.target.closest('details.designer-advanced')
@@ -1021,7 +1032,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
     <p v-if="isNewMode" data-testid="debug-create-first">临时调试前请先创建并保存工作流一次。</p>
 
 
-    <WorkflowWorkspace ref="workspace" :right-open="rightOpen" :right-title="rightTitle" @update:right-open="requestRightOpen" :bottom-open="bottomOpen" @update:bottom-open="requestBottomOpen" :bottom-available="!!liveRunId">
+    <WorkflowWorkspace ref="workspace" :right-open="rightOpen" :right-title="rightTitle" @update:right-open="requestRightOpen" :bottom-open="bottomOpen" @update:bottom-open="requestBottomOpen" :bottom-available="!!definition" bottom-title="变量与运行实例">
       <template #canvas>
       <WorkflowCanvas ref="canvas" :topology-target="topologyTarget" :adjust-loop-key="adjustLoopKey" @adjust-loop="adjustLoop" @adjacent-add="onAdjacentAdd" @selection-change="onSelectionChange" :executions="canvasExecutions" :selected-execution-key="selectedExecutionKey" @select-execution="openNodeExecutions" :nodes="canvasNodes" :edges="canvasEdges" :readonly="!!pendingMembership || designer.publicationRefreshRequired.value || edgeDraftBlocked || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid" @delete-nodes="requestNodeDeletion" @update:nodes="onCanvasNodes" @update:edges="onCanvasEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu">
         <template #branches><BranchPanel v-if="definition" :definition="definition" :revision="designer.revision.value" :source="selectedNodeId" :readonly="topologyReadonly || edgeDraftBlocked || !!pendingAdd" @reorder="reorderBranches" @edit="editBranch" @remove="removeBranch" /></template>
@@ -1104,7 +1115,13 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
       </div>
       </template>
       <template #bottom>
-    <WorkflowRunOverlay v-if="liveRunId && definition" :run-id="liveRunId" :audit="runAudit" :instances="runInstances" :live-version="liveVersion" :live-active="liveActive" :selected-instance="runAudit.selectedInstance.value" :node-names="Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)]))" @select-instance="selectRunInstance" />
+        <nav aria-label="底部检查视图" class="bottom-inspection-tabs">
+          <button class="app-btn app-btn--secondary" data-testid="bottom-view-declarations" :aria-pressed="bottomView === 'declarations'" @click="bottomView = 'declarations'">声明</button>
+          <button v-if="liveRunId" class="app-btn app-btn--secondary" data-testid="bottom-view-values" :aria-pressed="bottomView === 'values'" @click="bottomView = 'values'">运行值</button>
+          <button v-if="liveRunId" class="app-btn app-btn--secondary" data-testid="bottom-view-instances" :aria-pressed="bottomView === 'instances'" @click="bottomView = 'instances'">运行实例</button>
+        </nav>
+        <VariableInspector v-if="definition" v-show="bottomView !== 'instances'" :inert="bottomView === 'instances' || undefined" :definition="definition" :catalog="catalog" :descriptors="descriptorState.collection.value" :view="bottomView === 'values' ? 'values' : 'declarations'" :target="inspectionTarget" :detail="runAudit.detail.value" :current-revision="designer.revision.value" :catalog-usable="!!catalog && !jsonInvalid && !nodeJsonInvalid && !metaInvalid && !nodeFormInvalid && !edgeDraftBlocked" />
+    <WorkflowRunOverlay v-if="liveRunId && definition" v-show="bottomView === 'instances'" :inert="bottomView !== 'instances' || undefined" :run-id="liveRunId" :audit="runAudit" :instances="runInstances" :live-version="liveVersion" :live-active="liveActive" :selected-instance="runAudit.selectedInstance.value" :node-names="Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)]))" @select-instance="selectRunInstance" />
       </template>
     </WorkflowWorkspace>
     <WorkflowAdvancedJsonDialog :open="advancedJsonOpen" :text="jsonText" :invalid="jsonInvalid" :readonly="!canEdit || isSaving || designer.publicationRefreshRequired.value" @request-close="advancedJsonOpen = false" @restore-focus="restoreAdvancedFocus" @input="onDocumentInput" @draft-input="onDraftInputCapture" @draft-change="onDraftInputCapture">

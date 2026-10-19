@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { workspaceLayout } from '@/workflow/workspaceLayout'
 import { hasVisibleWorkflowDialog } from '@/workflow/editorFocus'
 
-const props = withDefaults(defineProps<{ rightOpen: boolean; bottomOpen: boolean; bottomAvailable: boolean; rightTitle?: string }>(), { rightTitle: '图结构与问题' })
+const props = withDefaults(defineProps<{ rightOpen: boolean; bottomOpen: boolean; bottomAvailable: boolean; rightTitle?: string; bottomTitle?: string }>(), { rightTitle: '图结构与问题', bottomTitle: '运行实例' })
 const emit = defineEmits<{ 'update:rightOpen': [open: boolean]; 'update:bottomOpen': [open: boolean] }>()
 const stage = ref<HTMLElement>()
 const right = ref<HTMLElement>()
@@ -125,9 +125,9 @@ onBeforeUnmount(() => { disposed = true; observer?.disconnect(); stopResize?.();
     <div ref="stage" data-testid="workspace-stage" class="workspace-stage" :style="{ gridTemplateColumns: `minmax(0, 1fr) ${rightOpen && !layout.rightOverlay ? layout.rightWidth : 0}px` }">
       <div class="workspace-center">
         <div class="workspace-canvas"><slot name="canvas" /></div>
-        <section ref="bottom" v-show="bottomOpen && bottomAvailable" data-testid="workspace-bottom" class="workspace-bottom" :class="{ 'is-overlay': layout.bottomOverlay }" :style="{ height: `${layout.bottomHeight}px` }" :aria-hidden="!bottomOpen || !bottomAvailable || undefined" :inert="!bottomOpen || !bottomAvailable || undefined" aria-label="运行实例">
-          <div v-if="!layout.bottomOverlay" class="workspace-resizer workspace-resizer--bottom" role="separator" tabindex="0" aria-label="调整运行实例高度" aria-orientation="horizontal" :aria-valuenow="layout.bottomHeight" @pointerdown="resizeStart('bottom', $event)" @keydown="resizeKey('bottom', $event)" />
-          <header><strong>运行实例</strong><button data-close class="app-btn app-btn--secondary" aria-label="收起运行实例" @click="emit('update:bottomOpen', false)">×</button></header>
+        <section ref="bottom" v-show="bottomOpen && bottomAvailable" data-testid="workspace-bottom" class="workspace-bottom" :class="{ 'is-overlay': layout.bottomOverlay }" :style="{ height: `${layout.bottomHeight}px` }" :aria-hidden="!bottomOpen || !bottomAvailable || undefined" :inert="!bottomOpen || !bottomAvailable || undefined" :aria-label="bottomTitle">
+          <div v-if="!layout.bottomOverlay" class="workspace-resizer workspace-resizer--bottom" role="separator" tabindex="0" :aria-label="`调整${bottomTitle}高度`" aria-orientation="horizontal" :aria-valuenow="layout.bottomHeight" @pointerdown="resizeStart('bottom', $event)" @keydown="resizeKey('bottom', $event)" />
+          <header><strong>{{ bottomTitle }}</strong><button data-close class="app-btn app-btn--secondary" :aria-label="`收起${bottomTitle}`" @click="emit('update:bottomOpen', false)">×</button></header>
           <div class="workspace-panel-body"><slot name="bottom" /></div>
         </section>
       </div>
@@ -139,7 +139,7 @@ onBeforeUnmount(() => { disposed = true; observer?.disconnect(); stopResize?.();
     </div>
     <footer class="workspace-switches">
       <button ref="rightTrigger" class="app-btn app-btn--secondary" :aria-expanded="rightOpen" @click="emit('update:rightOpen', !rightOpen)">{{ rightTitle }}</button>
-      <button v-if="bottomAvailable" ref="bottomTrigger" data-testid="workspace-bottom-toggle" class="app-btn app-btn--secondary" :aria-expanded="bottomOpen" @click="emit('update:bottomOpen', !bottomOpen)">运行实例</button>
+      <button v-if="bottomAvailable" ref="bottomTrigger" data-testid="workspace-bottom-toggle" class="app-btn app-btn--secondary" :aria-expanded="bottomOpen" @click="emit('update:bottomOpen', !bottomOpen)">{{ bottomTitle }}</button>
     </footer>
   </section>
 </template>

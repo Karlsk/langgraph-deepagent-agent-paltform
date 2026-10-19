@@ -41,11 +41,11 @@
 
 `declarationRows(definition:WorkflowDefinitionV2DTO,catalog:VariableCatalogDTO|null,descriptors:NodeDescriptorCollectionDTO|null):DeclarationRow[]`只输出`path,label,type,namespace,description,scopeHint`；权威标签由调用方的有效catalog状态决定。`inspectAuditValue(detail:WorkflowRunDetail|null,target:InspectionTarget,selection:InspectionSelection):InspectionValue`只在detail的workflow/run及所选node audit id匹配时查值，拒绝execution来源、失效身份、无行；从inputs/outputs集合按path逐段own-property查找，null集合没有可推断的字段，集合内实际字段为null则是recorded。
 
-- [ ] RED：`declarations_never_read_config_state_defaults_or_secrets`断言catalog路径/类型/scope保留而secret/config/default合成明文不进入投影；无有效catalog用本地暂定条目，已知Loop与未知描述符不伪造可用性。
-- [ ] RED：`audit_values_preserve_falsy_and_missing`覆盖0、false、null、空串、[]、{}和缺键；空输出不推断未执行。泛型meta中的omitted/skipped不改变状态，脱敏/截断字符串原样保留。
-- [ ] RED：Review Focus2/3覆盖同名root/child及两轮/多attempt独立值、execution尚无审计、同path身份改变、包含点/空串/原型名的JSON键、字段消失与版本差异；不解析snapshot或读取definition值。
-- [ ] Run `npm --prefix agent-web run test -- tests/workflow/variable-inspection.spec.ts`，确认有效FAIL后最小实现，再同命令GREEN及type-check。复制只序列化recorded投影值，不提供绕过函数。
-- [ ] 本地commit `feat(web): project read-only variable declarations and audit values`；进度和真实命令保存唯一账本。
+- [x] RED：`declarations_never_read_config_state_defaults_or_secrets`断言catalog路径/类型/scope保留而secret/config/default合成明文不进入投影；无有效catalog用本地暂定条目，已知Loop与未知描述符不伪造可用性。
+- [x] RED：`audit_values_preserve_falsy_and_missing`覆盖0、false、null、空串、[]、{}和缺键；空输出不推断未执行。泛型meta中的omitted/skipped不改变状态，脱敏/截断字符串原样保留。
+- [x] RED：Review Focus2/3覆盖同名root/child及两轮/多attempt独立值、execution尚无审计、同path身份改变、包含点/空串/原型名的JSON键、字段消失与版本差异；不解析snapshot或读取definition值。
+- [x] Run `npm --prefix agent-web run test -- tests/workflow/variable-inspection.spec.ts`，确认有效FAIL后最小实现，再同命令GREEN及type-check。复制只序列化recorded投影值，不提供绕过函数。
+- [x] 本地commit `feat(web): project read-only variable declarations and audit values`；进度和真实命令保存唯一账本。
 
 ## Task 2：底部变量与既有实例宿主（UI10-B，T10-01–04，验收1/2/3/5/6）
 
@@ -55,12 +55,12 @@
 
 Workspace增加`bottomTitle?:string`默认原“运行实例”，统一用于header、toggle、close和resizer的可访问名称；Designer传“变量与运行实例”，`bottomAvailable=!!definition`。底部默认收起/240px沿原布局；局部三页签“声明”“运行值”“运行实例”，后两者仅有root run时提供。第三页继续原WorkflowRunOverlay及selectRunInstance，不移除入口、不新建审计owner。无run仅声明；打开/搜索不自动运行、预检或读取审计，审计仍由09已有明确读取入口提供。
 
-- [ ] RED：无run可展开声明、名称搜索、类型/来源/scope提示；有效目录→文档变更/尚未提交错误草稿→暂定或不可用，旧预检不能重新标权威（Review Focus1）。
-- [ ] RED：runtime目标来自runAudit.selectedRunId/selectedInstance与detailsByRun；保持完整身份，实例切换/字段消失使旧选择显示失效，不自动选新实例同名path或显示旧值。切workflow清理局部选择；新root清空前次数据。当前目录和历史记录标版本，child没有声明不借root声明。
-- [ ] RED：0/false/null/空串与未记录可辨；已返回长对象按需展开、数组索引可查，copy字段/容器与屏幕投影一致；缺失/不可用禁copy，无snapshot/default/config旁路（Review Focus2/3）。搜索只搜名称/路径，不全文检索隐藏值。
-- [ ] RED：与原运行实例视图切换保持同一09选择和Task controller，变量展开/主题/resize不变DSL/dirty/undo，不调用任务或保存API；768px及矮屏互斥先走requestInspector守卫，取消保留原草稿/任务/焦点（Review Focus5）。
-- [ ] Run新两测试及原workspace/inspector/task-controller交叉路径，先FAIL后实现，GREEN并type-check；底面板只占workspace-center，右侧独立，v-show/inert沿原宿主。
-- [ ] 本地commit `feat(web): dock read-only variables beside run instances`。
+- [x] RED：无run可展开声明、名称搜索、类型/来源/scope提示；有效目录→文档变更/尚未提交错误草稿→暂定或不可用，旧预检不能重新标权威（Review Focus1）。
+- [x] RED：runtime目标来自runAudit.selectedRunId/selectedInstance与detailsByRun；保持完整身份，实例切换/字段消失使旧选择显示失效，不自动选新实例同名path或显示旧值。切workflow清理局部选择；新root清空前次数据。当前目录和历史记录标版本，child没有声明不借root声明。
+- [x] RED：0/false/null/空串与未记录可辨；已返回长对象按需展开、数组索引可查，copy字段/容器与屏幕投影一致；缺失/不可用禁copy，无snapshot/default/config旁路（Review Focus2/3）。搜索只搜名称/路径，不全文检索隐藏值。
+- [x] RED：与原运行实例视图切换保持同一09选择和Task controller，变量展开/主题/resize不变DSL/dirty/undo，不调用任务或保存API；768px及矮屏互斥先走requestInspector守卫，取消保留原草稿/任务/焦点（Review Focus5）。
+- [x] Run新两测试及原workspace/inspector/task-controller交叉路径，先FAIL后实现，GREEN并type-check；底面板只占workspace-center，右侧独立，v-show/inert沿原宿主。
+- [x] 本地commit `feat(web): dock read-only variables beside run instances`。
 
 ## Task 3：右侧只读版本摘要及列表复用（UI10-C，T10-05/06，验收4/5）
 
@@ -94,4 +94,4 @@ Actions增加可选`versionDock?:boolean`默认false及`request-versions`事件�
 
 预检结论：Spec10已有书面设计，当前准备把实际DTO与接入方式登记到原spec；没有新的后端/产品语义决策。运行值限定持久审计是“所选审计实例已记录值”的直接落实；未关联实时实例保留身份和无法确定提示，原实时结果能力继续由09提供。底部三页签保留已有实例能力，不另建变量编辑器。现有执行方式沿用当前会话实施，阶段结束一次独立复核。
 
-本计划已自检任务/验收映射、接口和五项Review Focus，用户已于2026-10-19确认实施，沿用当前会话执行。Task1已完成；后续任务继续按本计划推进。
+本计划已自检任务/验收映射、接口和五项Review Focus，用户已于2026-10-19确认实施，沿用当前会话执行。Task1/2已完成；后续任务继续按本计划推进。

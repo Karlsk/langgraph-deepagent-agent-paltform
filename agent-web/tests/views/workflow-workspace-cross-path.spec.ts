@@ -69,6 +69,7 @@ it('discards an old pending audit only when changing workflow, with no residue i
  useRoute().params.workflowId = 'next'; await flushPromises()
  release([]); await flushPromises()
  expect(read().workflow_id).toBe('next'); expect(w.findComponent(Overlay).exists()).toBe(false)
- expect(w.getComponent(Workspace).props('bottomAvailable')).toBe(false)
+ expect(w.getComponent(Workspace).props('bottomAvailable')).toBe(true) // current declarations remain available without a run
+ expect(w.find('[data-testid="bottom-view-values"]').exists()).toBe(false)
  expect(coordinator.current!.isDirty.value).toBe(false)
 })
