@@ -6,7 +6,7 @@
  *   Tab 1「导出配置」：按模块勾选 → 下载 JSON bundle
  *   Tab 2「导入配置」：上传 JSON → 预览 → 选择性导入
  */
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onBeforeUnmount, onMounted } from 'vue'
 import {
   Download,
   Upload,
@@ -22,7 +22,6 @@ import {
   importBundle,
   type CatalogItem,
   type CatalogResponse,
-  type PreviewItem,
   type PreviewResponse,
   type ImportResponse,
   type EntitySelector,
@@ -39,6 +38,9 @@ const activeTab = ref('export')
 const catalog = ref<CatalogResponse | null>(null)
 const loadingCatalog = ref(false)
 const exporting = ref(false)
+const catalogError = ref(false)
+let catalogGeneration = 0
+let importGeneration = 0
 
 /** Per-entity-type checkbox selection (names array) */
 const exportSelection = ref<Record<string, string[]>>({
@@ -73,6 +75,7 @@ const importFile = ref<File | null>(null)
 const importPreview = ref<PreviewResponse | null>(null)
 const loadingPreview = ref(false)
 const importing = ref(false)
+const importError = ref('')
 const importResult = ref<ImportResponse | null>(null)
 
 /** Per-entity-type checkbox for import (names to import) */
@@ -89,12 +92,13 @@ const importSelection = ref<Record<string, string[]>>({
 // ---------------------------------------------------------------------------
 
 async function loadCatalog(): Promise<void> {
-  loadingCatalog.value = true
+  const current = ++catalogGeneration
+  loadingCatalog.value = true; catalogError.value = false
   try {
-    catalog.value = await getBundleCatalog()
-  } finally {
-    loadingCatalog.value = false
-  }
+    const result = await getBundleCatalog()
+    if (current === catalogGeneration) catalog.value = result
+  } catch { if (current === catalogGeneration) catalogError.value = true }
+  finally { if (current === catalogGeneration) loadingCatalog.value = false }
 }
 
 function toggleSelectAll(entityType: string): void {
@@ -155,7 +159,9 @@ async function handleExport(): Promise<void> {
 // Import logic
 // ---------------------------------------------------------------------------
 
-function handleFileChange(file: File): void {
+function handleFileChange(file: File | null): void {
+  importGeneration++
+  importError.value = ''; loadingPreview.value = false; importing.value = false
   importFile.value = file
   importPreview.value = null
   importResult.value = null
@@ -166,57 +172,44 @@ function handleFileChange(file: File): void {
 }
 
 async function handlePreview(): Promise<void> {
-  if (!importFile.value) return
-  loadingPreview.value = true
+  const file = importFile.value, current = importGeneration
+  if (!file || loadingPreview.value || importing.value) return
+  loadingPreview.value = true; importError.value = ''
   try {
-    importPreview.value = await previewBundleImport(importFile.value)
-    // Pre-select all "create" items
+    const preview = await previewBundleImport(file)
+    if (current !== importGeneration) return
+    importPreview.value = preview
     for (const entityType of ENTITY_TYPES) {
-      const items = importPreview.value[entityType as keyof PreviewResponse] || []
-      importSelection.value[entityType] = items
-        .filter((item: PreviewItem) => item.action === 'create')
-        .map((item: PreviewItem) => item.name)
+      const items = preview[entityType] || []
+      importSelection.value[entityType] = items.filter(item => item.action === 'create').map(item => item.name)
     }
-  } finally {
-    loadingPreview.value = false
-  }
+  } catch { if (current === importGeneration) importError.value = '预览失败，请检查文件后重试。' }
+  finally { if (current === importGeneration) loadingPreview.value = false }
 }
 
 async function handleImport(): Promise<void> {
-  if (!importFile.value || !importPreview.value) return
-
-  // Build selection from checkboxes
+  const file = importFile.value, current = importGeneration
+  if (!file || !importPreview.value || importing.value || loadingPreview.value) return
   const selection: Record<string, EntitySelector> = {}
   for (const entityType of ENTITY_TYPES) {
     const names = importSelection.value[entityType]
-    if (names && names.length > 0) {
-      selection[entityType] = names
-    }
+    if (names?.length) selection[entityType] = [...names]
   }
-
-  if (Object.keys(selection).length === 0) return
-
-  // Read file content as JSON
-  const content = await importFile.value.text()
-  const bundle = JSON.parse(content) as Record<string, unknown>
-
-  importing.value = true
+  if (!Object.keys(selection).length) return
+  importing.value = true; importError.value = ''
   try {
-    importResult.value = await importBundle(bundle, selection)
+    const content = await file.text()
+    if (current !== importGeneration) return
+    const bundle = JSON.parse(content) as Record<string, unknown>
+    const result = await importBundle(bundle, selection)
+    if (current !== importGeneration) return
+    importResult.value = result
     notifySuccess('导入完成')
-  } finally {
-    importing.value = false
-  }
+  } catch { if (current === importGeneration) importError.value = '导入失败，请检查文件与选择后重试。' }
+  finally { if (current === importGeneration) importing.value = false }
 }
 
-function resetImport(): void {
-  importFile.value = null
-  importPreview.value = null
-  importResult.value = null
-  for (const entityType of ENTITY_TYPES) {
-    importSelection.value[entityType] = []
-  }
-}
+function resetImport(): void { handleFileChange(null) }
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -254,14 +247,14 @@ const hasPreview = computed(() => {
 // Lifecycle
 // ---------------------------------------------------------------------------
 
-onMounted(() => {
-  loadCatalog()
-})
+onMounted(() => { void loadCatalog() })
+onBeforeUnmount(() => { catalogGeneration++; importGeneration++ })
 </script>
 
 <template>
-  <div class="bundle-page">
-    <el-tabs v-model="activeTab" class="bundle-tabs">
+  <div class="bundle-page page-view">
+    <header class="page-view__header"><div><h1 class="page-view__title">配置迁移</h1><p class="page-view__desc">导出配置，或先预览再选择性导入。</p></div></header>
+    <el-tabs v-model="activeTab" class="bundle-tabs content-card page-view__body">
       <!-- ============================== Export Tab ============================== -->
       <el-tab-pane label="导出配置" name="export">
         <div class="bundle-section">
@@ -269,6 +262,7 @@ onMounted(() => {
             选择要导出的配置模块和条目，导出为 JSON 文件用于跨环境迁移。
           </p>
 
+          <p v-if="catalogError" data-testid="bundle-catalog-error" role="alert" class="bundle-error">目录加载失败。 <button type="button" data-testid="bundle-catalog-retry" class="app-btn app-btn--secondary" :disabled="loadingCatalog" @click="loadCatalog()">重试</button></p>
           <div v-if="loadingCatalog" class="bundle-loading">
             <el-icon class="is-loading"><Refresh /></el-icon>
             <span>加载中...</span>
@@ -321,7 +315,7 @@ onMounted(() => {
           </template>
 
           <div class="bundle-actions">
-            <el-button
+            <el-button class="app-btn app-btn--primary"
               type="primary"
               :icon="Download"
               :loading="exporting"
@@ -341,6 +335,7 @@ onMounted(() => {
             上传 JSON bundle 文件，预览后选择要导入的条目。同名条目默认跳过。
           </p>
 
+          <p v-if="importError" data-testid="bundle-import-error" role="alert" class="bundle-error">{{ importError }}</p>
           <!-- Upload area -->
           <div v-if="!importFile" class="bundle-upload">
             <el-upload
@@ -365,10 +360,10 @@ onMounted(() => {
           <div v-else-if="!importPreview && !importResult" class="bundle-file-info">
             <el-icon><FolderOpened /></el-icon>
             <span>{{ importFile.name }}</span>
-            <el-button type="primary" :loading="loadingPreview" @click="handlePreview">
+            <el-button class="app-btn app-btn--primary" type="primary" :loading="loadingPreview" @click="handlePreview">
               解析预览
             </el-button>
-            <el-button @click="resetImport">重新选择</el-button>
+            <el-button class="app-btn app-btn--secondary" @click="resetImport">重新选择</el-button>
           </div>
 
           <!-- Preview result -->
@@ -417,8 +412,8 @@ onMounted(() => {
             </div>
 
             <div class="bundle-actions">
-              <el-button @click="resetImport">重新选择</el-button>
-              <el-button
+              <el-button class="app-btn app-btn--secondary" @click="resetImport">重新选择</el-button>
+              <el-button class="app-btn app-btn--primary"
                 type="primary"
                 :icon="Check"
                 :loading="importing"
@@ -480,7 +475,7 @@ onMounted(() => {
             </div>
 
             <div class="bundle-actions">
-              <el-button type="primary" @click="resetImport">
+              <el-button class="app-btn app-btn--primary" type="primary" @click="resetImport">
                 继续导入
               </el-button>
             </div>
@@ -493,13 +488,14 @@ onMounted(() => {
 
 <style scoped>
 .bundle-page {
+  min-width: 0;
   max-width: 960px;
 }
 
 .bundle-tabs {
   background: var(--color-bg-surface);
   border-radius: var(--radius-lg);
-  padding: 16px 24px;
+  padding: 16px;
 }
 
 .bundle-section__hint {
@@ -582,6 +578,8 @@ onMounted(() => {
 
 .bundle-file-info {
   display: flex;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 12px;
   padding: 16px;
@@ -598,6 +596,7 @@ onMounted(() => {
 
 .bundle-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 12px;
   margin-top: 16px;
@@ -611,8 +610,11 @@ onMounted(() => {
 
 .bundle-result-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 4px 0;
 }
+.bundle-card__item :deep(.el-checkbox__label) { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+.bundle-error { color: var(--color-danger-600); font-size: 13px; }
 </style>

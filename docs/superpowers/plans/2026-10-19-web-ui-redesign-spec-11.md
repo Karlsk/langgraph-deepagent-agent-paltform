@@ -70,10 +70,10 @@
 
 **Interfaces:** 保留Bundle的getBundleCatalog/exportBundle/previewBundleImport/importBundle原签名、selection及文件内容，保留权限组CRUD/tool_names及提供商详情/硬删确认。页面继续批量列表和现有分区表单，无新增restore/credential/token/审批能力；本任务不产出新跨任务API。
 
-- [ ] 先做characterization：Bundle五类目录、全选/部分导出、文件→预览→只选create→显式导入、skip禁用、重选与结果、原始bundle+selection逐字保留；Expected：原行为通过并记录当前没有专用Bundle组件测试，不能冒称这些是新行为RED。新呈现/入口缺口用RED覆盖，异步预览若暴露真实身份缺陷，先复现再最小修复，不能通过删验收点消除。
-- [ ] 检查保留页面在长名字、空列表、错误、390px下的局部滚动；Bundle接page-view标题/content-card与app-btn，控制边界及表格密度沿01/03。已符合的权限组/提供商明细不为统一而重写，必要样式限scoped。
-- [ ] `retained_routes_and_confirmations_preserve_payloads`验证配置迁移/权限组/回收站/模型路由入口及认证、原预览/危险确认/批量选择；Chat及登录注册只跑主题/共用壳回归，保留HIL流与pin。Expected：无新生产业务请求/新增能力，原payload仍逐字段一致。
-- [ ] Run新Bundle/retained与原permission/provider/Chat/router/theme测试及type-check。Expected：PASS；归档后commit `style(web): align retained management detail surfaces`。
+- [x] 先做characterization：Bundle五类目录、全选/部分导出、文件→预览→只选create→显式导入、skip禁用、重选与结果、原始bundle+selection逐字保留；Expected：原行为通过并记录当前没有专用Bundle组件测试，不能冒称这些是新行为RED。新呈现/入口缺口用RED覆盖，异步预览若暴露真实身份缺陷，先复现再最小修复，不能通过删验收点消除。
+- [x] 检查保留页面在长名字、空列表、错误、390px下的局部滚动；Bundle接page-view标题/content-card与app-btn，控制边界及表格密度沿01/03。已符合的权限组/提供商明细不为统一而重写，必要样式限scoped。
+- [x] `retained_routes_and_confirmations_preserve_payloads`验证配置迁移/权限组/回收站/模型路由入口及认证、原预览/危险确认/批量选择；Chat及登录注册只跑主题/共用壳回归，保留HIL流与pin。Expected：无新生产业务请求/新增能力，原payload仍逐字段一致。
+- [x] Run新Bundle/retained与原permission/provider/Chat/router/theme测试及type-check。Expected：PASS；归档后commit `style(web): align retained management detail surfaces`。
 
 ## Task 5：全站黄金路径、性能、复核与收口（UI11-C/D，T11-05及最终矩阵）
 
