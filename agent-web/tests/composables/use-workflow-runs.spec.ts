@@ -203,3 +203,35 @@ it('rejects selection from a stale row outside the current page', async () => {
   expect(state.selectedRunId.value).toBe('r-1')
   state.select(null); expect(state.selectedRunId.value).toBeNull()
 })
+it('retains a selected run across filters only while it remains in the current result', async () => {
+  const state = setup(); await state.load(); state.select('r-2')
+  state.filters.status = 'success'; await state.apply()
+  expect(state.selectedRunId.value).toBe('r-2')
+  apiMock.listWorkflowRuns.mockResolvedValue(pageResult([run('r-1')], 1, 1))
+  state.filters.term = 'r-1'; await state.apply()
+  expect(state.selectedRunId.value).toBe('r-1')
+})
+it('does not restore a filter selection candidate after workflow identity changes', async () => {
+  const id = ref('A'), scope = effectScope(); scopes.push(scope)
+  const state = scope.run(() => useWorkflowRuns(() => id.value))!
+  await state.load(); state.select('r-2')
+  let finish!: (value: unknown) => void
+  apiMock.listWorkflowRuns.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+  state.filters.status = 'success'; const old = state.apply()
+  id.value = 'B'; await flushPromises()
+  expect(state.selectedRunId.value).toBe('r-1')
+  finish(pageResult([run('r-2')], 1, 1)); await old
+  expect(state.selectedRunId.value).toBe('r-1')
+})
+it('retains the candidate across superseded filters but respects explicit deselection', async () => {
+  const state = setup(); await state.load(); state.select('r-2')
+  let finish!: (value: unknown) => void
+  apiMock.listWorkflowRuns.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+  state.filters.status = 'success'; const old = state.apply()
+  state.filters.term = 'current'; await state.apply()
+  expect(state.selectedRunId.value).toBe('r-2')
+  finish(pageResult([run('r-1')], 1, 1)); await old
+  expect(state.selectedRunId.value).toBe('r-2')
+  state.select(null); await state.refresh()
+  expect(state.selectedRunId.value).toBe('r-1')
+})

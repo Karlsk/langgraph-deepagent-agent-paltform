@@ -58,6 +58,7 @@ export function useWorkflowRuns(
   let generation = 0, disposed = false, requested = false
   let abort: AbortController | null = null, pending: Promise<void> | null = null
   let pendingKey = '', dataScope = ''
+  let preferredRunId: string | null = null
   function stop(): void { generation++; abort?.abort(); abort = null; pending = null; pendingKey = ''; loading.value = false }
 
   const rows = computed<WorkflowRunSummary[]>(() => data.value?.items ?? [])
@@ -80,8 +81,8 @@ export function useWorkflowRuns(
   /** 翻页或改筛选后，选中项若已不在当前页则回落到首行，避免右侧空转。 */
   function keepSelection(): void {
     const ids = rows.value.map((row) => row.run_id)
-    if (selectedRunId.value !== null && ids.includes(selectedRunId.value)) return
-    selectedRunId.value = ids[0] ?? null
+    selectedRunId.value = preferredRunId !== null && ids.includes(preferredRunId) ? preferredRunId : ids[0] ?? null
+    preferredRunId = selectedRunId.value
   }
 
   function load(target = page.value): Promise<void> {
@@ -110,7 +111,7 @@ export function useWorkflowRuns(
 
   watch(workflowId, () => {
     stop(); data.value = null; dataScope = ''; appliedQuery.value = null; error.value = null
-    selectedRunId.value = null; page.value = 1
+    selectedRunId.value = null; preferredRunId = null; page.value = 1
     filters.status = 'all'; filters.range = 'all'; filters.term = ''
     if (requested) void load(1)
   }, { flush: 'sync' })
@@ -123,7 +124,7 @@ export function useWorkflowRuns(
 
   function select(runId: string | null): void {
     if (runId !== null && !rows.value.some(row => row.run_id === runId)) return
-    selectedRunId.value = runId
+    selectedRunId.value = runId; preferredRunId = runId
   }
 
   return {
