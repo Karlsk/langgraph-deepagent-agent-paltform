@@ -3,11 +3,10 @@
  *
  * 后端已按 UTC 自然日补零对齐，这里不再做填充或排序，只负责窗口切换与派生展示字段。
  */
-import { computed, ref } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 
 import { getWorkflowStatistics, type WorkflowStatistics } from '@/api/workflow'
-import { useRequest } from '@/composables/useRequest'
 
 export type MonitoringRange = 7 | 30
 
@@ -50,12 +49,19 @@ export interface UseWorkflowMonitoringReturn {
 
 export function useWorkflowMonitoring(workflowId: () => string): UseWorkflowMonitoringReturn {
   const days = ref<MonitoringRange>(7)
-  const { data, loading, error, execute } = useRequest(getWorkflowStatistics)
+  const data = shallowRef<WorkflowStatistics | null>(null)
+  const loading = ref(false), error = ref<unknown>(null)
+  let generation = 0, disposed = false, requested = false
+  let abort: AbortController | null = null, pending: Promise<WorkflowStatistics | null> | null = null
+  let pendingKey = ''
+  const dataKey = ref('')
+  const targetKey = () => JSON.stringify([workflowId(), days.value])
+  function stop(): void { generation++; abort?.abort(); abort = null; pending = null; pendingKey = ''; loading.value = false }
 
-  const labels = computed<string[]>(() => data.value?.labels ?? [])
+  const labels = computed<string[]>(() => dataKey.value === targetKey() ? data.value?.labels ?? [] : [])
 
   const series = computed<MonitoringSeries[]>(() => {
-    const stats = data.value
+    const stats = dataKey.value === targetKey() ? data.value : null
     return METRICS.map((metric) => {
       const values = stats?.[metric.key] ?? []
       return {
@@ -67,7 +73,26 @@ export function useWorkflowMonitoring(workflowId: () => string): UseWorkflowMoni
   })
 
   function load(): Promise<WorkflowStatistics | null> {
-    return execute(workflowId(), days.value)
+    const id = workflowId(), range = days.value, key = targetKey()
+    if (disposed || !id) return Promise.resolve(null)
+    requested = true
+    if (pending && pendingKey === key) return pending
+    stop()
+    const current = generation, controller = new AbortController()
+    abort = controller; pendingKey = key
+    if (dataKey.value !== key) data.value = null
+    loading.value = true; error.value = null
+    pending = (async () => {
+      try {
+        const result = await getWorkflowStatistics(id, range, controller.signal)
+        if (disposed || current !== generation || controller.signal.aborted || targetKey() !== key) return null
+        if (result.workflow_id !== id || result.days !== range) throw new Error('statistics_identity_mismatch')
+        dataKey.value = key; data.value = result
+        return result
+      } catch (cause) { if (!disposed && current === generation && !controller.signal.aborted) error.value = cause; return null }
+      finally { if (!disposed && current === generation) { loading.value = false; pending = null } }
+    })()
+    return pending
   }
 
   function setRange(value: MonitoringRange): Promise<WorkflowStatistics | null> {
@@ -75,5 +100,10 @@ export function useWorkflowMonitoring(workflowId: () => string): UseWorkflowMoni
     return load()
   }
 
+  watch(workflowId, () => {
+    stop(); data.value = null; dataKey.value = ''; error.value = null
+    if (requested) void load()
+  }, { flush: 'sync' })
+  onScopeDispose(() => { disposed = true; stop() })
   return { days, labels, series, loading, error, load, setRange }
 }

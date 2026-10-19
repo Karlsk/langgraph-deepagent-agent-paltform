@@ -5,7 +5,8 @@
  * mock `@/api/workflow`，不触网。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { effectScope } from 'vue'
+import { effectScope, ref } from 'vue'
+import { flushPromises } from '@vue/test-utils'
 
 import { useWorkflowMonitoring } from '@/composables/useWorkflowMonitoring'
 import type { WorkflowStatistics } from '@/api/workflow'
@@ -51,7 +52,7 @@ describe('useWorkflowMonitoring 加载', () => {
     expect(state.labels.value).toEqual([])
 
     await state.load()
-    expect(apiMock.getWorkflowStatistics).toHaveBeenCalledWith('rich', 7)
+    expect(apiMock.getWorkflowStatistics).toHaveBeenCalledWith('rich', 7, expect.any(AbortSignal))
     expect(state.labels.value).toEqual(['2026-09-24', '2026-09-25', '2026-09-26'])
   })
 
@@ -61,7 +62,7 @@ describe('useWorkflowMonitoring 加载', () => {
     await state.setRange(30)
 
     expect(state.days.value).toBe(30)
-    expect(apiMock.getWorkflowStatistics).toHaveBeenLastCalledWith('rich', 30)
+    expect(apiMock.getWorkflowStatistics).toHaveBeenLastCalledWith('rich', 30, expect.any(AbortSignal))
   })
 
   it('把列式响应展开成四张卡片，卡片标题与单位固定', async () => {
@@ -95,4 +96,42 @@ describe('useWorkflowMonitoring 失败降级', () => {
     expect(state.loading.value).toBe(false)
     expect(state.labels.value).toEqual(['2026-09-24', '2026-09-25', '2026-09-26'])
   })
+})
+
+it('isolates A to B to A statistics and prevents old responses from overwriting the current owner', async () => {
+  const id = ref('A'), scope = effectScope(); scopes.push(scope)
+  apiMock.getWorkflowStatistics.mockImplementation(async (workflow: string, days: number) => stats(days, { workflow_id: workflow, totals: { runs: 3, active_users: 2, token_cost: workflow === 'B' ? 200 : 100, avg_runs_per_user: 1.5 } }))
+  let finish!: (value: unknown) => void
+  apiMock.getWorkflowStatistics.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+  const state = scope.run(() => useWorkflowMonitoring(() => id.value))!
+  const old = state.load(); id.value = 'B'; await flushPromises()
+  expect(state.series.value[2]!.total).toBe(200)
+  id.value = 'A'; expect(state.labels.value).toEqual([]); await flushPromises()
+  finish(stats(7, { workflow_id: 'A', totals: { runs: 99, active_users: 99, token_cost: 999, avg_runs_per_user: 1 } })); await old
+  expect(state.series.value[2]!.total).toBe(100)
+})
+it('rejects an old range error and finally while the latest range is still pending', async () => {
+  const state = setup(); await state.load()
+  let fail!: (reason: unknown) => void, finish!: (value: unknown) => void
+  apiMock.getWorkflowStatistics.mockReturnValueOnce(new Promise((_resolve, reject) => { fail = reject }))
+  const old = state.load()
+  apiMock.getWorkflowStatistics.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+  const latest = state.setRange(30)
+  expect(state.labels.value).toEqual([])
+  fail(new Error('old')); await old
+  expect(state.loading.value).toBe(true); expect(state.error.value).toBeNull()
+  finish(stats(30)); await latest
+  expect(state.labels.value).toHaveLength(3)
+  expect(state.series.value[1]!.total).toBe(2); expect(state.series.value[3]!.total).toBe(1.5)
+})
+it('coalesces pending statistics reads and aborts all deliveries when disposed', async () => {
+  const scope = effectScope(); scopes.push(scope)
+  const state = scope.run(() => useWorkflowMonitoring(() => 'rich'))!
+  let finish!: (value: unknown) => void
+  apiMock.getWorkflowStatistics.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+  const a = state.load(), b = state.load()
+  expect(apiMock.getWorkflowStatistics).toHaveBeenCalledTimes(1)
+  const signal = apiMock.getWorkflowStatistics.mock.calls[0]?.[2] as AbortSignal | undefined
+  scope.stop(); finish(stats()); await Promise.all([a, b])
+  expect(signal?.aborted).toBe(true); expect(state.labels.value).toEqual([])
 })

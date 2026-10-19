@@ -5,7 +5,7 @@
  * 数据源是 `GET /workflows/{id}/statistics`，后端已按 UTC 自然日补零对齐，
  * 因此这里只负责窗口切换与卡片渲染，不做任何本地聚合。
  */
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 import EChartCard from '@/components/EChartCard.vue'
@@ -18,21 +18,20 @@ const { days, labels, series, loading, error, load, setRange } = useWorkflowMoni
 
 const isEmpty = computed(() => series.value.every((item) => item.total === 0))
 
+const requested = ref(false)
 onMounted(() => {
+  requested.value = true
   void load()
 })
 
-watch(workflowId, () => {
-  void load()
-})
 </script>
 
 <template>
-    <section class="workflow-monitoring" data-testid="workflow-monitoring-view">
-      <header class="workflow-monitoring__head">
+    <section class="workflow-monitoring page-view" data-testid="workflow-monitoring-view">
+      <header class="workflow-monitoring__head page-view__header">
         <div>
-          <h1 class="workflow-monitoring__title">监测</h1>
-          <p class="workflow-monitoring__desc">{{ workflowId }} · 按自然日聚合的运行指标</p>
+          <h1 class="workflow-monitoring__title page-view__title">监测</h1>
+          <p class="workflow-monitoring__desc">{{ workflowId }} · 按 UTC 自然日聚合的运行指标</p>
         </div>
         <div class="workflow-monitoring__tools">
           <div class="workflow-monitoring__group" role="group" aria-label="按时间范围筛选">
@@ -40,7 +39,7 @@ watch(workflowId, () => {
               v-for="item in MONITORING_RANGES"
               :key="item.value"
               type="button"
-              class="workflow-monitoring__chip"
+              class="workflow-monitoring__chip app-btn app-btn--secondary"
               :class="{ 'is-active': days === item.value }"
               :data-testid="`monitoring-range-${item.value}`"
               :aria-pressed="days === item.value"
@@ -51,7 +50,7 @@ watch(workflowId, () => {
           </div>
           <button
             type="button"
-            class="workflow-monitoring__action"
+            class="workflow-monitoring__action app-btn app-btn--secondary"
             data-testid="monitoring-refresh"
             :disabled="loading"
             @click="load()"
@@ -62,12 +61,13 @@ watch(workflowId, () => {
       </header>
 
       <p v-if="error" class="workflow-monitoring__error" data-testid="monitoring-error" role="alert">
-        监测数据加载失败，请重试。
+        监测数据加载失败，请重试。 <button type="button" data-testid="monitoring-retry" class="app-btn app-btn--secondary" :disabled="loading" @click="load()">重试</button>
       </p>
-      <div v-else-if="loading && !labels.length" class="workflow-monitoring__hint" data-testid="monitoring-loading">
+      <div v-if="!requested || (loading && !labels.length)" class="workflow-monitoring__hint" data-testid="monitoring-loading">
         加载中…
       </div>
-      <div v-else class="workflow-monitoring__grid" data-testid="monitoring-grid">
+      <p v-if="loading && labels.length" role="status" class="workflow-monitoring__hint">正在更新当前统计…</p>
+      <div v-if="requested && (labels.length || (!loading && !error))" :aria-busy="loading" class="workflow-monitoring__grid" data-testid="monitoring-grid">
         <p v-if="isEmpty" class="workflow-monitoring__hint" data-testid="monitoring-empty">
           该时间范围内还没有运行记录。
         </p>
@@ -94,11 +94,11 @@ watch(workflowId, () => {
 .workflow-monitoring__head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; justify-content: space-between; }
 .workflow-monitoring__title { margin: 0; color: var(--color-text-primary); font-size: 18px; font-weight: 600; }
 .workflow-monitoring__desc { margin: 4px 0 0; color: var(--color-text-tertiary); font-size: 12px; }
-.workflow-monitoring__tools { display: flex; align-items: center; gap: 8px; }
+.workflow-monitoring__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .workflow-monitoring__group { display: flex; gap: 6px; }
 .workflow-monitoring__chip {
   padding: 5px 12px;
-  border: 1px solid var(--color-border-default);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-md);
   background: var(--color-bg-surface);
   color: var(--color-text-secondary);
@@ -112,7 +112,7 @@ watch(workflowId, () => {
 }
 .workflow-monitoring__action {
   padding: 5px 12px;
-  border: 1px solid var(--color-border-default);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-md);
   background: var(--color-bg-surface);
   color: var(--color-text-secondary);
@@ -122,7 +122,7 @@ watch(workflowId, () => {
 .workflow-monitoring__action:disabled { opacity: .6; cursor: not-allowed; }
 .workflow-monitoring__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 16px;
 }
 .workflow-monitoring__cell { min-width: 0; }

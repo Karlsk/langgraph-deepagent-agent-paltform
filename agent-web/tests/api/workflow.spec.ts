@@ -235,3 +235,9 @@ it('forwards an optional log request signal without changing query fields', asyn
     params: { page: 2, pageSize: 20, status: undefined, q: 'literal', start_time: undefined, end_time: undefined }, signal: abort.signal,
   })
 })
+
+it('forwards a statistics AbortSignal as local request config with days unchanged', async () => {
+  const signal = new AbortController().signal
+  await getWorkflowStatistics('id/中文', 30, signal)
+  expect(requestMock.get).toHaveBeenCalledWith('/workflows/id%2F%E4%B8%AD%E6%96%87/statistics', { params: { days: 30 }, signal })
+})

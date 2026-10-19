@@ -95,7 +95,7 @@ it('keeps the same four chart hosts and data request while repeatedly switching 
   expect(w.findAll('[data-testid="echart-canvas"]').map(node => node.element)).toEqual(hosts)
   expect(hosts).toHaveLength(4)
   expect(w.findAll('[data-testid="echart-total"]').map(node => node.text())).toEqual(['1', '1', '0', '1'])
-  expect(api.getWorkflowStatistics).toHaveBeenCalledExactlyOnceWith('rich', 7)
+  expect(api.getWorkflowStatistics).toHaveBeenCalledExactlyOnceWith('rich', 7, expect.any(AbortSignal))
   expect(charts.init).toHaveBeenCalledTimes(initCount)
   for (const chart of activeCharts) { expect(chart.setOption).toHaveBeenCalledTimes(5); expect(chart.dispose).not.toHaveBeenCalled() }
 })

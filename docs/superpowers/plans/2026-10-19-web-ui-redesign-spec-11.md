@@ -48,10 +48,10 @@
 
 **Interfaces:** 保留`useWorkflowMonitoring(workflowId:()=>string):UseWorkflowMonitoringReturn`和7/30枚举、load/setRange返回`Promise<WorkflowStatistics|null>`；`getWorkflowStatistics(workflowId:string,days=7,signal?:AbortSignal):Promise<WorkflowStatistics>`，HTTP仍只有days。换workflow保留用户已选days，但同步撤销前一身份数据；owner负责身份变化读取一次，移除view重复watch。
 
-- [ ] RED：`isolates_statistics_identity_and_range`覆盖A→B→A、7→30→7交错、卸载、旧500/401及finally；旧数据不能标成当前窗口。`preserves_server_utc_totals_and_same_target_refresh`使用每日users=[2,1]但totals.users=2、人均totals=1.5，断言原值，不重新聚合；同目标刷新失败可保留本目标结果并明确失败，换目标失败不留旧数据。
-- [ ] RED/既有断言增强：`theme_switch_preserves_four_chart_instances_and_request_count`真实监测view+主题+mock ECharts；切主题仅setOption，init4/dispose0、resize监听4，统计GET不增加，卸载dispose4且listener对称清理；全零但labels补齐显示空态。Expected：新归属测试FAIL；既有主题行为若已PASS则保留证明，不破坏源码制造RED。
-- [ ] 最小实现目标快照/generation/AbortController与去重，保留服务端列及totals。统一时间筛选、四指标卡、UTC提示、loading/error/retry/empty及窄屏grid；同目标失败展示明确，避免错误分支卸载已存在图表，主题不重新请求或重建。
-- [ ] Run监测/API/ownership/EChartCard测试及type-check。Expected：PASS、无货币格式、范围切换次数正确；归档后commit `feat(web): unify target-scoped workflow monitoring`。
+- [x] RED：`isolates_statistics_identity_and_range`覆盖A→B→A、7→30→7交错、卸载、旧500/401及finally；旧数据不能标成当前窗口。`preserves_server_utc_totals_and_same_target_refresh`使用每日users=[2,1]但totals.users=2、人均totals=1.5，断言原值，不重新聚合；同目标刷新失败可保留本目标结果并明确失败，换目标失败不留旧数据。
+- [x] RED/既有断言增强：`theme_switch_preserves_four_chart_instances_and_request_count`真实监测view+主题+mock ECharts；切主题仅setOption，init4/dispose0、resize监听4，统计GET不增加，卸载dispose4且listener对称清理；全零但labels补齐显示空态。Expected：新归属测试FAIL；既有主题行为若已PASS则保留证明，不破坏源码制造RED。
+- [x] 最小实现目标快照/generation/AbortController与去重，保留服务端列及totals。统一时间筛选、四指标卡、UTC提示、loading/error/retry/empty及窄屏grid；同目标失败展示明确，避免错误分支卸载已存在图表，主题不重新请求或重建。
+- [x] Run监测/API/ownership/EChartCard测试及type-check。Expected：PASS、无货币格式、范围切换次数正确；归档后commit `feat(web): unify target-scoped workflow monitoring`。
 
 ## Task 3：正式契约占位示例与复制（UI11-A/B，T11-03/05）
 

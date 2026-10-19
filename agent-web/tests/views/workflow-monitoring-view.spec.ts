@@ -10,6 +10,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { RouterLink, createMemoryHistory, createRouter } from 'vue-router'
 
+import { installTheme, useTheme } from '@/composables/useTheme'
+import * as echarts from 'echarts/core'
 import WorkflowMonitoringView from '@/views/workflow/WorkflowMonitoringView.vue'
 import type { WorkflowStatistics } from '@/api/workflow'
 
@@ -74,7 +76,7 @@ describe('WorkflowMonitoringView 首屏', () => {
   it('按 7 天窗口拉取统计', async () => {
     const wrapper = await mountView()
 
-    expect(apiMock.getWorkflowStatistics).toHaveBeenCalledWith('rich', 7)
+    expect(apiMock.getWorkflowStatistics).toHaveBeenCalledWith('rich', 7, expect.any(AbortSignal))
     expect(wrapper.get('[data-testid="monitoring-range-7"]').attributes('aria-pressed')).toBe('true')
   })
 
@@ -113,7 +115,7 @@ describe('WorkflowMonitoringView 交互', () => {
     await wrapper.get('[data-testid="monitoring-range-30"]').trigger('click')
     await flushPromises()
 
-    expect(apiMock.getWorkflowStatistics).toHaveBeenLastCalledWith('rich', 30)
+    expect(apiMock.getWorkflowStatistics).toHaveBeenLastCalledWith('rich', 30, expect.any(AbortSignal))
     expect(wrapper.get('[data-testid="monitoring-range-30"]').attributes('aria-pressed')).toBe('true')
     expect(wrapper.get('[data-testid="monitoring-range-7"]').attributes('aria-pressed')).toBe('false')
   })
@@ -125,7 +127,7 @@ describe('WorkflowMonitoringView 交互', () => {
     await wrapper.get('[data-testid="monitoring-refresh"]').trigger('click')
     await flushPromises()
 
-    expect(apiMock.getWorkflowStatistics).toHaveBeenLastCalledWith('rich', 30)
+    expect(apiMock.getWorkflowStatistics).toHaveBeenLastCalledWith('rich', 30, expect.any(AbortSignal))
     expect(apiMock.getWorkflowStatistics).toHaveBeenCalledTimes(3)
   })
 })
@@ -138,4 +140,23 @@ describe('WorkflowMonitoringView 失败降级', () => {
     expect(wrapper.find('[data-testid="monitoring-error"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="monitoring-grid"]').exists()).toBe(false)
   })
+})
+
+it('keeps four chart instances and the statistics request count across theme changes and a refresh failure', async () => {
+  const release = installTheme(), theme = useTheme(), original = theme.theme.value
+  const w = await mountView()
+  const instances = vi.mocked(echarts.init).mock.results.slice(-4).map(result => result.value)
+  const calls = apiMock.getWorkflowStatistics.mock.calls.length
+  try {
+    theme.toggleTheme(); await flushPromises()
+    expect(apiMock.getWorkflowStatistics).toHaveBeenCalledTimes(calls)
+    expect(vi.mocked(echarts.init)).toHaveBeenCalledTimes(4)
+    expect(instances.every(instance => !vi.mocked(instance.dispose).mock.calls.length)).toBe(true)
+    apiMock.getWorkflowStatistics.mockRejectedValueOnce(new Error('503'))
+    await w.get('[data-testid="monitoring-refresh"]').trigger('click'); await flushPromises()
+    expect(w.find('[data-testid="monitoring-error"]').exists()).toBe(true)
+    expect(w.findAll('[data-testid="echart-total"]').map(row => row.text())).toEqual(['3', '2', '180', '1.5'])
+    expect(instances.every(instance => !vi.mocked(instance.dispose).mock.calls.length)).toBe(true)
+  } finally { w.unmount(); if (theme.theme.value !== original) theme.toggleTheme(); release() }
+  expect(instances.every(instance => vi.mocked(instance.dispose).mock.calls.length === 1)).toBe(true)
 })

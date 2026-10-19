@@ -255,9 +255,10 @@ export interface WorkflowStatistics {
   }
 }
 
-export function getWorkflowStatistics(workflowId: string, days = 7): Promise<WorkflowStatistics> {
+export function getWorkflowStatistics(workflowId: string, days = 7, signal?: AbortSignal): Promise<WorkflowStatistics> {
   return get<WorkflowStatistics>(`/workflows/${encodeURIComponent(workflowId)}/statistics`, {
     params: { days },
+    ...(signal ? { signal } : {}),
   })
 }
 

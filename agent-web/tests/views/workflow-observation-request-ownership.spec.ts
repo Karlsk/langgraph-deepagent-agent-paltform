@@ -4,6 +4,7 @@ import { effectScope, ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { AxiosError, type InternalAxiosRequestConfig, type AxiosResponse } from 'axios'
 import request from '@/utils/request'
+import { useWorkflowMonitoring } from '@/composables/useWorkflowMonitoring'
 import { useWorkflowRuns } from '@/composables/useWorkflowRuns'
 const feedback = vi.hoisted(() => ({ error: vi.fn(), refresh: vi.fn(), clear: vi.fn(), reset: vi.fn(), replace: vi.fn() }))
 vi.mock('element-plus', () => ({ ElMessage: { error: feedback.error } }))
@@ -12,7 +13,7 @@ vi.mock('@/composables/useAuth', () => ({ refreshUserToken: feedback.refresh, re
 vi.mock('@/router', () => ({ default: { currentRoute: { value: { fullPath: '/workflow/B/design' } }, replace: feedback.replace } }))
 const previousAdapter = request.defaults.adapter
 let pending: { config: InternalAxiosRequestConfig; reject: (reason: unknown) => void }[]
-function response(config: InternalAxiosRequestConfig): AxiosResponse { return { config, status: 200, statusText: 'OK', headers: {}, data: { code: 200, message: 'OK', data: { items: [{ id: 1, workflow_id: 'B', run_id: 'B-run', status: 'success', duration_ms: 0, node_count: 0, created_at: '', error_message: null, created_by: null }], page: 1, pageSize: 20, total: 1 } } } }
+function response(config: InternalAxiosRequestConfig): AxiosResponse { return { config, status: 200, statusText: 'OK', headers: {}, data: { code: 200, message: 'OK', data: config.url?.endsWith('/statistics') ? { workflow_id: 'B', days: 7, labels: ['2026-10-19'], runs: [1], active_users: [1], token_cost: [50], avg_runs_per_user: [1], totals: { runs: 1, active_users: 1, token_cost: 50, avg_runs_per_user: 1 } } : { items: [{ id: 1, workflow_id: 'B', run_id: 'B-run', status: 'success', duration_ms: 0, node_count: 0, created_at: '', error_message: null, created_by: null }], page: 1, pageSize: 20, total: 1 } } } }
 beforeEach(() => { vi.clearAllMocks(); pending = []; request.defaults.adapter = async config => config.url?.includes('/B/') ? response(config) : new Promise((_resolve, reject) => { pending.push({ config, reject }) }) })
 afterEach(() => { request.defaults.adapter = previousAdapter })
 it.each([500, 401])('suppresses stale log HTTP %i through the real request layer', async status => {
@@ -25,6 +26,20 @@ it.each([500, 401])('suppresses stale log HTTP %i through the real request layer
   expect(config.signal?.aborted).toBe(true)
   reject(new AxiosError('OLD', 'ERR_BAD_RESPONSE', config, undefined, { ...response(config), status, data: { code: status, message: 'OLD', data: null } }))
   await flushPromises(); expect(state.rows.value[0]?.run_id).toBe('B-run'); expect(state.error.value).toBeNull()
+  expect(feedback.error).not.toHaveBeenCalled(); expect(feedback.refresh).not.toHaveBeenCalled(); expect(feedback.clear).not.toHaveBeenCalled(); expect(feedback.replace).not.toHaveBeenCalled()
+ } finally { scope.stop() }
+})
+
+it.each([500, 401])('suppresses stale statistics HTTP %i through the real request layer', async status => {
+ const id = ref('A'), scope = effectScope()
+ const state = scope.run(() => useWorkflowMonitoring(() => id.value))!
+ void state.load()
+ try {
+  await flushPromises(); id.value = 'B'; await flushPromises()
+  const { config, reject } = pending[0]!
+  expect(config.signal?.aborted).toBe(true)
+  reject(new AxiosError('OLD', 'ERR_BAD_RESPONSE', config, undefined, { ...response(config), status, data: { code: status, message: 'OLD', data: null } }))
+  await flushPromises(); expect(state.series.value[2]?.total).toBe(50); expect(state.error.value).toBeNull()
   expect(feedback.error).not.toHaveBeenCalled(); expect(feedback.refresh).not.toHaveBeenCalled(); expect(feedback.clear).not.toHaveBeenCalled(); expect(feedback.replace).not.toHaveBeenCalled()
  } finally { scope.stop() }
 })
