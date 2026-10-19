@@ -57,7 +57,7 @@ function pick(command: unknown): void {
       <el-dropdown v-if="actions.length" ref="dropdown" class="web-agent-resource-card__menu" trigger="click" @command="pick" @visible-change="restoreMenuFocus">
         <button ref="menuTrigger" type="button" class="web-agent-resource-card__menu-trigger" :aria-label="`更多操作：${title}`">⋯</button>
         <template #dropdown>
-          <el-dropdown-menu @keydown.esc.prevent.stop="closeMenu">
+          <el-dropdown-menu @keydown.esc.capture.prevent.stop="closeMenu">
             <el-dropdown-item v-for="action in actions" :key="action.key" :command="action.key" :disabled="action.disabled || action.loading" :title="action.hint">
               <span :class="{ 'web-agent-resource-card__danger': action.danger }" :aria-busy="action.loading || undefined">{{ action.label }}<template v-if="action.loading">…</template></span>
             </el-dropdown-item>

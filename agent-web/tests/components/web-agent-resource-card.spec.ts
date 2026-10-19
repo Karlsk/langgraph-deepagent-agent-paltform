@@ -119,3 +119,30 @@ it('closes the vendor menu on Escape and restores its persistent trigger', async
   expect(wrapper.emitted('action')).toBeUndefined()
   wrapper.unmount()
 })
+
+it('handles Escape from a focused menu item before the vendor self-only key handler', async () => {
+  closeDropdown.mockClear()
+  // ElDropdownMenu consumes onKeydown and invokes it only for events targeting its ul.
+  // Keep that vendor boundary while stubbing its layout and focus implementation.
+  const SelfKeyMenu = defineComponent({
+    props: ['onKeydown'],
+    setup(props, { slots }) {
+      return () => h('ul', { role: 'menu', onKeydown: (event: KeyboardEvent) => {
+        if (event.target === event.currentTarget) props.onKeydown?.(event)
+      } }, slots.default?.())
+    },
+  })
+  const wrapper = mount(WebAgentResourceCard, {
+    attachTo: document.body,
+    props: { title: 'keyboard', identityLabel: '提供商', primaryLabel: '模型管理', actions: [{ key: 'edit', label: '编辑' }, { key: 'test', label: '测试连接' }] },
+    global: { stubs: { ElDropdown: Dropdown, ElDropdownMenu: SelfKeyMenu, ElDropdownItem: MenuItem } },
+  })
+  try {
+    const item = wrapper.findAll('li')[1]!.element as HTMLElement
+    item.tabIndex = -1; item.focus()
+    await wrapper.findAll('li')[1]!.trigger('keydown', { key: 'Escape', code: 'Escape' })
+    expect(closeDropdown).toHaveBeenCalledOnce()
+    expect(document.activeElement).toBe(wrapper.get('button[aria-label="更多操作：keyboard"]').element)
+    expect(wrapper.emitted('action')).toBeUndefined()
+  } finally { wrapper.unmount() }
+})
