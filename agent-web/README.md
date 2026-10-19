@@ -376,3 +376,12 @@ ProviderList复用Card/Grid/usePagination，名称为模型管理主入口，菜
 设计器Task入口走原草稿处置后显示右侧输入/结果/详情/追踪；×、Escape及切设置只隐藏，停止接收另有明确入口。节点主体设置，状态按钮选择完整run+execution/audit身份，多轮明确列表。页面唯一audit源保护迟到请求，运行中显式刷新、完成态缓存；树始终可达且失败可重试。结果标任务事件/授权审计来源，交付终态独立；缺值显示未记录，不借用run总耗时填实例。只有输入来源与实际根版本一致且节点内容/父链核对成功才定位当前图；未知历史实例仍可审计，不安装snapshot或猜配两种来源。列表wrapper与Chat App pin入口保持。[验收报告](../docs/changelog/web-ui-redesign/spec-09-verification.md)含完整裁决、覆盖率和验证边界，10/11未实施。
 
 2026-10-19补修：子运行详情加载/失败时不回退root输出或耗时。恢复缺少初始化帧时，停靠视图可用身份匹配的授权root审计版本补充差异提示；只读传给TaskRunView，不修改controller/输入来源或交付状态。1932项、type-check/build及修复浏览器通过，见上述报告最新补修节。
+
+
+### 只读变量与版本摘要（Spec10，2026-10-19）
+
+工作台底部默认收起、展开240px，只占画布center，可本页resize；无run可查声明，有run另有运行值及原实例页签。有效当前revision目录才标权威，尚未提交字段输入也立即失效；声明只展示路径/类型/来源/scope元信息。变量值仅取明确选择的授权持久run/audit输入输出，完整run+instance+path身份；换实例后旧路径显示失效，需重新选择。live execution没有明确audit关联时显示无法确定。缺失sys/state/config不借default或snapshot补值；展开和复制同源，服务端脱敏/截断内容原样保留。
+
+设计器版本按钮走原草稿守卫，在右侧显示已保存版本和真实20条分页摘要；列表保留popover复用同组件。当前版本来源为designer canonical savedMeta，dirty只提示未保存；没有预览/恢复/历史正文或伪草稿快照。独立请求generation与AbortSignal保护换目标/隐藏/卸载，重开第一页；可见发布后刷新，关闭时延后至重开读取。UI操作不改DSL/undo/pin，不自动保存或运行，不持久化审计样本。
+
+[Spec10验收报告](../docs/changelog/web-ui-redesign/spec-10-verification.md)：1971项/212文件、type-check/build、双主题8组布局及关键交互通过，独立复核1 Important已修复。原始证据仅本地ignored evidence；真实后端授权/脱敏、OS IME及任意深度压力未在本轮实测。11待实施。

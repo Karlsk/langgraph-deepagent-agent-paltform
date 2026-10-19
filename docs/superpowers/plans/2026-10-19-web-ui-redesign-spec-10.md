@@ -82,11 +82,11 @@ Actions增加可选`versionDock?:boolean`默认false及`request-versions`事件�
 
 **Files:** 更新原Spec10、目录及frontend README、本计划；新增`docs/changelog/web-ui-redesign/spec-10-verification.md`。进度/原始命令/失败/复核/指纹/截图只放ignored `evidence/spec-10/`。
 
-- [ ] 一次最终全量`npm --prefix agent-web run test -- --coverage --coverage.provider=v8 --coverage.reporter=text --coverage.reporter=json-summary --coverage.reporter=json --coverage.reportsDirectory=../docs/changelog/web-ui-redesign/evidence/spec-10/coverage --reporter=default --reporter=json --outputFile=../docs/changelog/web-ui-redesign/evidence/spec-10/tests.json --maxWorkers=2`，由同目录guard runner保留真实退出码；再type-check/build。每个触及生产模块行≥80%，列函数/分支和未覆盖行，慢单项>5s查因。未改Python/历史迁移有依据N/A；不以旧门禁替代新代码。
-- [ ] 自建fake构建浏览器，两主题×1440/1280/1920/768，底240px与右380px、resize/长JSON/搜索/copy/空态/错误/迟到、Tab/Escape/inert。实际操作两轮同节点/多attempt/child切换和路径失效、声明revision失效、敏感标记不绕过复制、缺失sys/state不补default、版本跨页/失败重试/长comment。对比DSL/dirty/undo/pin及任务/保存请求数，保留声明打开、版本查看均零PUT/任务POST的证据；保留原实例入口、进行中Task隐藏/切版本不增监听，草稿取消后目标与输入不变。
-- [ ] 一次fresh-context完整Spec10增量复核，携带本计划Review Focus及账本裁决；不重启09/09A整段review。按影响重评级，一次集中TDD修复Critical/Important，Minor记录，阻断未清不标PASS；不无故追加同范围review。
-- [ ] 删除自有临时workspace前归档命令/身份/失败/任务映射/裁决/复核及可复核指纹到持久evidence，核对可读；回rdp-imp按acceptance交给rdp-verification，T10-01–06/UI10-A–D/验收1–6逐项PASS或有依据N/A后才同步文档。原始证据不进Git。
-- [ ] 恢复原主题/视口、关闭自建标签页，仅停止核对PID/端口后的自有服务；保留用户数据与evidence。验收后本地文档commit `docs(web): close variables and version summaries acceptance`；不push/merge/deploy，11仍未实施。
+- [x] 一次最终全量`npm --prefix agent-web run test -- --coverage --coverage.provider=v8 --coverage.reporter=text --coverage.reporter=json-summary --coverage.reporter=json --coverage.reportsDirectory=../docs/changelog/web-ui-redesign/evidence/spec-10/coverage --reporter=default --reporter=json --outputFile=../docs/changelog/web-ui-redesign/evidence/spec-10/tests.json --maxWorkers=2`，由同目录guard runner保留真实退出码；再type-check/build。每个触及生产模块行≥80%，列函数/分支和未覆盖行，慢单项>5s查因。未改Python/历史迁移有依据N/A；不以旧门禁替代新代码。
+- [x] 自建fake构建浏览器，两主题×1440/1280/1920/768，底240px与右380px、resize/长JSON/搜索/copy/空态/错误/迟到、Tab/Escape/inert。实际操作两轮同节点/多attempt/child切换和路径失效、声明revision失效、敏感标记不绕过复制、缺失sys/state不补default、版本跨页/失败重试/长comment。对比DSL/dirty/undo/pin及任务/保存请求数，保留声明打开、版本查看均零PUT/任务POST的证据；保留原实例入口、进行中Task隐藏/切版本不增监听，草稿取消后目标与输入不变。
+- [x] 一次fresh-context完整Spec10增量复核，携带本计划Review Focus及账本裁决；不重启09/09A整段review。按影响重评级，一次集中TDD修复Critical/Important，Minor记录，阻断未清不标PASS；不无故追加同范围review。
+- [x] 删除自有临时workspace前归档命令/身份/失败/任务映射/裁决/复核及可复核指纹到持久evidence，核对可读；回rdp-imp按acceptance交给rdp-verification，T10-01–06/UI10-A–D/验收1–6逐项PASS或有依据N/A后才同步文档。原始证据不进Git。
+- [x] 恢复原主题/视口、关闭自建标签页，仅停止核对PID/端口后的自有服务；保留用户数据与evidence。验收后本地文档commit `docs(web): close variables and version summaries acceptance`；不push/merge/deploy，11仍未实施。
 
 ## 自检、进度与执行交接
 
@@ -94,4 +94,13 @@ Actions增加可选`versionDock?:boolean`默认false及`request-versions`事件�
 
 预检结论：Spec10已有书面设计，当前准备把实际DTO与接入方式登记到原spec；没有新的后端/产品语义决策。运行值限定持久审计是“所选审计实例已记录值”的直接落实；未关联实时实例保留身份和无法确定提示，原实时结果能力继续由09提供。底部三页签保留已有实例能力，不另建变量编辑器。现有执行方式沿用当前会话实施，阶段结束一次独立复核。
 
-本计划已自检任务/验收映射、接口和五项Review Focus，用户已于2026-10-19确认实施，沿用当前会话执行。Task1/2/3已完成；后续任务继续按本计划推进。
+本计划已自检任务/验收映射、接口和五项Review Focus，用户已于2026-10-19确认实施，沿用当前会话执行。Task1–4已完成并通过验收，见下方关闭记录。
+
+
+## 执行关闭（2026-10-19）
+
+[Spec10验收报告](../../changelog/web-ui-redesign/spec-10-verification.md)已按原条目逐项收口。最终1971项/212文件、types/build、10模块行99.12%–100%、双主题8组布局及交互通过；一次完整增量复核1 Important已集中修复，无延期Minor。代码提交ac983fdf、74811621、4db1414b、c6530993。唯一账本及命令/失败/浏览器/复核/指纹仅保留本地ignored evidence，未删除。
+
+Task3原savedIdentity前提经实际代码核查修正为designer只读canonical savedMeta，成功持久读取/安装才更新；版本inactive中止请求且隐藏发布后延后GET，重开取第一页。完整原因和代价见报告第5节；没有改冻结HTTP或产品语义。条件边仅隐藏沿原守卫保留草稿，替换为版本目标仍须明确处置。
+
+自建tab/服务已清理，主题/视口/剪贴板恢复；本地当前分支保留提交，不push/merge/deploy，Spec11未实施。

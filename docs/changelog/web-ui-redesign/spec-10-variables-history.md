@@ -1,6 +1,6 @@
 # Spec 10：只读变量检查与版本摘要
 
-> 状态：待 review、未实施；预算：2–3 人天。前置：[共同门槛](README.md#2-强制前置门槛)、[spec 09](spec-09-run-dock.md)。
+> 状态：已实施，2026-10-19通过[七维验收](spec-10-verification.md)；原预算：2–3 人天。前置：[共同门槛](README.md#2-强制前置门槛)、[spec 09](spec-09-run-dock.md)。
 
 ## 1. 交付
 
@@ -28,10 +28,10 @@ T10-06：摘要列表行不提供“预览画布/恢复”按钮，不把version
 
 ## 5. 任务
 
-- [ ] UI10-A：RED覆盖目录revision、缺失/null/零值、实例隔离与版本请求竞态。
-- [ ] UI10-B：实现底部声明/运行值两视图、搜索与只读数据展开。
-- [ ] UI10-C：迁移分页版本摘要，明确无正文/恢复边界。
-- [ ] UI10-D：门禁及双主题/长数据/面板开合浏览器验收。
+- [x] UI10-A：RED覆盖目录revision、缺失/null/零值、实例隔离与版本请求竞态。
+- [x] UI10-B：实现底部声明/运行值两视图、搜索与只读数据展开。
+- [x] UI10-C：迁移分页版本摘要，明确无正文/恢复边界。
+- [x] UI10-D：门禁及双主题/长数据/面板开合浏览器验收。
 
 ## 6. 验收
 
@@ -53,3 +53,9 @@ T10-06：摘要列表行不提供“预览画布/恢复”按钮，不把version
 现状：`catalogEntries`与designer目录失效机制可直接复用，目录只有path/type/description及node scope等元信息，没有secrets段或值展示授权标志。运行详情提供run input_data/output_data及node inputs/outputs；持久记录器已脱敏，节点DTO的泛型meta不提供冻结省略/未执行标志。变量值仅消费已授权持久审计；所选live execution未关联明确audit行时显示无法确定，既有实时结果仍由09显示。缺失sys/state/config不从default或snapshot补值；复制和展开同源，保留服务端脱敏/截断内容。
 
 底宿主已有240px/resize/覆盖/inert能力，本轮计划无run也可展开声明，保留原运行实例入口；右侧通过原草稿守卫接版本摘要。版本接口已有真实page/pageSize，当前历史popover在Actions内；计划抽为共享摘要组件，设计器停靠、列表保留popover。冻结路径/body/storage不改，仅允许版本GET的可选本地AbortSignal透传。实施方式沿用当前会话和最后一次独立复核；证据仅本地ignored，11仍未实施。
+
+## 9. 实施与验收关闭（2026-10-19）
+
+用户已确认[四任务计划](../../superpowers/plans/2026-10-19-web-ui-redesign-spec-10.md)，本地当前分支实施，无worktree。底部声明/授权审计值/既有实例三个入口及右侧真实分页版本摘要已交付，列表popover复用共享摘要。目录输入阶段即失效；失效实例/字段不自动换同名值，缺失值不补default或snapshot；版本元信息仅来自canonical成功读取/保存的只读savedMeta。
+
+最终1971项/212文件、type-check/build、10模块行99.12%–100%、双主题8组尺寸及审计复制/子流/分页/焦点浏览器通过。一次整段复核1 Important集中修复，无延期Minor。代码提交ac983fdf、74811621、4db1414b、c6530993；完整逐项证据、裁决、真实失败及验证边界见[验收报告](spec-10-verification.md)。第8节为实施前时间点，当前状态以本节为准。证据仅本地ignored，Spec11仍未实施；未push/merge/deploy。
