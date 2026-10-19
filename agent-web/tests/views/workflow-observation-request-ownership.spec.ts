@@ -1,8 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { effectScope, ref } from 'vue'
-import { flushPromises } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 import { AxiosError, type InternalAxiosRequestConfig, type AxiosResponse } from 'axios'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import WorkflowApiView from '@/views/workflow/WorkflowApiView.vue'
+import { richWorkflow } from '../fixtures/workflow-v2'
 import request from '@/utils/request'
 import { useWorkflowMonitoring } from '@/composables/useWorkflowMonitoring'
 import { useWorkflowRuns } from '@/composables/useWorkflowRuns'
@@ -42,4 +45,20 @@ it.each([500, 401])('suppresses stale statistics HTTP %i through the real reques
   await flushPromises(); expect(state.series.value[2]?.total).toBe(50); expect(state.error.value).toBeNull()
   expect(feedback.error).not.toHaveBeenCalled(); expect(feedback.refresh).not.toHaveBeenCalled(); expect(feedback.clear).not.toHaveBeenCalled(); expect(feedback.replace).not.toHaveBeenCalled()
  } finally { scope.stop() }
+})
+
+it.each([500, 401])('suppresses stale API definition HTTP %i after route identity changes', async status => {
+ const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/workflow/:workflowId/api', component: { template: '<div />' } }] })
+ await router.push('/workflow/A/api'); await router.isReady()
+ request.defaults.adapter = async config => config.url === '/workflows/B' ? { ...response(config), data: { code: 200, message: 'OK', data: { ...structuredClone(richWorkflow), workflow_id: 'B' } } } : new Promise((_resolve, reject) => { pending.push({ config, reject }) })
+ const w = mount(WorkflowApiView, { global: { plugins: [router] } })
+ try {
+  await flushPromises(); await router.push('/workflow/B/api'); await flushPromises()
+  const { config, reject } = pending[0]!
+  expect(config.signal?.aborted).toBe(true)
+  reject(new AxiosError('OLD', 'ERR_BAD_RESPONSE', config, undefined, { ...response(config), status, data: { code: status, message: 'OLD', data: null } }))
+  await flushPromises()
+  expect(w.get('[data-testid="api-curl-task"]').text()).toContain('/workflows/B/tasks')
+  expect(feedback.error).not.toHaveBeenCalled(); expect(feedback.refresh).not.toHaveBeenCalled(); expect(feedback.replace).not.toHaveBeenCalled()
+ } finally { w.unmount() }
 })

@@ -5,8 +5,8 @@
  * - 真实 RouterLink + memory router 提供 route.params.workflowId；
  * - 断言 task / chat 两种口径、输入契约示例与读取失败降级。
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { RouterLink, createMemoryHistory, createRouter } from 'vue-router'
 
@@ -27,6 +27,9 @@ function definition(overrides: Partial<WorkflowDefinitionV2DTO> = {}): WorkflowD
     ...overrides,
   }
 }
+
+enableAutoUnmount(afterEach)
+const copy = vi.fn()
 
 const SUMMARY: WorkflowSummary = { workflow_id: 'rich', name: 'Rich 巡检', kind: 'task', node_count: 1, entry_point: 'fetch', status: 'published', version: 7 }
 
@@ -55,6 +58,8 @@ function flatText(wrapper: VueWrapper, selector?: string): string {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  copy.mockReset().mockResolvedValue(undefined)
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: copy } })
   apiMock.getWorkflow.mockResolvedValue(definition())
   apiMock.listWorkflows.mockResolvedValue([{ ...SUMMARY }])
 })
@@ -63,7 +68,7 @@ describe('WorkflowApiView 展示', () => {
   it('挂载即读定义（json），并展示定义状态', async () => {
     const wrapper = await mountView()
 
-    expect(apiMock.getWorkflow).toHaveBeenCalledWith('rich', 'json')
+    expect(apiMock.getWorkflow).toHaveBeenCalledWith('rich', 'json', expect.any(AbortSignal))
     expect(wrapper.find('[data-testid="workflow-api-view"]').exists()).toBe(true)
     expect(flatText(wrapper)).toContain('rich · 已发布 · v7 · 入口 fetch')
   })
@@ -71,9 +76,9 @@ describe('WorkflowApiView 展示', () => {
   it('task 型 → 同步 / 流式 / 发布三段 curl，且不含 chat 说明', async () => {
     const wrapper = await mountView()
 
-    expect(wrapper.get('[data-testid="api-curl-task"]').text()).toContain("POST '/api/v1/workflows/rich/tasks'")
-    expect(wrapper.get('[data-testid="api-curl-stream"]').text()).toContain("POST '/api/v1/workflows/rich/tasks/stream'")
-    expect(wrapper.get('[data-testid="api-curl-publish"]').text()).toContain("POST '/api/v1/workflows/rich/publish'")
+    expect(wrapper.get('[data-testid="api-curl-task"]').text()).toContain('POST "$BASE_URL/api/v1/workflows/rich/tasks"')
+    expect(wrapper.get('[data-testid="api-curl-stream"]').text()).toContain('POST "$BASE_URL/api/v1/workflows/rich/tasks/stream"')
+    expect(wrapper.get('[data-testid="api-curl-publish"]').text()).toContain('POST "$BASE_URL/api/v1/workflows/rich/publish"')
     expect(wrapper.find('[data-testid="api-chat-note"]').exists()).toBe(false)
   })
 
@@ -146,8 +151,45 @@ describe('WorkflowApiView 降级与重读', () => {
     await flushPromises()
 
     expect(apiMock.getWorkflow).toHaveBeenCalledTimes(2)
-    expect(apiMock.getWorkflow).toHaveBeenLastCalledWith('rich', 'json')
+    expect(apiMock.getWorkflow).toHaveBeenLastCalledWith('rich', 'json', expect.any(AbortSignal))
     expect(wrapper.find('[data-testid="api-error"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="api-curl-task"]').exists()).toBe(true)
   })
+})
+
+it('copies exactly the visible placeholder example and gives a manual fallback on failure', async () => {
+  const w = await mountView()
+  const text = w.get('[data-testid="api-curl-task"]').text()
+  await w.get('[data-testid="api-copy-task"]').trigger('click'); await flushPromises()
+  expect(copy).toHaveBeenLastCalledWith(text)
+  expect(text).toContain('$TOKEN'); expect(text).toContain('$BASE_URL')
+  expect(w.get('[data-testid="api-copy-status"]').text()).toContain('已复制')
+  copy.mockRejectedValueOnce(new Error('clipboard unavailable'))
+  await w.get('[data-testid="api-copy-stream"]').trigger('click'); await flushPromises()
+  expect(w.get('[data-testid="api-copy-status"]').text()).toContain('手动')
+  expect(w.find('[data-testid="api-curl-stream"]').exists()).toBe(true)
+  expect(apiMock.getWorkflow).toHaveBeenCalledTimes(1)
+})
+it('does not show a previous copy result after switching workflow and aborts old reads', async () => {
+  const w = await mountView()
+  let finish!: () => void
+  copy.mockReturnValueOnce(new Promise<void>(resolve => { finish = resolve }))
+  await w.get('[data-testid="api-copy-task"]').trigger('click')
+  apiMock.getWorkflow.mockResolvedValueOnce(definition({ workflow_id: 'B', version: 8 }))
+  await w.vm.$router.push('/workflow/B/api'); await flushPromises()
+  finish(); await flushPromises()
+  expect(w.get('[data-testid="api-curl-task"]').text()).toContain('/workflows/B/tasks')
+  expect(w.find('[data-testid="api-copy-status"]').exists()).toBe(false)
+  const first = apiMock.getWorkflow.mock.calls[0]![2] as AbortSignal
+  expect(first.aborted).toBe(true)
+  const current = apiMock.getWorkflow.mock.calls[1]![2] as AbortSignal
+  w.unmount(); expect(current.aborted).toBe(true)
+})
+it('hides uncertain examples when a reload of the same workflow fails', async () => {
+  const w = await mountView()
+  apiMock.getWorkflow.mockRejectedValueOnce(new Error('503'))
+  await w.get('[data-testid="api-reload"]').trigger('click'); await flushPromises()
+  expect(w.find('[data-testid="api-error"]').exists()).toBe(true)
+  expect(w.find('[data-testid="api-curl-task"]').exists()).toBe(false)
+  expect(w.find('[data-testid="api-copy-task"]').exists()).toBe(false)
 })

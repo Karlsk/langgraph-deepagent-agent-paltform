@@ -59,10 +59,10 @@
 
 **Interfaces:** `WorkflowApiExample {key:'task'|'stream'|'publish';title:string;code:string}`；`buildWorkflowApiExamples(definition:WorkflowDefinitionV2DTO):WorkflowApiExample[]`仅投影正式inputs类型及object.fields，生成schema占位值；task三例、chat仅发布例。使用字面`$BASE_URL`/`$TOKEN`占位，BASE_URL为服务origin、不含`/api/v1`；URL编码workflow ID，JSON通过单引号shell安全转义，不执行示例。复制函数归属当前definition/workflow/generation，失败保留可手动选择的pre；不写storage、不读取authStorage。
 
-- [ ] RED：`examples_use_only_declared_placeholders_and_safe_shell_boundaries`覆盖单引号/反引号/换行/Unicode/`__proto__`字段名、编码路径、嵌套object必填字段、str/int/float/bool/json/list；放入敏感default/config/secrets sentinel，断言code没有它们或真实凭据。保留当前task saved/Chat App pin/409、发布只固定快照及SSE补读语义断言。
-- [ ] RED：`copies_exact_visible_example_and_discards_stale_feedback`覆盖copy成功/失败、切ID与迟到clipboard结果；成功复制文本必须等于当前pre，失败提示可手动复制。`aborts_definition_reads_on_identity_change_and_unmount`覆盖读取失败/重试、同ID重新读失败不提供不确定旧示例、旧401不产生新目标通知。getWorkflow沿已存在第三参signal，无新HTTP字段。
-- [ ] 实现纯helper及共享代码容器/复制按钮，定义请求使用generation+AbortController；加载/失败时禁用或隐藏不确定示例，API页本身不发执行/发布请求。输入契约保留字段名、类型、必填与说明；nested object示例只依据正式fields，不读default。
-- [ ] Run API view/纯helper/真实request/API现有测试及type-check。Expected：PASS，复制全程没有新增API调用；归档后commit `feat(web): provide safe copyable workflow API examples`。
+- [x] RED：`examples_use_only_declared_placeholders_and_safe_shell_boundaries`覆盖单引号/反引号/换行/Unicode/`__proto__`字段名、编码路径、嵌套object必填字段、str/int/float/bool/json/list；放入敏感default/config/secrets sentinel，断言code没有它们或真实凭据。保留当前task saved/Chat App pin/409、发布只固定快照及SSE补读语义断言。
+- [x] RED：`copies_exact_visible_example_and_discards_stale_feedback`覆盖copy成功/失败、切ID与迟到clipboard结果；成功复制文本必须等于当前pre，失败提示可手动复制。`aborts_definition_reads_on_identity_change_and_unmount`覆盖读取失败/重试、同ID重新读失败不提供不确定旧示例、旧401不产生新目标通知。getWorkflow沿已存在第三参signal，无新HTTP字段。
+- [x] 实现纯helper及共享代码容器/复制按钮，定义请求使用generation+AbortController；加载/失败时禁用或隐藏不确定示例，API页本身不发执行/发布请求。输入契约保留字段名、类型、必填与说明；nested object示例只依据正式fields，不读default。
+- [x] Run API view/纯helper/真实request/API现有测试及type-check。Expected：PASS，复制全程没有新增API调用；归档后commit `feat(web): provide safe copyable workflow API examples`。
 
 ## Task 4：保留明细与管理入口（UI11-A/B，T11-04/05）
 
