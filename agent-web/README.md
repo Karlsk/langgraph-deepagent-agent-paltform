@@ -394,3 +394,5 @@ ProviderList复用Card/Grid/usePagination，名称为模型管理主入口，菜
 API示例只从正式输入类型生成递归占位值，使用BASE_URL/TOKEN变量、编码ID与shell安全JSON，不读default/config/真实登录凭据。定义和复制反馈按身份失效，失败可手动复制。Bundle保持原列表、全选/部分导出、文件预览与选择性导入，重选使旧结果失效、读文件前上锁并显示可重试错误。
 
 [Spec11验收记录](../docs/changelog/web-ui-redesign/spec-11-verification.md)：代码219691f7，2009项/216文件与types/build通过，8个触及模块行100%；一次独立复核1 Important已修复。全站整体验收尚未关闭，真实IME、持续内存/监听、完整键盘/焦点等仍需补验；已测浏览器与自动回归范围不可替代未测项。原始evidence只保留本机ignored。
+
+2026-10-20补修：资源卡片菜单在捕获阶段处理Escape，避免Element Plus的self-only冒泡边界导致子项关闭后焦点落到body；其他按键和动作不变。`cb5f232f`、2010项/216文件、type-check/build和聚焦复核通过，9模块行100%；双主题宽窄菜单/弹窗Tab/工作台隐藏焦点及20轮SPA回环已实测，回收站墓碑三处名称不匹配确认后取消、无DELETE。Spec11不限定Chrome；整体验收仍待原生IME与持续内存/监听实测，不能仅凭DOM/请求不增长判完整通过。

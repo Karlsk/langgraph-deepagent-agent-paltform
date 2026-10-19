@@ -98,3 +98,5 @@
 
 
 > 2026-10-19 Spec11：代码已实施至`219691f7`，2009项/216文件、type-check/build通过，独立复核1 Important已修复。[验收记录](spec-11-verification.md)与[五任务计划](../../superpowers/plans/2026-10-19-web-ui-redesign-spec-11.md)列明已测与剩余项。01–10保持原关闭状态，11整体验收未完成：原生IME、持续内存/监听与完整键盘等必需场景仍待补验。当前本地分支、无worktree、evidence仅本地忽略。
+
+> 2026-10-20 Spec11补修：`cb5f232f`修复菜单项Escape丢焦点，2010项/216文件、type-check/build及一次聚焦复核通过。内置浏览器补齐菜单/弹窗/隐藏焦点、20次SPA回环与墓碑确认取消链；Spec不限定Chrome。整体验收仍缺原生IME和持续heap/监听实测，见[最新验收记录](spec-11-verification.md#6-2026-10-20-修复与补验)，UI11-C未关闭。

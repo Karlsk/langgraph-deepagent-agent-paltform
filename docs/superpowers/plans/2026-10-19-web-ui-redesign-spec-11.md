@@ -100,3 +100,9 @@ Task1/2共享workflow API包装与真实request回归，Task3也扩展同一回�
 Task1–4完成，提交358bf9ea/088c9b8a/50de3923/ea90e181；完整增量复核后R11-01集中修复219691f7，最终2009项/216文件、types/build和模块行门槛通过。Task5完成自动门禁、独立复核、部分完整浏览器黄金路径与同机耗时比较，剩余原生IME、持续heap/监听、完整键盘焦点/路由回环等保持BLOCKED/NOT_RUN，未达全部Expected，不标Task5完成。
 
 裁决：不新增重复的umbrella测试来镜像已覆盖业务；当前216文件中的真实flow、request、router、SSE与组件用例结合本轮浏览器逐行映射，缺实测项明确保留。文档按真实状态收口，提交采用`docs(web): record observability acceptance and remaining checks`，而非宣称完整关闭。详见[验收记录](../../changelog/web-ui-redesign/spec-11-verification.md)。
+
+## 2026-10-20 Task5 补修
+
+用户复验后要求修复，沿原Task5执行，不重新审批已有计划或重复整段review。实际补测复现资源卡片第二项Escape关闭丢焦点；一处capture修改+一个保持EP self边界的回归用例RED→GREEN，`cb5f232f`，一次聚焦复核0问题。82项定向与2010项全量、types/build通过，9生产模块行100%。本轮补齐4组菜单、4组弹窗Tab/焦点、双主题overlay隐藏焦点、高级JSON焦点、20次SPA回环（DOM648/预期GET固定7）、墓碑三处名称验证取消链。没有DELETE或剪贴板操作；既有API复制代码未变，沿用有效原证据。
+
+Chrome不是契约要求，只是曾尝试的原生工具备选；调用超时后使用IAB完成可行场景，不能用脚本注入或其他自动化绕过工具限制。仍缺原生IME和持续heap/监听两项必需实测，Task5/UI11-C保持未完成。文档只同步真实进展，不降低门槛；原19日未测项由[最新报告§6](../../changelog/web-ui-redesign/spec-11-verification.md#6-2026-10-20-修复与补验)逐项更新。

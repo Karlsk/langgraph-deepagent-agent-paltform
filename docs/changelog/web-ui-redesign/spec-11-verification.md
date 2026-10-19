@@ -1,6 +1,6 @@
 # Spec11 实施与验收记录（2026-10-19）
 
-**结论：代码已交付，整体验收未通过。** UI11-A/B 已完成；UI11-C 仍有 BLOCKED/NOT_RUN，不能关闭整个 Web UI 重设计里程碑。UI11-D 已如实记录本轮交付与限制，没有降低原验收门槛。
+**最新结论（2026-10-20）：菜单键盘焦点缺陷已修复，回收站确认、菜单/弹窗/隐藏焦点及20次路由回环已补验；原生IME、持续内存/监听仍缺实测证据，整体验收未通过。** UI11-A/B/D已完成，UI11-C保持未完成。§1–5保留2026-10-19时点记录，最新修复与裁决见§6。
 
 基线 `workflow-reimp/8fc73d14`；最终产品代码 `219691f7`，当前本地分支，无 worktree、push、merge 或部署。本报告按 rdp-imp 验收交接和 rdp-verification 七维核对；产品未上线，采用唯一当前 schema2，历史业务兼容验收 N/A。原始日志、截图、覆盖率、源码指纹、失败与复核裁决仅保存在本机 ignored `evidence/spec-11/`，新 clone 不保证存在。
 
@@ -95,3 +95,41 @@
 - `ea90e181` Bundle外观及异步导入修复；`219691f7` 复核集中修复。
 - 获批计划：[五任务计划](../../superpowers/plans/2026-10-19-web-ui-redesign-spec-11.md)；规范：[Spec11](spec-11-observability-validation.md)。
 - 本地证据包括commands.jsonl、RED/GREEN与最终日志、coverage、tests.json、review.md、progress.md、final-source-manifest.json、final-code.diff；browser含baseline-dist、baseline/final JSON、requests、截图和当前fake。仅本地保留，不强制加入Git、不删除历史证据。
+
+## 6. 2026-10-20 修复与补验
+
+用户在复验后要求“修复”，本轮继续原获批Task5。**不要求Chrome**：Spec11只规定真实浏览器，没有限定厂商。19日尝试原生Chrome只是获取IME/内存能力的备选，该调用超时且未确认创建窗口；20日停止重试，后续全部使用内置浏览器与独立127.0.0.1合成服务，不访问用户原有5179标签页。没有把换浏览器设为产品要求。
+
+### 6.1 实际缺陷与修复
+
+补测在两主题×1440/390四组中复现：方向键移到提供商菜单第二项后按Escape，菜单关闭但焦点落到body。已安装Element Plus的ElDropdownMenu声明并消费onKeydown，只经ul的self处理器转发，原冒泡监听不能稳定处理子菜单项Escape。
+
+`cb5f232f`将`WebAgentResourceCard.vue`既有Escape处理移到捕获阶段，继续使用原closeMenu关闭并聚焦持久触发按钮。仅Escape被拦截；其他按键、command、权限、请求、payload不变。新增单测保留厂商onKeydown/self边界（仍stub EP）：RED为1失败/7通过、关闭调用0次；GREEN8例，相关6文件82例全部通过。不是为了制造RED删除旧实现。
+
+仅对这两文件修复做一次独立聚焦复核，未重复已关闭的完整Spec11 review；Critical/Important/Minor均0。复核确认Vue先筛选Escape再prevent/stop，捕获不影响Tab/方向键/Enter，菜单没有子表单。IME/持续heap等未判定项仍由本节明确保持未关闭。
+
+### 6.2 新增浏览器实测
+
+| 原缺项 / 对应原编号 | 实测证据 | 本轮裁决 |
+|---|---|---|
+| 菜单键盘 / UI11-C、T11-04 | 内置浏览器，浅/深×1440/390，ArrowDown移到第二项再Escape，4组均返回“更多操作：offline-0”；无页面横向溢出 | PASS该矩阵，修复前四组失败记录保留 |
+| 菜单→弹窗→焦点 / UI11-C | Enter打开编辑，4组各7次Tab始终在dialog内；取消后均返回原菜单触发按钮。初始另有9次Tab通过 | PASS该矩阵 |
+| 工作台隐藏焦点 / UI11-C | 浅/深×768×600，右侧和底部overlay分别Escape关闭，均aria-hidden=true/inert且焦点不在隐藏区域；高级JSON由键盘打开并Escape后返回可见SUMMARY | PASS该矩阵 |
+| SPA路由回环 / UI11-C、T11-05 | 实际点击“编排→API→日志→监测→编排”20轮；DOM恒648，画布9节点，侧栏恒1；各轮相同7个预期GET：定义2、runs列表+树2、根详情1、统计1、描述1 | PASS回环与无重复请求增长；不能据DOM推断heap或监听无泄漏 |
+| 回收站墓碑确认 / T11-04、最终矩阵最后行 | 独立合成提供商和模型墓碑；列表provider、详情model和详情provider三处错误名均提示不匹配，随后取消；请求日志DELETE=0。390×844嵌套详情无页面横溢 | PASS确认/取消链；未执行不可逆删除 |
+| 额外剪贴板备份复测 | 未再次读取或覆盖系统剪贴板；API复制生产代码与19日快照一致，沿用当时实际占位复制及本轮全量回归，片段UI沿已完成手写JSON路径 | 不新增剪贴板操作。历史审批拒绝与备份丢失记录保留；已有产品复制证据仍适用，不能把备份操作本身当新产品条款 |
+
+原始证据在ignored `evidence/spec-11/repair-2026-10-19/`（目录始于19日，实际补测完成20日）：menu-before、menu-red/green、targeted、repair-checks、requests、keyboard截图与repair-review等。保存全量输出、当前提交、测试源与配置指纹。控制台无error，保留一次修复前快速浮层切换时的ElForm“unexpected width 0”警告，不宣称全部warning为零；上述实际尺寸和焦点检查均通过。
+
+### 6.3 最终自动门禁
+
+产品代码`cb5f232f`：**2010/2010测试、216文件，exit0，83.51s**；type-check exit0/1.79s，build exit0/10.06s，相关定向82/82。总行97.51%、函数85.74%、分支90.20%；9个触及生产模块行均100%。新增触及的资源卡片函数100%、分支95.83%；原8模块见§2，函数/分支短板未因本轮被隐藏。无单项>5s，零真实网络/LLM/DB。
+
+本次只改资源卡片Escape监听和回归测试；无后端、HTTP参数、router、认证、依赖或DSL/pin变更。9模块与最终测试/配置指纹已保存，后续文档修改不使代码证据失效。UI11-D按当前真实状态同步，evidence不入Git。
+
+### 6.4 仍未关闭的必需项
+
+1. **BLOCKED：原生中文IME候选窗、组合态提交与面板切换。** 当前工具没有取得可验证的原生输入法操作，不能用fill中文字或CompositionEvent替代。可以在内置浏览器或任意可用浏览器人工验证：节点文本槽输入拼音→候选选择→组合期间按键不关闭面板/不提前插入→提交后文字与光标保留→切换面板后重开无丢值。记录实际浏览器、系统输入法和结果。
+2. **BLOCKED：持续内存/监听增长。** 内置浏览器只读观测没有tab heap/监听统计；原生浏览器控制备选超时，未启用替代自动化或生产埋点。20轮DOM/请求不增长只关闭对应观察，不能证明无内存泄漏。需用可归属同一tab的浏览器性能/内存工具人工采样与回收后比较，同时观察监听数；仍须覆盖100节点、默认页卡片和长对象。
+
+本轮没有降低§5要求，整体保持未通过。剩余两项是实测能力限制，不是待批准的接口/设计变更，也不需要强制使用Chrome。
