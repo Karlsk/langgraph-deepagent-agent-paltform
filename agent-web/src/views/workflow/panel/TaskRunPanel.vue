@@ -12,26 +12,34 @@ const emit=defineEmits<{'select-instance':[key:ReturnType<typeof instanceKey>];'
 const tab=ref<'result'|'details'|'trace'>('result')
 const selected=computed(()=>[...props.controller.instances.value,...props.audit.instances.value].find(i=>sameInstance(instanceKey(i),props.audit.selectedInstance.value)) ?? null)
 const detail=computed(()=>props.audit.detail.value)
+const selectedRun=computed(()=>props.audit.selectedRunId.value ?? props.controller.rootRunId.value)
+const selectedTaskResult=computed(()=>selectedRun.value===props.controller.rootRunId.value && props.controller.result.value?.run_id===selectedRun.value ? props.controller.result.value : null)
+const actualVersion=computed(()=>{
+ const version=props.controller.workflowVersion.value
+ if(version!==null)return version
+ const root=props.controller.rootRunId.value
+ const recorded=root ? props.audit.detailsByRun.value[root] : null
+ return recorded && recorded.run_id===root && recorded.workflow_id===props.controller.definition.value?.workflow_id ? recorded.workflow_version ?? null : null
+})
 const result=computed(()=>{
- const selectedRun=props.audit.selectedRunId.value ?? props.controller.rootRunId.value
- if(selectedRun===props.controller.rootRunId.value && props.controller.result.value)return {...props.controller.result.value,source:'任务事件'}
+ if(selectedTaskResult.value)return {...selectedTaskResult.value,source:'任务事件'}
  const recorded=detail.value
- return recorded && recorded.run_id===selectedRun && recorded.status!=='running' ? {run_id:recorded.run_id,workflow_version:recorded.workflow_version,duration_ms:recorded.duration_ms,outputs:recorded.output_data,source:'授权审计'} : null
+ return recorded && recorded.run_id===selectedRun.value && recorded.status!=='running' ? {run_id:recorded.run_id,workflow_version:recorded.workflow_version,duration_ms:recorded.duration_ms,outputs:recorded.output_data,source:'授权审计'} : null
 })
 const fields=computed(()=>[
  {label:'输入',value:selected.value ? selected.value.inputs : detail.value?.input_data},
- {label:'输出',value:selected.value ? selected.value.outputs : detail.value?.output_data ?? props.controller.result.value?.outputs},
+ {label:'输出',value:selected.value ? selected.value.outputs : detail.value?.output_data ?? selectedTaskResult.value?.outputs},
  {label:'开始时间',value:selected.value ? selected.value.started_at : detail.value?.created_at},
  {label:'结束时间',value:selected.value?.finished_at},
- {label:'耗时 ms',value:props.audit.selectedInstance.value ? selected.value?.duration_ms : detail.value?.duration_ms ?? props.controller.result.value?.duration_ms},
+ {label:'耗时 ms',value:props.audit.selectedInstance.value ? selected.value?.duration_ms : detail.value?.duration_ms ?? selectedTaskResult.value?.duration_ms},
 ])
 const json=(v:unknown):string=>v===null||v===undefined?'未记录':JSON.stringify(v,null,2)
 </script>
 <template>
 <section class="task-run-panel" aria-label="运行输入与结果" data-testid="task-run-panel">
  <p>当前文档 v{{ currentDefinition?.version ?? '—' }}<span v-if="blocked"> · 草稿未保存或无效，仅查看已有任务；新执行请先保存。</span></p>
- <TaskRunView :controller="controller" :blocked="blocked" :show-result="false" hide-continues />
- <p v-if="controller.workflowVersion.value !== null && currentDefinition?.version !== controller.workflowVersion.value" role="status" data-testid="run-current-version-mismatch">当前文档 v{{ currentDefinition?.version ?? '—' }} 与实际运行 v{{ controller.workflowVersion.value }} 不同；实例须核对身份后才能定位。</p>
+ <TaskRunView :controller="controller" :blocked="blocked" :actual-version="actualVersion" :show-result="false" hide-continues />
+ <p v-if="actualVersion !== null && currentDefinition?.version !== actualVersion" role="status" data-testid="run-current-version-mismatch">当前文档 v{{ currentDefinition?.version ?? '—' }} 与实际运行 v{{ actualVersion }} 不同；实例须核对身份后才能定位。</p>
  <section v-if="controller.rootRunId.value" aria-label="选择运行实例"><p>实例按 run / execution 或 audit 身份区分；多轮请明确选择。</p><button v-if="instanceFilter" class="app-btn app-btn--secondary" @click="emit('all-instances')">全部实例</button><ul><li v-for="instance in instances ?? []" :key="JSON.stringify(instanceKey(instance))"><button class="app-btn app-btn--secondary" data-testid="run-select-instance" :data-instance-id="instance.instance_id" :aria-pressed="sameInstance(instanceKey(instance),audit.selectedInstance.value)" @click="emit('select-instance',instanceKey(instance))">{{ instanceKey(instance).kind }} · {{ instance.node_key }} · {{ instance.run_id }} / {{ instanceKey(instance).id }} · 轮次 {{ instance.iteration_index ?? '未记录' }} · attempt {{ instance.attempt ?? '未记录' }} · {{ instance.status }}<span v-if="instance.parent_run_id"> · 子流 {{ instance.parent_run_id }} / {{ instance.parent_node_key }}</span></button><button class="app-btn app-btn--secondary" :disabled="!instance.canvas_key" @click="emit('select-instance',instanceKey(instance))">定位画布</button><span v-if="!instance.canvas_key">身份未核对，仅查看记录。</span></li></ul><p v-if="audit.selectedInstance.value" data-testid="run-selected-identity">{{ audit.selectedInstance.value.kind }} · {{ audit.selectedInstance.value.runId }} / {{ audit.selectedInstance.value.id }}</p></section>
  <p v-if="controller.rootRunId.value && !controller.result.value && controller.deliveryStatus.value !== 'success'" data-testid="audit-delivery-status">{{ controller.deliveryStatus.value === 'failed' ? '任务事件交付失败，审计输出单独展示。' : '任务事件交付终态未确认，审计输出单独展示。' }}</p>
  <nav aria-label="运行视图"><button v-for="item in ([['result','结果'],['details','详情'],['trace','追踪']] as const)" :key="item[0]" class="app-btn app-btn--secondary" :data-testid="`run-tab-${item[0]}`" :aria-pressed="tab===item[0]" @click="tab=item[0]">{{ item[1] }}</button></nav>

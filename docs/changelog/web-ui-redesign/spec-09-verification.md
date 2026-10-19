@@ -1,5 +1,7 @@
 # Spec09 试运行与结果追踪停靠验证报告
 
+最新状态：2026-10-19联合复验发现的两项Major已修复并通过[补修验收](#2026-10-19-联合复验补修)。下方原阶段统计保留其时间边界。
+
 2026-10-18—19，**PASS：范围内必需项通过**。基准为[Spec09](spec-09-run-dock.md)、[四任务计划](../../superpowers/plans/2026-10-18-web-ui-redesign-spec-09.md)、共同规则、前置[09A验收](spec-09a-verification.md)及Spec08和AGENTS.md。09A在6567cbf3关闭后才实施09；受验09源码`6567cbf3..35b5712a`，本地workflow-reimp、无worktree。用户确认两份计划、主体进设置/状态标记进实例/多轮明确选择。
 
 ## 七维结果
@@ -93,3 +95,22 @@ fresh-context reviewer审阅6567cbf3..47262b02的24文件及相关调用。独�
 - 新临时审计GET取消目标后不缓存其迟到结果，完成态缓存可复用；代价被取消的未完成详情再次选中会重新读取，保证旧错误/401隔离。
 
 本地ignored evidence/spec-09保存命令真实退出码、全部失败、coverage/JSON耗时、评审原诊断与裁决、浏览器请求/截图及413份源码/测试/配置/依赖SHA256（v25.6.1、npm11.9.0）。新克隆不包含这些原始文件；本报告可读结论保留。09A在前置提交已独立收口；两阶段均只本地commit，未push/merge/deploy。
+
+## 2026-10-19 联合复验补修
+
+PASS。本次为`998c8ec4`之后的本地工作区补修，源码摘要保存在ignored `evidence/spec-09-joint-fix-2026-10-19/source-snapshot.json`；仅改TaskRunPanel、TaskRunView和组件回归测试。初次联合复验的3个诊断失败及旧1927项通过记录保存在`evidence/spec-09-joint-recheck-2026-10-19/`，不以原覆盖率替代本次状态组合验证。
+
+| 原条目 | 修复与检查 | 证据与状态 |
+|---|---|---|
+| T09-04/05，验收4 | 任务事件结果回退必须同时匹配所选run、根run及结果run；子运行加载中/失败显示未记录，返回根运行正常显示其记录。 | 正式回归loading/failed两项RED→GREEN；浏览器真实点击child，3秒加载及合成503后均无根输出/耗时。PASS。 |
+| T09-01/06、R09-04，验收1/5 | 实际显示版本优先controller证据；缺失时仅取同workflow、同root run的授权审计缓存。TaskRunView通过只读可选prop显示，不回写controller或输入定义；选child v42仍提示root v8，外来run/workflow不能提供版本。 | 空replay恢复→root审计v8、输入v7/当前v9的正式回归；保留输入及pending交付；两项外来身份控制。PASS。 |
+| UI09-D，七维门禁 | 原任务/列表/草稿/实例回归；冻结HTTP、storage、request/auth/router及依赖；没有新增后端、自动执行或DSL写入。 | 1932项/205文件，exit0/75.88s；type-check exit0/11.54s，build exit0/8.65s；最慢单项1.077s。PASS；Python与历史迁移为N/A。 |
+| 覆盖率与复核 | 同次V8总行95.20%、函数85.42%、分支90.05%；TaskRunPanel行100%/函数42.85%/分支95.23%，TaskRunView行100%/函数60%/分支100%，逐模块行门槛80%达到。 | 一次fresh-context修复范围只读复核，无Critical/Important/Minor；未重复已关闭的整段review。PASS。 |
+
+正式回归先3失败/7通过。第一次GREEN剩1失败：既有测试手工安装root结果却没有rootRunId；补齐生产控制器已有的身份前提，保留原输出、交付失败、零值与tokens断言。相关57项/5文件随后全绿，最终全量1932项通过。原联合复验3个独立诊断也复用验证。
+
+本次浏览器使用自有loopback fake63015与构建preview5380：1440×900、380px面板，浅色child pending/503详情均未记录；reload后的授权空补读先显示未知版本，读取root审计后浅/深主题均显示输入v7/实际v8及当前v7/实际v8差异，输入`keep-after-recovery`保持、无横向溢出。1次显式合成Task POST、1次updates GET、0 PUT；审计不补认SSE交付成功。原8组布局、列表/pin等未改范围沿用上一阶段证据，本轮没有重跑完整浏览器矩阵。413份既有指纹中仅上述2个组件和1个测试改变。
+
+浏览器记录包含预期合成child503、登录后会话列表的fake未实现`GET /apps`提示，以及1条Element Plus表单宽度0警告；不宣称console全空。首个标签页在服务启动前连接失败，后续成功页78完成验收并关闭；主题恢复浅色、视口reset，自建两个服务按核对后的PID关闭。原始截图/请求/命令/失败及复核保存在本地ignored补修目录。真实后端、DB/Redis/LLM负载及OS输入法/辅助阅读器人工边界沿用，不冒充本轮通过。
+
+裁决：实际审计版本作为停靠视图的只读展示输入，避免展示层修改唯一任务控制器；代价是列表继续使用其控制器已有审计路径。独立复核未判断的旧范围沿用有效证据，当前全量和本次浏览器由主会话验收；真实服务与人工边界保留上述限制。两项Major关闭，无延期Minor；10/11仍待实施。

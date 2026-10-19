@@ -374,3 +374,5 @@ ProviderList复用Card/Grid/usePagination，名称为模型管理主入口，菜
 ### 运行停靠与实例（Spec09）
 
 设计器Task入口走原草稿处置后显示右侧输入/结果/详情/追踪；×、Escape及切设置只隐藏，停止接收另有明确入口。节点主体设置，状态按钮选择完整run+execution/audit身份，多轮明确列表。页面唯一audit源保护迟到请求，运行中显式刷新、完成态缓存；树始终可达且失败可重试。结果标任务事件/授权审计来源，交付终态独立；缺值显示未记录，不借用run总耗时填实例。只有输入来源与实际根版本一致且节点内容/父链核对成功才定位当前图；未知历史实例仍可审计，不安装snapshot或猜配两种来源。列表wrapper与Chat App pin入口保持。[验收报告](../docs/changelog/web-ui-redesign/spec-09-verification.md)含完整裁决、覆盖率和验证边界，10/11未实施。
+
+2026-10-19补修：子运行详情加载/失败时不回退root输出或耗时。恢复缺少初始化帧时，停靠视图可用身份匹配的授权root审计版本补充差异提示；只读传给TaskRunView，不修改controller/输入来源或交付状态。1932项、type-check/build及修复浏览器通过，见上述报告最新补修节。

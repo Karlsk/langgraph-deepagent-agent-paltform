@@ -1,5 +1,7 @@
 # Spec09A 运行控制器验证报告
 
+最新状态：2026-10-19与09联合复验后的集成缺口已通过[补修验收](#2026-10-19-联合复验补修)；下方为原09A阶段记录。
+
 2026-10-18，**PASS：范围内必需项通过**。受验源码 `7913c3f8..b7081440`，本地workflow-reimp、无worktree。[原spec](spec-09a-run-controller.md)、[三任务计划](../../superpowers/plans/2026-10-18-web-ui-redesign-spec-09a.md)、共同规则及AGENTS.md为基准。用户确认两份计划，09仅在本门禁闭环后开始。
 
 ## 七维结果
@@ -66,3 +68,9 @@
 - 后端、依赖及schema迁移未改变，无新增判断对象；未来改变需独立门禁。
 
 所有原始命令/失败/评审/裁决/指纹（406份文件，v25.6.1、npm11.9.0）及scratch归档位于本地ignored evidence/spec-09a。只本地提交，未push/merge/deploy。
+
+## 2026-10-19 联合复验补修
+
+PASS，R09-04在09停靠容器的集成缺口已关闭：恢复updates经授权但没有task_init时，实际版本先保持未知；显式读取授权root审计后，TaskRunPanel核对root run与workflow身份，将实际版本作为TaskRunView只读展示参数。输入来源和原文、交付终态及单一controller所有权不变；child审计或外来身份不提供root版本，列表wrapper未传该参数时沿用controller原值。
+
+正式回归先RED再GREEN，相关57项/5文件通过；同次全量1932项/205文件、type-check/build通过。TaskRunView行100%、函数60%、分支100%；controller源码没有改变，完整原恢复用例仍在全量内。两主题380px浏览器实际操作验证授权空补读→root审计v8的差异提示和输入保留，未自动保存/重执行或补认交付成功。一位fresh-context reviewer仅复核本次修复范围，无遗留问题。完整命令、覆盖率、边界及裁决见[09补修验收](spec-09-verification.md#2026-10-19-联合复验补修)，证据本地ignored，后续10/11未实施。

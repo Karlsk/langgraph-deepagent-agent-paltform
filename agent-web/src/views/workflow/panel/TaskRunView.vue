@@ -1,14 +1,16 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { WorkflowTaskRunController } from '@/composables/useWorkflowTaskRun'
-const props = withDefaults(defineProps<{ controller: WorkflowTaskRunController; blocked?: boolean; hideContinues?: boolean; showResult?: boolean }>(), { blocked: false, hideContinues: false, showResult: true })
+const props = withDefaults(defineProps<{ controller: WorkflowTaskRunController; blocked?: boolean; hideContinues?: boolean; showResult?: boolean; actualVersion?: number | null }>(), { blocked: false, hideContinues: false, showResult: true })
 const { definition, values, result, issues, error, definitionLoading, loading, tree, treeLoading, deliveryStatus, recovery, rootRunId, workflowVersion, execute, openTree, stopDelivery, resume, reloadInputs } = props.controller
+const displayVersion = computed(() => props.actualVersion === undefined ? workflowVersion.value : props.actualVersion)
 </script>
 <template>
 <section class="task-run-view" data-testid="task-run-view">
 <p v-if="definitionLoading">正在读取已保存的输入契约…</p>
     <p>运行服务器当前已保存定义（包括草稿）。按声明提供 inputs；object/list/json 使用 JSON。</p>
     <p v-if="definition" data-testid="task-input-source">输入来源：schema {{ definition.schema_version }} · {{ definition.kind }} · {{ definition.status }} · v{{ definition.version }}</p>
-<p v-if="definition && workflowVersion !== null && definition.version !== workflowVersion" role="status" data-testid="task-version-mismatch">输入契约来自 v{{ definition.version }}，实际运行 v{{ workflowVersion }}；输入已保留，请核对差异。本次执行未锁定读取版本。</p>
+<p v-if="definition && displayVersion !== null && definition.version !== displayVersion" role="status" data-testid="task-version-mismatch">输入契约来自 v{{ definition.version }}，实际运行 v{{ displayVersion }}；输入已保留，请核对差异。本次执行未锁定读取版本。</p>
     <label v-for="field in definition?.inputs ?? []" :key="field.key" class="task-field">
       {{ field.key }} · {{ field.type }} · {{ field.required ? '必填' : '可选，留空使用默认值' }}
       <span>{{ field.description }}</span>
@@ -18,7 +20,7 @@ const { definition, values, result, issues, error, definitionLoading, loading, t
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-for="issue in issues" :key="issue.field" role="alert">{{ issue.field }}: {{ issue.message }}</p>
     <button class="app-btn app-btn--primary" data-testid="run-task" :disabled="blocked || !definition || loading || definitionLoading" @click="execute">{{ loading ? '运行中…' : '运行' }}</button>
-    <p v-if="rootRunId">运行 {{ rootRunId }} · v{{ workflowVersion ?? '—' }}</p>
+    <p v-if="rootRunId">运行 {{ rootRunId }} · v{{ displayVersion ?? '—' }}</p>
     <p v-if="recovery" role="alert">过程补读不完整；请查看有权审计，{{ result ? '业务输出已收到，交付状态须单独确认。' : '结果状态尚未确认。' }}</p>
     <section v-if="showResult && result">
       <h3>执行结果</h3>
