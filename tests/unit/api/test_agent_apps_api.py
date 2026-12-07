@@ -38,7 +38,7 @@ from app.core import mcp_client
 from app.core.config import settings
 from app.core.limiter import limiter
 from app.core.mcp_client import MCPUpstreamError, ToolSummary
-from app.models.agent_assets import AgentApp
+from app.models.agent_assets import AgentApp, SubAgentConfig
 from app.models.provider import DEFAULT_MODEL_REF, ModelConfig, Provider
 from app.models.subagent_trace import SubAgentTrace
 from app.models.user import User
@@ -224,6 +224,43 @@ def test_create_subagent_returns_201_with_audit_fields(client: TestClient) -> No
     assert payload["version"] == 1
     assert payload["created_by"] == "ann"
     assert payload["content_hash"]
+
+
+def test_create_subagent_persists_mcp_server_names(client: TestClient) -> None:
+    """POST must persist mcp_server_names, not silently drop it to [].
+
+    Regression guard: the create endpoint once omitted the field from the
+    ORM constructor, so sub-agents were stored without their MCP bindings
+    while the API still echoed the client's request value back.
+    """
+    response = client.post("/subagents", json=_subagent_body(mcp_server_names=["sdn-verify"]))
+    assert response.status_code == 201
+    stored = unwrap(client.get("/subagents/researcher"))
+    assert stored["mcp_server_names"] == ["sdn-verify"]
+
+
+def test_subagent_content_hash_covers_mcp_binding() -> None:
+    """Configs differing only in mcp_server_names must hash differently."""
+    base = dict(
+        name="researcher",
+        description="Research helper",
+        when_to_use="When web research is needed",
+        system_prompt="You are a researcher.",
+        content_hash="",
+    )
+    without_mcp = subagents_module._subagent_content_hash(SubAgentConfig(**base))
+    with_mcp = subagents_module._subagent_content_hash(SubAgentConfig(mcp_server_names=["sdn-verify"], **base))
+    assert without_mcp != with_mcp
+
+
+def test_patch_subagent_mcp_binding_changes_hash(client: TestClient) -> None:
+    """PATCHing only mcp_server_names must drift the stored content hash."""
+    created = unwrap(client.post("/subagents", json=_subagent_body()), expected_code=201)
+    response = client.patch("/subagents/researcher", json={"mcp_server_names": ["sdn-verify"]})
+    assert response.status_code == 200
+    payload = unwrap(response)
+    assert payload["mcp_server_names"] == ["sdn-verify"]
+    assert payload["content_hash"] != created["content_hash"]
 
 
 def test_create_subagent_duplicate_name_rejected(client: TestClient) -> None:
