@@ -19,6 +19,7 @@ from typing import Any
 
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.runnables import RunnableConfig
+from langchain_core.tools import BaseTool
 from sqlmodel import Session, select
 
 from app.core.config import settings
@@ -165,7 +166,15 @@ async def run_subagent_once(
         catalog = await build_tool_catalog(session)
         mcp_tools = await get_mcp_tools(session)
         tool_index = {tool.name: tool for tool in [*builtin_tools, *mcp_tools]}
-        tools = resolve_tools(cfg.allowed_tools, tool_index)  # None = full catalog
+        # Mirrors ``build_subagent_spec`` in the chat path: bound MCP servers
+        # contribute their tools wholesale; an explicit ``allowed_tools``
+        # whitelist then adds extras resolved against the full builtin+MCP
+        # index. ``None`` means "no extras" — bound servers still contribute.
+        tools: list[BaseTool] = []
+        for server_name in cfg.mcp_server_names or []:
+            tools.extend(await get_mcp_tools(session, server_names=[server_name]))
+        if cfg.allowed_tools:
+            tools.extend(resolve_tools(cfg.allowed_tools, tool_index))
         model = build_chat_model(provider_cfg, model_cfg)
 
         # Materialise bound skills into the caller-supplied tmp directory

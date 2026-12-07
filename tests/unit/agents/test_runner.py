@@ -7,7 +7,7 @@ and SubAgentConfig rows live in an in-memory SQLite database.
 
 import asyncio
 import uuid
-from collections.abc import Generator
+from collections.abc import Generator, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -123,8 +123,17 @@ def mock_tools(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     async def fake_build_tool_catalog(session: Any) -> list[dict[str, Any]]:
         return catalog
 
-    async def fake_get_mcp_tools(session: Any) -> list[BaseTool]:
-        return [echo, upper]
+    async def fake_get_mcp_tools(
+        session: Any, *, server_names: Sequence[str] | None = None
+    ) -> list[BaseTool]:
+        """Mirror mcp_manager.get_mcp_tools: None = all servers, else per-server filter."""
+        by_server: dict[str, list[BaseTool]] = {"fake": [echo, upper]}
+        if server_names is None:
+            return [tool for server_tools in by_server.values() for tool in server_tools]
+        collected: list[BaseTool] = []
+        for server_name in server_names:
+            collected.extend(by_server.get(server_name, []))
+        return collected
 
     monkeypatch.setattr(test_runner, "build_tool_catalog", fake_build_tool_catalog)
     monkeypatch.setattr(test_runner, "get_mcp_tools", fake_get_mcp_tools)
@@ -333,6 +342,56 @@ def test_run_subagent_once_allowed_tools_filter_reaches_model(
     # (deepagents additionally injects its own built-in filesystem tools).
     assert "echo" in bound_names
     assert bound_names.isdisjoint({"upper", "ask_human", "duckduckgo_results_json"})
+
+
+def test_run_subagent_once_binds_bound_mcp_server_tools(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Tools of MCP servers in mcp_server_names reach the model with allowed_tools=None.
+
+    Mirrors ``build_subagent_spec`` in the chat path: bound servers contribute
+    their tools wholesale; ``allowed_tools=None`` means "no extras", not "no tools".
+    """
+    _seed_config(db_session, mcp_server_names=["fake"])
+    model = ScriptedChatModel(responses=[AIMessage(content="ok")])
+    _patch_registry(monkeypatch, model)
+
+    result = asyncio.run(test_runner.run_subagent_once(db_session, name="helper", prompt="hi"))
+
+    assert result.final_message == "ok"
+    assert model.bound_tools, "expected the model to receive a bound tool set"
+    bound_names = {bound.name for bound in model.bound_tools[0]}
+    assert {"echo", "upper"} <= bound_names
+
+
+def test_run_subagent_once_mcp_binding_scoped_to_bound_servers(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MCP tools of servers NOT listed in mcp_server_names stay unbound."""
+    _seed_config(db_session, mcp_server_names=["some-other-server"])
+    model = ScriptedChatModel(responses=[AIMessage(content="ok")])
+    _patch_registry(monkeypatch, model)
+
+    asyncio.run(test_runner.run_subagent_once(db_session, name="helper", prompt="hi"))
+
+    assert model.bound_tools, "expected the model to receive a bound tool set"
+    bound_names = {bound.name for bound in model.bound_tools[0]}
+    assert bound_names.isdisjoint({"echo", "upper"})
+
+
+def test_run_subagent_once_mcp_binding_and_whitelist_union(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Bound server tools and the allowed_tools whitelist union (whitelist adds extras)."""
+    _seed_config(db_session, mcp_server_names=["fake"], allowed_tools=["ask_human"])
+    model = ScriptedChatModel(responses=[AIMessage(content="ok")])
+    _patch_registry(monkeypatch, model)
+
+    asyncio.run(test_runner.run_subagent_once(db_session, name="helper", prompt="hi"))
+
+    assert model.bound_tools, "expected the model to receive a bound tool set"
+    bound_names = {bound.name for bound in model.bound_tools[0]}
+    assert {"echo", "upper", "ask_human"} <= bound_names
 
 
 # ---------------------------------------------------------------------------
