@@ -9,7 +9,7 @@ endpoints were retired together with the chatbot runtime (see
 calling those paths receive a 404 response.
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from app.api.v1.apps import router as apps_router
 from app.api.v1.auth import router as auth_router
@@ -22,6 +22,7 @@ from app.api.v1.sessions import router as sessions_router
 from app.api.v1.skills import router as skills_router
 from app.api.v1.subagents import router as subagents_router
 from app.core.logging import logger
+from app.services.agents.workflow_bridge import require_workflow_ready
 from app.workflow.api import router as workflow_router
 
 api_router = APIRouter()
@@ -36,7 +37,7 @@ api_router.include_router(permission_groups_router, tags=["Permission Groups"])
 api_router.include_router(providers_router, tags=["Providers"])
 api_router.include_router(sessions_router, tags=["Sessions"])
 api_router.include_router(chat_router, tags=["Chat"])
-api_router.include_router(workflow_router, tags=["Workflow"])
+api_router.include_router(workflow_router, tags=["Workflow"], dependencies=[Depends(require_workflow_ready)])
 api_router.include_router(bundle_router, tags=["Bundle"])
 
 

@@ -1,10 +1,10 @@
 # 后端启动与服务预热
 
-FastAPI 启动只等待必要状态初始化：默认 Agent、工作区修复、数据库中的工作流定义加载。
-工作流数据库不可达仍导致启动失败，不回退到磁盘旧定义。
+FastAPI 启动等待默认 Agent 和工作区初始化。Workflow 在后台修复引用投影并从数据库加载定义，全部完成后才发布注册表。
+加载期间或加载失败后，依赖 Workflow 的接口返回 503。失败或超时后，在底层故障恢复后重启进程以重新加载。
 
-缓存、mem0 长期记忆、Langfuse 鉴权、MCP 工具加载分别在后台预热。
-它们失败或超时会记录降级日志，不阻止 API 完成启动。
+缓存、mem0 长期记忆、Langfuse 鉴权和 MCP 工具分别在后台预热。
+这些服务的预热失败或超时会记录降级日志，API 可以继续完成启动。
 Langfuse 的 import 阶段只配置客户端和 tracing 回调，不访问鉴权接口。
 mem0 同步构造和 Langfuse 同步鉴权在线程中执行，不占用请求事件循环。
 
@@ -14,7 +14,7 @@ mem0 同步构造和 Langfuse 同步鉴权在线程中执行，不占用请求�
 
 | 配置 | 默认值 | 用途 |
 |---|---:|---|
-| `STARTUP_WARMUP_TIMEOUT` | 10 秒 | 缓存、长期记忆、Langfuse 各自的预热等待预算；记忆首次初始化等待预算 |
+| `STARTUP_WARMUP_TIMEOUT` | 10 秒 | Workflow、缓存、长期记忆和 Langfuse 各自的预热等待预算。也用于 Workflow 启动 PostgreSQL 的单条 SQL 超时（包含锁等待）和记忆首次初始化等待预算 |
 | `MCP_WARMUP_SERVER_TIMEOUT` | 5 秒 | 单个 MCP 服务器的预热等待预算 |
 | `MCP_WARMUP_TIMEOUT` | 15 秒 | MCP 整批预热等待预算，包含配置查询及队列等待 |
 | `MCP_WARMUP_CONCURRENCY` | 4 | 同时预热的 MCP 服务器数 |
@@ -26,7 +26,7 @@ mem0 同步构造和 Langfuse 同步鉴权在线程中执行，不占用请求�
 | `LANGFUSE_AUTH_TIMEOUT` | 5 秒 | Langfuse SDK HTTP 超时 |
 
 预热等待超时不等于底层工作立刻终止：同步线程无法通过取消 asyncio waiter 强制终止。
-线程依靠底层超时收尾，关闭应用时会等待其结束；底层重试和多次 SQL 可能累计耗时。
+应用关闭时会等待线程收尾。Workflow 查询还有客户端等待超时，连接未返回结果时会被关闭；多次 SQL 的等待可能累计。
 这些预算不承诺包含模块导入、必要状态初始化的绝对启动时长。
 
 ## 健康检查与降级

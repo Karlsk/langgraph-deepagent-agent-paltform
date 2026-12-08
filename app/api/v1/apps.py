@@ -30,6 +30,7 @@ from app.models.user import User
 from app.schemas.agent_apps import AgentAppCreate, AgentAppRead, AgentAppUpdate
 from app.schemas.base import ApiResponse, PageResult
 from app.services.agents import agent_apps_service
+from app.services.agents.workflow_bridge import WorkflowUnavailableError
 
 router = APIRouter()
 
@@ -170,7 +171,7 @@ async def create_agent_app(
         db.refresh(app_cfg)
         logger.info("agent_app_created", app_id=app_cfg.id, name=payload.name)
         return ApiResponse.success(app_cfg, code=201)
-    except HTTPException:
+    except (HTTPException, WorkflowUnavailableError):
         raise
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -277,7 +278,7 @@ async def update_agent_app(
             db, app_cfg=app_cfg, patch_data=payload, current_user_id=user.id
         )
         return ApiResponse.success(updated)
-    except HTTPException:
+    except (HTTPException, WorkflowUnavailableError):
         raise
     except agent_apps_service.AgentAppServiceError as exc:
         raise _service_error_to_http(exc) from exc
@@ -366,7 +367,7 @@ async def publish_agent_app(
             db, app_cfg=app_cfg, current_user_id=user.id
         )
         return ApiResponse.success(published)
-    except HTTPException:
+    except (HTTPException, WorkflowUnavailableError):
         raise
     except agent_apps_service.AgentAppServiceError as exc:
         raise _service_error_to_http(exc) from exc

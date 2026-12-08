@@ -77,7 +77,11 @@ from app.services.agents import assembly, context_store
 from app.services.agents.turn_guard import workflow_turn
 from app.services.agents.chatflow_graph import build_chatflow_graph
 from app.services.agents.mcp_manager import load_mcp_servers
-from app.services.agents.workflow_bridge import _load_published_chat_snapshot, _workflow_pin_fingerprint
+from app.services.agents.workflow_bridge import (
+    _load_published_chat_snapshot,
+    _workflow_pin_fingerprint,
+    require_workflow_ready,
+)
 from app.services.llm.llm_store import compute_model_config_hash, parse_model_ref
 from app.services.memory import memory_service
 from app.utils import dump_messages, extract_text_content
@@ -1350,6 +1354,7 @@ async def get_runtime(session: Session, app_id: int, *, user_id: int) -> AgentAp
 
     definition = None
     if app_cfg.engine == "workflow":
+        require_workflow_ready()
         if not app_cfg.workflow_id:
             raise ValueError(f"agent app {app_cfg.name!r} has engine='workflow' but no workflow_id")
         if app_cfg.workflow_version is None:

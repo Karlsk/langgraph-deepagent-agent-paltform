@@ -13,7 +13,7 @@ import os
 import re
 import stat
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
@@ -712,7 +712,9 @@ def _load_validation_context(
     return ctx
 
 
-def _rebuild_existing_references(session: Session, *, max_nesting_depth: int = MAX_DEPTH) -> None:
+def _rebuild_existing_references(
+    session: Session, *, max_nesting_depth: int = MAX_DEPTH, stop_requested: Callable[[], bool] | None = None
+) -> None:
     """Startup repair of valid current projections, without rewriting any history.
 
     Each parent is coordinated and committed independently; malformed parents
@@ -720,9 +722,16 @@ def _rebuild_existing_references(session: Session, *, max_nesting_depth: int = M
     """
     workflow_ids = session.exec(select(WorkflowDefinitionAsset.workflow_id)).all()
     for workflow_id in sorted(workflow_ids):
+        if stop_requested is not None and stop_requested():
+            return
         with _workflow_lock(session, workflow_id):
+            if stop_requested is not None and stop_requested():
+                return
             try:
                 _lock_dependency_writes(session)
+                if stop_requested is not None and stop_requested():
+                    session.rollback()
+                    return
                 if session.get(WorkflowDefinitionAsset, workflow_id) is None:
                     session.rollback()
                     continue
@@ -736,6 +745,9 @@ def _rebuild_existing_references(session: Session, *, max_nesting_depth: int = M
                 if not validate_definition(definition, ctx).ok:
                     raise ValueError("invalid current workflow dependency facts")
                 rebuild_references(session, workflow_id)
+                if stop_requested is not None and stop_requested():
+                    session.rollback()
+                    return
                 session.commit()
             except ValueError:
                 session.rollback()

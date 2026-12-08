@@ -7,21 +7,26 @@ are loaded from DB without compiling published apps. Shutdown joins owners.
 
 import asyncio
 import importlib
+import json
 import sys
 from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
 from fastapi.testclient import TestClient
+from langchain_core.messages import AIMessage
+from langchain_core.tools import tool
 from sqlmodel import Session as DBSession
 from sqlmodel import col, select
 
 from app.core import mcp_client
-from app.core.cache import cache_service
+from app.core.cache import ValkeyCacheService, cache_service
 from app.core.config import settings
 from app.models.agent_assets import AgentApp, McpServerConfig
 from app.services.agents import runtime as runtime_module
+from app.services.agents import task_buffer
 from app.services.memory import memory_service
+from tests.conftest import unwrap
 
 from .conftest import FakeMcpState
 
@@ -197,15 +202,127 @@ def test_live_never_queries_database(db_engine: Any, monkeypatch: pytest.MonkeyP
         assert response.json()["status"] == "alive"
 
 
-def test_required_workflow_db_failure_aborts_startup(db_engine: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Moving optional probes must not weaken authoritative DB loading."""
+def test_workflow_db_failure_isolated_from_agent_startup(
+    db_engine: Any, user_headers: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Workflow DB failure leaves ordinary Agent routes healthy."""
     main = importlib.import_module("app.main")
 
-    def fail(registry: Any) -> None:
+    def fail(registry: Any, stop_requested: Any) -> None:
         raise ConnectionError("workflow DB offline")
 
     monkeypatch.setattr(main, "initialize_host_workflows", fail)
     monkeypatch.setattr(cache_service, "initialize", AsyncMock())
     monkeypatch.setattr(memory_service, "initialize", AsyncMock())
-    with pytest.raises(ConnectionError, match="workflow DB offline"), TestClient(main.app):
-        pass
+    with TestClient(main.app) as client:
+        assert client.get("/live").status_code == 200
+        assert client.get("/health").status_code == 200
+        assert client.get(f"{API}/apps/published", headers=user_headers).status_code == 200
+        assert client.get(f"{API}/workflows", headers=user_headers).status_code == 503
+        response = client.post(
+            f"{API}/apps",
+            headers=user_headers,
+            json={
+                "name": "workflow-unavailable",
+                "system_prompt": "Test",
+                "engine": "workflow",
+                "workflow_id": "test",
+            },
+        )
+        assert response.status_code == 503
+
+
+def _send_agent_turn(client: TestClient, headers: dict[str, str], message: str) -> list[dict[str, Any]]:
+    response = client.post(
+        f"{API}/chat/stream",
+        headers=headers,
+        json={
+            "messages": [{"role": "user", "content": message}],
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"].startswith("text/event-stream")
+    frames = [
+        json.loads(line.removeprefix("data: ")) for line in response.text.splitlines() if line.startswith("data: ")
+    ]
+    assert all("task_id" not in frame for frame in frames)
+    assert [frame["type"] for frame in frames].count("done") == 1
+    assert frames[-1]["type"] == "done"
+    assert frames[-1]["status"] == "success"
+    return frames
+
+
+def test_agent_approval_survives_workflow_and_valkey_outage(
+    db_engine: Any,
+    user_headers: dict[str, str],
+    scripted_model: Any,
+    memory_checkpointer: Any,
+    fake_mcp: dict[str, list[Any]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Approval resumes the ordinary Agent and executes its tool once without either service."""
+    main = importlib.import_module("app.main")
+    tool_calls: list[str] = []
+
+    @tool
+    async def search_inventory() -> str:
+        """Look up inventory for the test."""
+        tool_calls.append("search_inventory")
+        return "item found"
+
+    def fail_workflow(registry: Any, stop_requested: Any) -> None:
+        raise ConnectionError("workflow DB offline")
+
+    monkeypatch.setattr(main, "initialize_host_workflows", fail_workflow)
+    monkeypatch.setattr(task_buffer, "cache_service", ValkeyCacheService())
+    monkeypatch.setattr(cache_service, "initialize", AsyncMock(side_effect=ConnectionError("Valkey offline")))
+    monkeypatch.setattr(memory_service, "initialize", AsyncMock())
+    fake_mcp["inventory"] = [search_inventory]
+    tool_name = "inventory__search_inventory"
+    scripted_model.responses = [
+        AIMessage(content="", tool_calls=[{"name": tool_name, "args": {}, "id": "test", "type": "tool_call"}]),
+        AIMessage(content="approved-final"),
+    ]
+    with TestClient(main.app) as client:
+        server = client.post(
+            f"{API}/mcp-servers",
+            headers=user_headers,
+            json={
+                "name": "inventory",
+                "transport": "http",
+                "url": "https://mcp.example.com/sse",
+            },
+        )
+        assert server.status_code == 201, server.text
+        created = client.post(
+            f"{API}/apps",
+            headers=user_headers,
+            json={
+                "name": "isolation-agent",
+                "system_prompt": "Use the inventory tool after approval.",
+                "allowed_tools": [tool_name],
+                "interrupt_on": {tool_name: True},
+            },
+        )
+        app_id = unwrap(created, expected_code=201)["id"]
+        published = client.post(f"{API}/apps/{app_id}/publish", headers=user_headers)
+        assert published.status_code == 200, published.text
+        session = client.post(
+            f"{API}/sessions",
+            headers=user_headers,
+            json={
+                "agent_app_id": app_id,
+                "name": "Isolation chat",
+            },
+        )
+        headers = {**user_headers, "X-Session-Id": unwrap(session, expected_code=201)["session_id"]}
+        paused = _send_agent_turn(client, headers, "Find the item")
+        interrupts = [frame["action_requests"] for frame in paused if frame["type"] == "interrupt"]
+        assert len(interrupts) == 1 and interrupts[0][0]["tool"] == tool_name
+        assert paused[-1]["interrupted"] is True
+        assert scripted_model.n == 1 and not tool_calls
+
+        resumed = _send_agent_turn(client, headers, '{"decisions": [{"type": "approve"}]}')
+        assert resumed[-1]["interrupted"] is False
+        assert "".join(frame["content"] for frame in resumed if frame["type"] == "message") == "approved-final"
+        assert scripted_model.n == 2 and tool_calls == ["search_inventory"]

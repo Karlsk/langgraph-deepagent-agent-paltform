@@ -5,6 +5,7 @@ import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
+from threading import Event
 
 from dotenv import load_dotenv
 from fastapi import (
@@ -52,7 +53,13 @@ from app.services.agents.mcp_manager import (
     warmup_mcp_tools,
 )
 from app.core.langgraph.tools import tools as builtin_tools
-from app.services.agents.workflow_bridge import initialize_host_workflows, set_workflow_registry
+from app.services.agents.workflow_bridge import (
+    WorkflowUnavailableError,
+    begin_workflow_startup,
+    initialize_host_workflows,
+    reset_workflow_registry,
+    set_workflow_registry,
+)
 from app.schemas.health import LivenessResponse
 from app.services.database import database_service
 from app.services.llm.provider_service import resolve_chat_model
@@ -81,7 +88,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Required state repairs remain startup gates. Sessions and synchronous DB
     # work are owned by a worker, never by the serving event loop.
     await run_in_threadpool(_bootstrap_agent_workspaces)
-    await run_in_threadpool(initialize_host_workflows, app.state.workflow_registry)
+    begin_workflow_startup()
+    app.state.workflow_registry = None
     logger.info(
         "application_required_initialization_completed", duration_ms=round((time.monotonic() - started) * 1000)
     )
@@ -91,6 +99,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         cache_service.prepare()
     warmups = WarmupTasks()
     app.state.warmups = warmups
+    workflow_stop = Event()
+    workflow_worker = asyncio.create_task(_load_workflow_registry(workflow_stop), name="workflow-startup-worker")
+    warmups.start(
+        "workflow", lambda: _warmup_workflows(app, workflow_worker, workflow_stop), settings.STARTUP_WARMUP_TIMEOUT
+    )
     warmups.start("cache", cache_service.initialize, settings.STARTUP_WARMUP_TIMEOUT)
     warmups.start("memory", memory_service.initialize, settings.STARTUP_WARMUP_TIMEOUT)
     warmups.start("langfuse", warmup_langfuse, settings.STARTUP_WARMUP_TIMEOUT)
@@ -100,7 +113,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         yield
     finally:
+        workflow_stop.set()
         await warmups.close()
+        app.state.workflow_registry = None
+        reset_workflow_registry()
+        await asyncio.gather(workflow_worker, return_exceptions=True)
         # Cleanup attempts are independent, even if another owner fails.
         cleanup = await asyncio.gather(
             shutdown_mcp_clients(),
@@ -214,24 +231,37 @@ def _build_tool_resolver():
     return _resolve
 
 
-# Inject the workflow registry on app.state (spec-09 TC1, H4/G7: engine keeps no module-level cache).
-# The chat model factory and tool resolver are injected here — and only here — so the engine
-# can resolve provider_ref credentials and tool names without importing any host module
-# (CONTRACT §3 red line 4, S20).
-app.state.workflow_registry = WorkflowRegistry(
-    max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH,
-    deps=NodeDeps(
-        chat_model_factory=resolve_chat_model,
-        tool_resolver=_build_tool_resolver(),
-        callbacks=[langfuse_callback_handler] if settings.LANGFUSE_TRACING_ENABLED else None,
-    ),
-    recorder=DbRunRecorder(lambda: Session(database_service.engine)),
-)
+async def _load_workflow_registry(stop: Event) -> WorkflowRegistry:
+    """Build the private registry in a lifespan-owned worker."""
+    registry = WorkflowRegistry(
+        max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH,
+        deps=NodeDeps(
+            chat_model_factory=resolve_chat_model,
+            tool_resolver=_build_tool_resolver(),
+            callbacks=[langfuse_callback_handler] if settings.LANGFUSE_TRACING_ENABLED else None,
+        ),
+        recorder=DbRunRecorder(lambda: Session(database_service.engine)),
+    )
+    await run_in_threadpool(initialize_host_workflows, registry, stop.is_set)
+    return registry
 
-# Hand the registry to the runtime layer: get_runtime builds a WorkflowAppRuntime
-# outside any request/app scope, so it reads the registry back through this
-# host-level bridge (spec-01 Phase 2; the engine itself keeps no global state).
-set_workflow_registry(app.state.workflow_registry)
+
+async def _warmup_workflows(app: FastAPI, worker: asyncio.Task[WorkflowRegistry], stop: Event) -> None:
+    """Publish only a completed registry while keeping thread cleanup in the lifespan."""
+    try:
+        registry = await asyncio.shield(worker)
+    except asyncio.CancelledError:
+        stop.set()
+        raise
+    if not stop.is_set():
+        app.state.workflow_registry = registry
+        set_workflow_registry(registry)
+
+
+@app.exception_handler(WorkflowUnavailableError)
+async def workflow_unavailable_handler(request: Request, exc: WorkflowUnavailableError) -> JSONResponse:
+    """Keep Workflow readiness failures in the normal HTTP error envelope."""
+    return await http_exception_handler(request, HTTPException(status_code=503, detail=str(exc)))
 
 
 # Add validation exception handler

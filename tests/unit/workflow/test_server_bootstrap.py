@@ -96,8 +96,6 @@ async def _assert_main_lifespan_bootstraps_db_in_worker_without_import_time_comp
     monkeypatch.setattr(bridge, "_REGISTRY", None)
     with patch.object(cli, "build_registry", side_effect=AssertionError("server loaded YAML")):
         main = importlib.import_module("app.main")
-    registry = WorkflowRegistry()
-    monkeypatch.setattr(main.app.state, "workflow_registry", registry)
     monkeypatch.setattr(bridge.database_service, "engine", database.get_bind())
     for service, method in (
         (main.cache_service, "initialize"),
@@ -113,23 +111,71 @@ async def _assert_main_lifespan_bootstraps_db_in_worker_without_import_time_comp
     event_loop_thread = threading.get_ident()
     original = bridge._load_current_definitions
 
-    def load(session: Session, registry: WorkflowRegistry) -> list[dsl.WorkflowDefinition]:
+    def load(session: Session, registry: WorkflowRegistry, stop_requested: object) -> list[dsl.WorkflowDefinition]:
         assert threading.get_ident() != event_loop_thread
         return original(session, registry)
 
     monkeypatch.setattr(bridge, "_load_current_definitions", load)
     with patch.object(GraphBuilder, "build_graph", side_effect=AssertionError("startup compiled")):
         async with main.lifespan(main.app):
-            assert registry.list_workflows() == ["test_wf"]
-    # Total DB failure must propagate through lifespan instead of yielding readiness.
-    monkeypatch.setattr(
-        main,
-        "initialize_host_workflows",
-        lambda registry: (_ for _ in ()).throw(OperationalError("select", {}, Exception("offline"))),
-    )
-    with pytest.raises(OperationalError):
-        async with main.lifespan(main.app):
-            pytest.fail("startup yielded despite DB outage")
+            with pytest.raises(bridge.WorkflowUnavailableError):
+                bridge.require_workflow_ready()
+            workflow_task = next(task for task in main.app.state.warmups.tasks if task.get_name() == "warmup-workflow")
+            await asyncio.wait_for(workflow_task, timeout=2)
+            assert bridge.get_workflow_registry() is main.app.state.workflow_registry
+            assert bridge.get_workflow_registry().list_workflows() == ["test_wf"]
+    with pytest.raises(bridge.WorkflowUnavailableError):
+        bridge.get_workflow_registry()
+
+
+def test_lifespan_joins_timed_out_workflow_worker_without_publishing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A private partial registry stays unavailable, and shutdown joins its database worker."""
+    main = importlib.import_module("app.main")
+    entered, release, exited = threading.Event(), threading.Event(), threading.Event()
+
+    def load(registry: WorkflowRegistry, *args: object) -> None:
+        registry.register_uncompiled(_make_definition())
+        entered.set()
+        assert release.wait(2)
+        exited.set()
+
+    monkeypatch.setattr(main, "initialize_host_workflows", load)
+    monkeypatch.setattr(main.settings, "STARTUP_WARMUP_TIMEOUT", 0.05)
+    monkeypatch.setattr(main, "_bootstrap_agent_workspaces", lambda: None)
+    for service, method in (
+        (main.cache_service, "initialize"),
+        (main.cache_service, "close"),
+        (main.memory_service, "initialize"),
+        (main.memory_service, "close"),
+        (main, "warmup_langfuse"),
+        (main, "shutdown_langfuse_warmup"),
+        (main, "warmup_mcp_tools"),
+        (main, "shutdown_mcp_clients"),
+        (main, "get_shared_connection_pool"),
+    ):
+        monkeypatch.setattr(service, method, AsyncMock(return_value=None))
+
+    async def scenario() -> None:
+        context = main.lifespan(main.app)
+        await context.__aenter__()
+        try:
+            assert await asyncio.to_thread(entered.wait, 1)
+            workflow_task = next(task for task in main.app.state.warmups.tasks if task.get_name() == "warmup-workflow")
+            await asyncio.wait_for(workflow_task, 1)
+            with pytest.raises(bridge.WorkflowUnavailableError):
+                bridge.require_workflow_ready()
+        finally:
+            closing = asyncio.create_task(context.__aexit__(None, None, None))
+            try:
+                done, _ = await asyncio.wait({closing}, timeout=0.05)
+                assert not done
+            finally:
+                release.set()
+                await closing
+        assert exited.is_set()
+        assert main.app.state.workflow_registry is None
+
+    asyncio.run(scenario())
 
 
 async def _assert_real_chatflow_execution_refreshes_database_in_worker(

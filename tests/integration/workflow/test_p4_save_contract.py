@@ -9,10 +9,12 @@ from typing import Any
 
 import pytest
 import yaml
+from psycopg import OperationalError as ClientOperationalError
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, text
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import OperationalError
 from sqlmodel import Session, select
 
 from app.api.v1.auth import get_current_user
@@ -356,6 +358,48 @@ def test_startup_rebuilds_existing_parents_idempotently_and_isolates_bad_parent(
             with pytest.raises(ValueError):
                 store.assert_deletable(session, "child")
     assert "never-print-secret" not in caplog.text
+
+
+@pytest.mark.parametrize("dependency_lock", [False, True])
+def test_workflow_startup_sql_bounds_advisory_lock_wait(
+    pg_engine: Engine, mirror_dir: Path, monkeypatch: pytest.MonkeyPatch, dependency_lock: bool
+) -> None:
+    """A concurrent writer cannot indefinitely hold the startup database worker."""
+    with Session(pg_engine) as session:
+        store.save_definition(leaf(), session=session)
+    monkeypatch.setattr(workflow_bridge.database_service, "engine", pg_engine)
+    monkeypatch.setattr(settings, "STARTUP_WARMUP_TIMEOUT", 0.1)
+    registry = WorkflowRegistry()
+    stop = Event()
+
+    with ThreadPoolExecutor(max_workers=1) as pool, Session(pg_engine) as held:
+        with store._workflow_lock(held, "other" if dependency_lock else "child"):
+            if dependency_lock:
+                store._lock_dependency_writes(held)
+            worker = pool.submit(workflow_bridge.initialize_host_workflows, registry, stop.is_set)
+            with pytest.raises(OperationalError) as failure:
+                worker.result(timeout=3)
+            assert getattr(failure.value.orig, "sqlstate", None) == "57014"
+    assert registry.list_workflows() == []
+
+    monkeypatch.setattr(settings, "STARTUP_WARMUP_TIMEOUT", 2.0)
+    workflow_bridge.initialize_host_workflows(registry, stop.is_set)
+    assert registry.list_workflows() == ["child"]
+
+
+def test_workflow_startup_closes_connection_without_a_database_response(
+    pg_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An established connection is discarded if it cannot deliver a query response."""
+    monkeypatch.setattr(settings, "STARTUP_WARMUP_TIMEOUT", 0.05)
+    monkeypatch.setattr(settings, "POSTGRES_CONNECT_TIMEOUT", 0.1)
+    args, kwargs = pg_engine.dialect.create_connect_args(pg_engine.url)
+    with workflow_bridge._WorkflowStartupConnection.connect(*args, **kwargs) as connection:
+        started = monotonic()
+        with pytest.raises(ClientOperationalError, match="workflow startup database response timed out"):
+            connection.execute("SELECT pg_sleep(3)")
+        assert monotonic() - started < 2
+        assert connection.closed
 
 
 @pytest.mark.parametrize("operation", ["snapshot", "startup"])

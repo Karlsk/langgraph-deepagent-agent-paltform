@@ -8,13 +8,18 @@ the workflow engine (``app/workflow``) must never hold process-global state.
 """
 
 import hashlib
+import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from functools import partial
+from typing import Any, cast, override
 
 import structlog
-from sqlmodel import Session, col, select
+from psycopg import Connection as PsycopgConnection
+from psycopg import OperationalError as PsycopgOperationalError
+from psycopg.abc import PQGen
+from sqlmodel import Session, col, create_engine, select
 
 from app.core.config import settings
 from app.core.workflow_tracing import _workflow_trace
@@ -43,6 +48,24 @@ from app.workflow.validation import (
 logger = structlog.get_logger(__name__)
 
 _REGISTRY: WorkflowRegistry | None = None
+_STARTUP_REQUIRED = False
+
+
+class WorkflowUnavailableError(RuntimeError):
+    """The host has not successfully initialized its Workflow registry."""
+
+
+def begin_workflow_startup() -> None:
+    """Gate Workflow requests until this lifespan publishes a complete registry."""
+    global _STARTUP_REQUIRED, _REGISTRY  # noqa: PLW0603 — host lifecycle owns this seam
+    _STARTUP_REQUIRED = True
+    _REGISTRY = None
+
+
+def require_workflow_ready() -> None:
+    """Check host readiness when this process has an active server lifespan."""
+    if _STARTUP_REQUIRED:
+        get_workflow_registry()
 
 
 @dataclass(frozen=True)
@@ -69,14 +92,15 @@ def get_workflow_registry() -> WorkflowRegistry:
             engine behind it.
     """
     if _REGISTRY is None:
-        raise RuntimeError("workflow registry not initialized; call set_workflow_registry at startup")
+        raise WorkflowUnavailableError("Workflow registry not initialized")
     return _REGISTRY
 
 
 def reset_workflow_registry() -> None:
     """Drop the injected registry (test isolation / shutdown hook)."""
-    global _REGISTRY  # noqa: PLW0603 — module-level bridge seam
+    global _STARTUP_REQUIRED, _REGISTRY  # noqa: PLW0603 — host lifecycle owns this seam
     _REGISTRY = None
+    _STARTUP_REQUIRED = False
 
 
 def _refresh_current_definition(
@@ -97,11 +121,15 @@ def _refresh_current_definition(
         return definition
 
 
-def _load_current_definitions(session: Session, registry: WorkflowRegistry) -> list[WorkflowDefinition]:
+def _load_current_definitions(
+    session: Session, registry: WorkflowRegistry, stop_requested: Callable[[], bool] | None = None
+) -> list[WorkflowDefinition]:
     """Enumerate DB truth only, isolate malformed rows, and propagate DB outages."""
     workflow_ids = sorted(session.exec(select(WorkflowDefinitionAsset.workflow_id)).all())
     definitions = []
     for workflow_id in sorted(set(workflow_ids) | set(registry.list_workflows())):
+        if stop_requested is not None and stop_requested():
+            break
         try:
             definition = _refresh_current_definition(session, registry, workflow_id)
         except ValueError:
@@ -197,12 +225,68 @@ def execute_host_workflow(
         return _execute_current_workflow(session, registry, workflow_id, payload, run_ctx=run_ctx)
 
 
-def initialize_host_workflows(registry: WorkflowRegistry) -> None:
-    """Worker entry for definition-only startup; DB failure aborts availability."""
-    with Session(database_service.engine) as session:
-        _rebuild_existing_references(session, max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH)
-        definitions = _load_current_definitions(session, registry)
-    logger.info("workflow_definitions_loaded", count=len(definitions))
+_WORKFLOW_DB_POLL_SECONDS = 0.1
+
+
+class _WorkflowStartupConnection(PsycopgConnection[tuple[Any, ...]]):
+    """Bound startup I/O even when an established connection stops responding."""
+
+    @override
+    def wait[Result](self, gen: PQGen[Result], interval: float = _WORKFLOW_DB_POLL_SECONDS) -> Result:
+        """Discard the dedicated connection on a client-side deadline."""
+        deadline = time.monotonic() + settings.STARTUP_WARMUP_TIMEOUT + settings.POSTGRES_CONNECT_TIMEOUT
+
+        def bounded() -> PQGen[Result]:
+            try:
+                request = next(gen)
+                while True:
+                    ready = yield request
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError
+                    request = gen.send(ready)
+            except StopIteration as response:
+                return cast(Result, response.value)
+
+        try:
+            return super().wait(bounded(), interval=min(interval, _WORKFLOW_DB_POLL_SECONDS))
+        except TimeoutError as exc:
+            self.close()
+            raise PsycopgOperationalError("workflow startup database response timed out") from exc
+
+
+def initialize_host_workflows(registry: WorkflowRegistry, stop_requested: Callable[[], bool] | None = None) -> None:
+    """Repair and load DB definitions, with startup-only SQL and lock deadlines."""
+    engine = database_service.engine
+    startup_engine = None
+    if stop_requested is not None and stop_requested():
+        return
+    if stop_requested is not None and engine.dialect.name == "postgresql":
+        # The server deadline covers advisory lock waits and survives per-parent commits.
+        # Keep its connection settings and pool separate from the serving engine.
+        wait_ms = max(1, int(settings.STARTUP_WARMUP_TIMEOUT * 1000))
+        args, kwargs = engine.dialect.create_connect_args(engine.url)
+        startup_options = f"{kwargs.get('options', '')} -c statement_timeout={wait_ms}".strip()
+        startup_kwargs = {**kwargs, "connect_timeout": settings.POSTGRES_CONNECT_TIMEOUT, "options": startup_options}
+        startup_engine = create_engine(
+            engine.url.set(drivername="postgresql+psycopg"),
+            creator=partial(_WorkflowStartupConnection.connect, *args, **startup_kwargs),
+            pool_size=1,
+            max_overflow=0,
+        )
+        engine = startup_engine
+    try:
+        with Session(engine) as session:
+            _rebuild_existing_references(
+                session, max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH, stop_requested=stop_requested
+            )
+            if stop_requested is not None and stop_requested():
+                return
+            definitions = _load_current_definitions(session, registry, stop_requested)
+        if stop_requested is None or not stop_requested():
+            logger.info("workflow_definitions_loaded", count=len(definitions))
+    finally:
+        if startup_engine is not None:
+            startup_engine.dispose()
 
 
 def assert_bindable_chat_workflow(session: Session, workflow_id: str) -> None:

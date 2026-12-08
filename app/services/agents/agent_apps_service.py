@@ -41,6 +41,7 @@ from app.services.agents.workflow_bridge import (
     _validate_published_chat_snapshot,
     _workflow_pin_fingerprint,
     assert_bindable_chat_workflow,
+    require_workflow_ready,
 )
 from app.workflow.store import _workflow_lock
 
@@ -86,6 +87,7 @@ def validate_workflow_binding(session: Session, *, engine: str, workflow_id: str
     """
     if engine != "workflow":
         return
+    require_workflow_ready()
     target = (workflow_id or "").strip()
     if not target:
         raise ValueError("workflow_id must name a published chat workflow; it cannot be blank")
@@ -144,6 +146,7 @@ async def _validate_publish_prerequisites(
 
 async def _publish_workflow_app(session: Session, *, app_cfg: AgentApp) -> AgentApp:
     """Hand off the request Session serially, then publish on a worker-owned Session."""
+    require_workflow_ready()
     published = await run_sync(_publish_workflow_app_worker, session, app_cfg, abandon_on_cancel=False)
     # The request Session may hold the old row; expire it without another DB read.
     session.expire(app_cfg)
