@@ -7,9 +7,12 @@ envelope (with the auto-approve-limit reason string), SSE response headers
 and the 422/409 rebuild boundary mapping.
 """
 
+import asyncio
 import json
-from collections.abc import Generator
+from collections.abc import AsyncGenerator, Generator
+from contextlib import aclosing
 from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi import FastAPI
@@ -21,6 +24,8 @@ from sqlmodel import SQLModel
 from sqlmodel import Session as DBSession
 from sqlmodel import create_engine
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.requests import ClientDisconnect
+from starlette.types import Message as AsgiMessage
 
 from app.api.v1 import agent_assets_common as common_module
 from app.api.v1 import auth as auth_module
@@ -254,7 +259,7 @@ def test_post_chat_stream_sse_headers_and_frames(
         yield 'data: {"type": "done", "message_count": 1}\n\n'
 
     async def fake_start(*args: Any, **kwargs: Any) -> Any:
-        return object()
+        return MagicMock(spec=chat_service.RunEventBridge)
 
     monkeypatch.setattr(chat_service, "start_chat_stream", fake_start)
     monkeypatch.setattr(chat_service, "stream_frames", fake_stream)
@@ -273,6 +278,63 @@ def test_post_chat_stream_sse_headers_and_frames(
 
     assert len(frames) == 2
     assert json.loads(frames[0][len("data: ") :])["content"] == "hi"
+
+
+def test_post_chat_stream_releases_producer_when_asgi_send_disconnects(
+    client: TestClient, session_row: SessionRow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An ASGI send failure closes a suspended iterator and releases a full live queue."""
+
+    async def scenario() -> None:
+        bridge = chat_service.RunEventBridge("task", replay=False, replay_required=False, client_capacity=1)
+        await bridge.publish({"type": "message", "content": "first"})
+
+        async def fake_start(*args: Any, **kwargs: Any) -> chat_service.RunEventBridge:
+            return bridge
+
+        async def receive() -> AsgiMessage:
+            return {"type": "http.request", "body": b'{"messages":[{"role":"user","content":"hi"}]}'}
+
+        async def send(message: AsgiMessage) -> None:
+            if message["type"] == "http.response.body":
+                await bridge.publish({"type": "message", "content": "queued"})
+                raise OSError("client disconnected during send")
+
+        original_frames = chat_service.stream_frames
+        iterator_closed = False
+
+        async def observe_frames(target: chat_service.RunEventBridge) -> AsyncGenerator[str, None]:
+            nonlocal iterator_closed
+            try:
+                async with aclosing(original_frames(target)) as frames:
+                    async for frame in frames:
+                        yield frame
+            finally:
+                iterator_closed = True
+
+        monkeypatch.setattr(chat_service, "start_chat_stream", fake_start)
+        monkeypatch.setattr(chat_service, "stream_frames", observe_frames)
+        scope = {
+            "type": "http",
+            "asgi": {"spec_version": "2.4"},
+            "method": "POST",
+            "path": "/chat/stream",
+            "scheme": "http",
+            "headers": [(b"content-type", b"application/json"), (b"x-session-id", session_row.id.encode())],
+            "query_string": b"",
+            "client": ("127.0.0.1", 1234),
+            "server": ("testserver", 80),
+        }
+        try:
+            with pytest.raises(ClientDisconnect) as failure:
+                await client.app(scope, receive, send)
+            await asyncio.wait_for(bridge.finish({"type": "done", "status": "success"}), 0.2)
+            assert isinstance(failure.value.__context__, OSError)
+            assert iterator_closed
+        finally:
+            bridge.disconnect()
+
+    asyncio.run(scenario())
 
 
 def test_post_chat_stream_missing_header_422(client: TestClient) -> None:

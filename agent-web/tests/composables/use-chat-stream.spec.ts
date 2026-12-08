@@ -141,6 +141,56 @@ describe('useChatStream 帧分发', () => {
     expect(errorMessage.value).toBeNull()
   })
 
+  it('普通 Agent 无回放身份时仍可审批并完成对话', async () => {
+    const { items, pendingInterrupt, recovery, streaming, send, submitDecisions } = useChatStream(ref('no-replay'))
+    sseFetchMock.mockImplementationOnce(async ({ onEvent }) => {
+      onEvent(JSON.stringify({ type: 'interrupt', action_requests: [{ tool: 'lookup', args: {} }] }))
+      onEvent(JSON.stringify({ type: 'done', interrupted: true }))
+    })
+    await send('查询')
+    expect(pendingInterrupt.value?.action_requests[0].tool).toBe('lookup')
+    expect(streaming.value).toBe(false)
+
+    sseFetchMock.mockImplementationOnce(async ({ onEvent }) => {
+      onEvent(JSON.stringify({ type: 'message', source: 'coordinator', content: '完成' }))
+      onEvent(JSON.stringify({ type: 'done', interrupted: false }))
+    })
+    await submitDecisions([true])
+    expect(items.value.at(-1)).toMatchObject({ kind: 'message', role: 'assistant', content: '完成' })
+    expect(pendingInterrupt.value).toBeNull()
+    expect(recovery.value).toBeNull()
+    expect(streaming.value).toBe(false)
+    expect(sseFetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([{}, { task_id: 't1', seq: 2 }])('普通 Agent 实时完成时保留审批，提示回放不可用 %#', async (identity) => {
+    const { pendingInterrupt, errorMessage, recovery, streaming, send } = useChatStream(ref('replay-lost'))
+    sseFetchMock.mockImplementationOnce(async ({ onEvent }) => {
+      for (const event of [
+        { type: 'task_init', task_id: 't1', seq: 0 },
+        { type: 'interrupt', task_id: 't1', seq: 1, action_requests: [{ tool: 'lookup', args: {} }] },
+        { type: 'done', status: 'success', interrupted: true, replay_incomplete: true, ...identity },
+      ]) onEvent(JSON.stringify(event))
+    })
+    await send('查询')
+    expect(pendingInterrupt.value?.action_requests[0].tool).toBe('lookup')
+    expect(errorMessage.value).toBe('本轮对话的断线补读不可用')
+    expect(recovery.value).toBeNull()
+    expect(streaming.value).toBe(false)
+    expect(sessionStorage.getItem('chat:task:replay-lost')).toBeNull()
+  })
+
+  it('无回放身份且未收到结束帧时报告连接中断', async () => {
+    const { items, errorMessage, streaming, send } = useChatStream(ref('incomplete-live'))
+    sseFetchMock.mockImplementationOnce(async ({ onEvent }) => {
+      onEvent(JSON.stringify({ type: 'message', source: 'coordinator', content: '部分回复' }))
+    })
+    await send('查询')
+    expect(items.value.at(-1)).toMatchObject({ role: 'assistant', content: '部分回复' })
+    expect(errorMessage.value).toMatch(/连接中断/)
+    expect(streaming.value).toBe(false)
+  })
+
   it('subagent tool_call 挂入当前卡并 closed，随后同 source 文本开新卡', async () => {
     const { items, send } = useChatStream(ref('s-1'))
     const sending = send('hi')

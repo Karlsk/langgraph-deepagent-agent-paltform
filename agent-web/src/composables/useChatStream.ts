@@ -63,9 +63,9 @@ type DecisionCapsule = Extract<ChatViewItem, { kind: 'decision' }>
 /** decisions JSON 消息通道前缀（与后端 _build_resume_value 生成格式对齐） */
 const DECISIONS_PREFIX = '{"decisions"'
 
-/** 网络中断提示语（断线不自动重连，恢复靠用户重发触发 resume，§9.2） */
-const DISCONNECTED_MESSAGE = '连接中断，可重新发送消息恢复'
+const DISCONNECTED_MESSAGE = '连接中断，本轮交付未确认。请查看对话历史'
 const RECOVERY_MESSAGE = '过程补读不完整，请查看有权运行审计确认结果'
+const AGENT_REPLAY_UNAVAILABLE_MESSAGE = '本轮对话的断线补读不可用'
 
 /** sessionStorage key 前缀：按 session 存储 task_id 供刷新恢复 */
 const STORAGE_PREFIX = 'chat:task:'
@@ -208,6 +208,7 @@ export function useChatStream(sessionId: Ref<string>) {
   let runId: string | null = null
   let workflowAnswer = false
   let finalAnswer = false
+  let receivedDone = false
   let roundStartIndex = 0
   let pollTimer: ReturnType<typeof setInterval> | null = null
   let generation = 0
@@ -235,13 +236,17 @@ export function useChatStream(sessionId: Ref<string>) {
   }
 
   function showRecovery(): void {
-    recovery.value = { workflowId, runId }
-    try {
-      sessionStorage.setItem(RECOVERY_PREFIX + sessionId.value, JSON.stringify({
-        ...recovery.value, ownerId: getUser()?.id ?? null,
-      }))
-    } catch { /* quota / private mode */ }
-    errorMessage.value = RECOVERY_MESSAGE
+    if (runId || workflowAnswer) {
+      recovery.value = { workflowId, runId }
+      try {
+        sessionStorage.setItem(RECOVERY_PREFIX + sessionId.value, JSON.stringify({
+          ...recovery.value, ownerId: getUser()?.id ?? null,
+        }))
+      } catch { /* quota / private mode */ }
+      errorMessage.value = RECOVERY_MESSAGE
+    } else {
+      errorMessage.value ??= AGENT_REPLAY_UNAVAILABLE_MESSAGE
+    }
     streaming.value = false
     stopPolling()
     clearTaskId()
@@ -376,6 +381,7 @@ export function useChatStream(sessionId: Ref<string>) {
         errorMessage.value = event.message ?? '未知错误'
         break
       case 'done':
+        receivedDone = true
         for (const item of items.value) {
           if (item.kind === 'subagent_run') item.running = false
         }
@@ -460,6 +466,7 @@ export function useChatStream(sessionId: Ref<string>) {
     }
     const streamGeneration = ++generation
     const sentSession = sessionId.value
+    receivedDone = false
     roundStartIndex = items.value.length
     workflowAnswer = false
     finalAnswer = false
@@ -490,7 +497,7 @@ export function useChatStream(sessionId: Ref<string>) {
           }
         },
         onError: () => {
-          if (generation !== streamGeneration || sessionId.value !== sentSession) return
+          if (generation !== streamGeneration || sessionId.value !== sentSession || receivedDone) return
           if (taskId.value) {
             startPolling()
           } else {
@@ -505,6 +512,7 @@ export function useChatStream(sessionId: Ref<string>) {
       if (generation !== streamGeneration || sessionId.value !== sentSession || controller !== streamController) return
       if (taskId.value && !pollTimer && !streamController.signal.aborted) startPolling()
       if (!pollTimer) {
+        if (!receivedDone && !streamController.signal.aborted) errorMessage.value ??= DISCONNECTED_MESSAGE
         streaming.value = false
       }
     }

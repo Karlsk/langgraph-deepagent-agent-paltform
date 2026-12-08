@@ -85,6 +85,36 @@ async def test_live_queue_overflow_closes_connection_but_replay_finishes() -> No
     assert (await buffer.read_stream_task("a", 0)).replay_state == "complete"
 
 
+@pytest.mark.parametrize("disconnect", [False, True])
+async def test_live_only_backpressure_preserves_frames_or_releases_on_disconnect(disconnect: bool) -> None:
+    """A slow live-only consumer can drain queued frames or release the producer on disconnect."""
+    bridge = bridge_class()("a", client_capacity=1, replay=False, replay_required=False)
+    await bridge.publish({"type": "message", "content": "reply"})
+    finish = asyncio.create_task(bridge.finish({"type": "done", "status": "success"}))
+    try:
+        async with asyncio.timeout(1):
+            await asyncio.sleep(0)
+            assert not finish.done()
+            if disconnect:
+                bridge.disconnect()
+            frames = [frame async for frame in bridge.events()]
+            await finish
+        assert [frame["type"] for frame in frames] == ([] if disconnect else ["message", "done"])
+    finally:
+        bridge.disconnect()
+        await finish
+
+
+async def test_live_only_stalled_client_cannot_hold_producer(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A connected client that never drains its queue cannot indefinitely block finish."""
+    module = importlib.import_module("app.services.agents.stream_bridge")
+    monkeypatch.setattr(module, "_LIVE_QUEUE_WAIT_SECONDS", 0.02)
+    bridge = bridge_class()("stalled", client_capacity=1, replay=False, replay_required=False)
+    await bridge.publish({"type": "message", "content": "reply"})
+    await asyncio.wait_for(bridge.finish({"type": "done", "status": "success"}), 1)
+    assert [frame async for frame in bridge.events()] == []
+
+
 async def test_handoff_overflow_is_bounded_and_replay_incomplete() -> None:
     """Fast sync workers cannot fill the event loop callback backlog."""
     bridge = await create("a", handoff_capacity=2)

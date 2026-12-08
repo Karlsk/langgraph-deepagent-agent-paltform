@@ -488,6 +488,70 @@ async def test_chat_stream_interrupt_then_done(
     assert payloads[3]["interrupted"] is True
 
 
+@pytest.mark.parametrize("failure", ["unavailable", "init", "append", "finish", "finish_ack_lost"])
+@_sync
+async def test_live_agent_chat_survives_replay_failure(
+    db: DBSession,
+    session_row: SessionRow,
+    naming_calls: list[dict[str, Any]],
+    monkeypatch: pytest.MonkeyPatch,
+    failure: str,
+) -> None:
+    """The live client gets one interrupt and one terminal frame even without replay."""
+    cache = chat_service.InMemoryCacheService()
+    monkeypatch.setattr(chat_service.task_buffer, "cache_service", cache)
+    monkeypatch.setattr(settings, "VALKEY_HOST", "offline" if failure == "unavailable" else "")
+    monkeypatch.setattr(settings, "VALKEY_SOCKET_TIMEOUT", 0.02)
+    transaction = cache._stream_transaction
+
+    async def failing_transaction(*args: Any, operation: str, **kwargs: Any) -> Any:
+        if operation == failure:
+            await asyncio.Event().wait()
+        result = await transaction(*args, operation=operation, **kwargs)
+        if operation == "finish" and failure == "finish_ack_lost":
+            raise ConnectionError("finish acknowledgement lost")
+        return result
+
+    monkeypatch.setattr(cache, "_stream_transaction", failing_transaction)
+    agent = _install_runtime(
+        monkeypatch,
+        _FakeRuntime(
+            chunks=[
+                StreamChunk(content="reply", source="coordinator"),
+                StreamChunk(content=json.dumps(_interrupt_projection()), source="system", type="interrupt"),
+            ]
+        ),
+    )
+    messages = [Message(role="user", content="hi")]
+    async with asyncio.timeout(1):
+        frames = [
+            frame async for frame in chat_service.chat_stream(db, session_row, messages, user_id=7, username="u7")
+        ]
+
+    payloads = _frames_payloads(_collect(frames))
+    if failure in {"unavailable", "init"}:
+        assert [frame["type"] for frame in payloads] == ["message", "interrupt", "done"]
+    else:
+        assert [frame["type"] for frame in payloads] == ["task_init", "message", "interrupt", "done"]
+        assert payloads[-1]["replay_incomplete"] is True
+    assert payloads[-1]["status"] == "success"
+    assert payloads[-1]["interrupted"] is True
+    assert agent.astream_calls == [messages]
+
+
+@_sync
+async def test_background_agent_chat_requires_replay(
+    db: DBSession, session_row: SessionRow, naming_calls: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A polling-only request without confirmed replay never starts execution."""
+    monkeypatch.setattr(chat_service.task_buffer, "cache_service", chat_service.InMemoryCacheService())
+    monkeypatch.setattr(settings, "VALKEY_HOST", "offline")
+    agent = _install_runtime(monkeypatch, _FakeRuntime())
+    with pytest.raises(chat_service.ChatStreamUnavailableError):
+        await chat_service.start_background_stream(db, session_row, [], user_id=7, username="u7")
+    assert not agent.astream_calls
+
+
 @_sync
 async def test_chat_stream_summary_sets_compressed(
     db: DBSession, session_row: SessionRow, naming_calls: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch

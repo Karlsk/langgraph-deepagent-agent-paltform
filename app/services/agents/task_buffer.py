@@ -162,6 +162,7 @@ class StreamTaskSnapshot:
 
 @dataclass
 class _StreamProducer:
+    transaction_timeout: float | None = None
     next_seq: int = 1
     incomplete: bool = False
     finished: bool = False
@@ -183,7 +184,7 @@ def initial_stream_event(task: StreamTaskInit) -> dict[str, Any]:
     return frame
 
 
-async def begin_stream_task(task: StreamTaskInit) -> None:
+async def begin_stream_task(task: StreamTaskInit, *, transaction_timeout: float | None = None) -> None:
     """Confirm metadata, first frame and safety TTL before execution starts."""
     now = time.monotonic()
     for key in list(_producers):
@@ -200,27 +201,29 @@ async def begin_stream_task(task: StreamTaskInit) -> None:
         "heartbeat": str(time.time()),
         "replay_state": "pending",
     }
-    await cache_service._stream_transaction(
-        _task_key(task.task_id),
-        _events_key(task.task_id),
-        operation="init",
-        metadata=metadata,
-        event=json.dumps(initial_stream_event(task)),
-        ttl=_RUNNING_TTL,
-    )
-    _producers[task.task_id] = _StreamProducer()
+    async with asyncio.timeout(transaction_timeout):
+        await cache_service._stream_transaction(
+            _task_key(task.task_id),
+            _events_key(task.task_id),
+            operation="init",
+            metadata=metadata,
+            event=json.dumps(initial_stream_event(task)),
+            ttl=_RUNNING_TTL,
+        )
+    _producers[task.task_id] = _StreamProducer(transaction_timeout=transaction_timeout)
 
 
 async def _mark_incomplete(task_id: str, *, finished: bool = False, status: str = "running") -> None:
     """Try to publish the fault; a failed marker leaves shared pending intact."""
     try:
-        await cache_service._stream_transaction(
-            _task_key(task_id),
-            _events_key(task_id),
-            operation="mark",
-            metadata={"replay_state": "incomplete", "status": status},
-            ttl=_DEFAULT_TTL if finished else _RUNNING_TTL,
-        )
+        async with asyncio.timeout(_producers[task_id].transaction_timeout):
+            await cache_service._stream_transaction(
+                _task_key(task_id),
+                _events_key(task_id),
+                operation="mark",
+                metadata={"replay_state": "incomplete", "status": status},
+                ttl=_DEFAULT_TTL if finished else _RUNNING_TTL,
+            )
     except Exception:  # noqa: BLE001 — a cache fault must not fail the business run
         logger.exception("stream_replay_marker_failed", task_id=task_id)
 
@@ -255,14 +258,15 @@ async def append_stream_event(task_id: str, event: dict[str, Any]) -> bool:
         if producer.incomplete:
             return False
         try:
-            await cache_service._stream_transaction(
-                _task_key(task_id),
-                _events_key(task_id),
-                operation="append",
-                event=json.dumps(event),
-                expected_seq=event["seq"],
-                ttl=_RUNNING_TTL,
-            )
+            async with asyncio.timeout(producer.transaction_timeout):
+                await cache_service._stream_transaction(
+                    _task_key(task_id),
+                    _events_key(task_id),
+                    operation="append",
+                    event=json.dumps(event),
+                    expected_seq=event["seq"],
+                    ttl=_RUNNING_TTL,
+                )
             return True
         except Exception:  # noqa: BLE001 — uncertain writes are never retried
             producer.incomplete = True
@@ -287,15 +291,16 @@ async def finish_stream_task(task_id: str, done: dict[str, Any], *, complete: bo
         status = "done" if done.get("status") == "success" else "error"
         if not producer.incomplete:
             try:
-                await cache_service._stream_transaction(
-                    _task_key(task_id),
-                    _events_key(task_id),
-                    operation="finish",
-                    event=json.dumps(done),
-                    expected_seq=done["seq"],
-                    ttl=_DEFAULT_TTL,
-                    metadata={"status": status, "replay_state": "complete", "done_seq": str(done["seq"])},
-                )
+                async with asyncio.timeout(producer.transaction_timeout):
+                    await cache_service._stream_transaction(
+                        _task_key(task_id),
+                        _events_key(task_id),
+                        operation="finish",
+                        event=json.dumps(done),
+                        expected_seq=done["seq"],
+                        ttl=_DEFAULT_TTL,
+                        metadata={"status": status, "replay_state": "complete", "done_seq": str(done["seq"])},
+                    )
                 return
             except Exception:  # noqa: BLE001 — preserve delivery uncertainty
                 producer.incomplete = True
@@ -318,14 +323,17 @@ async def heartbeat_stream_task(task_id: str) -> None:
         if producer.finished:
             return
         producer.expires = time.monotonic() + _RUNNING_TTL
+        if producer.incomplete and producer.transaction_timeout is not None:
+            return
         try:
-            await cache_service._stream_transaction(
-                _task_key(task_id),
-                _events_key(task_id),
-                operation="heartbeat",
-                metadata={"heartbeat": str(time.time())},
-                ttl=_RUNNING_TTL,
-            )
+            async with asyncio.timeout(producer.transaction_timeout):
+                await cache_service._stream_transaction(
+                    _task_key(task_id),
+                    _events_key(task_id),
+                    operation="heartbeat",
+                    metadata={"heartbeat": str(time.time())},
+                    ttl=_RUNNING_TTL,
+                )
         except Exception:  # noqa: BLE001 — renewal failure cannot cancel execution
             producer.incomplete = True
             logger.exception("stream_replay_heartbeat_failed", task_id=task_id)

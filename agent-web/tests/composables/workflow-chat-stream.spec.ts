@@ -107,6 +107,18 @@ describe('workflow chat stream', () => {
     expect(third.items.value).toEqual([])
   })
 
+  it('uses chat recovery guidance when ordinary Agent replay fails after EOF', async () => {
+    const chat = useChatStream(ref('s1'))
+    const sending = chat.send('q')
+    await frames({ type: 'task_init', task_id: 't1', seq: 0 })
+    await sending
+    updates.mockRejectedValueOnce(new Error('Valkey offline'))
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(chat.errorMessage.value).toBe('本轮对话的断线补读不可用')
+    expect(chat.recovery.value).toBeNull()
+    expect(chat.streaming.value).toBe(false)
+  })
+
   it('shows audit recovery for incomplete replay without inventing success', async () => {
     const chat = useChatStream(ref('s1'))
     const sending = chat.send('q')

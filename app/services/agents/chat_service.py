@@ -351,6 +351,30 @@ def _process_chunk(chunk: Any, *, message_count: int, compressed: bool, interrup
     return None
 
 
+async def _open_chat_stream(task: task_buffer.StreamTaskInit, *, require_replay: bool) -> RunEventBridge:
+    """Keep an ordinary live connection useful when its optional replay is unavailable."""
+    cache = task_buffer.cache_service
+    available = (
+        isinstance(cache, ValkeyCacheService)
+        and cache._client is not None
+        or isinstance(cache, InMemoryCacheService)
+        and settings.ENVIRONMENT.value in {"development", "test"}
+        and not settings.VALKEY_HOST
+    )
+    if available:
+        try:
+            if require_replay:
+                return await RunEventBridge.create(task)
+            return await RunEventBridge.create(task, replay_timeout=settings.VALKEY_SOCKET_TIMEOUT)
+        except Exception as exc:  # noqa: BLE001 — replay is optional only for ordinary live SSE
+            if require_replay:
+                raise ChatStreamUnavailableError("chat stream unavailable") from exc
+            logger.exception("agent_live_replay_initialization_failed", task_id=task.task_id)
+    if require_replay:
+        raise ChatStreamUnavailableError("chat stream unavailable")
+    return RunEventBridge.live_only(task.task_id)
+
+
 async def start_chat_stream(
     db: DBSession,
     target: Session,
@@ -358,6 +382,7 @@ async def start_chat_stream(
     *,
     user_id: int,
     username: Optional[str],
+    require_replay: bool = False,
 ) -> RunEventBridge:
     """Preflight and launch the sole producer before response iteration."""
     if target.agent_app_id is None:
@@ -372,29 +397,15 @@ async def start_chat_stream(
     # Capture scalars before request teardown; the pump never reads request ORM rows.
     session_id, app_name = target.id, _app_name(target, app_row)
     run_id = uuid4().hex if pin is not None else None
-    cache = task_buffer.cache_service
-    available = (
-        isinstance(cache, ValkeyCacheService)
-        and cache._client is not None
-        or isinstance(cache, InMemoryCacheService)
-        and settings.ENVIRONMENT.value in {"development", "test"}
-        and not settings.VALKEY_HOST
+    task = task_buffer.StreamTaskInit(
+        task_id=uuid4().hex,
+        owner_id=user_id,
+        session_id=session_id,
+        workflow_id=pin[0] if pin else None,
+        run_id=run_id,
+        workflow_version=pin[1] if pin else None,
     )
-    if not available:
-        raise ChatStreamUnavailableError("chat stream unavailable")
-    try:
-        bridge = await RunEventBridge.create(
-            task_buffer.StreamTaskInit(
-                task_id=uuid4().hex,
-                owner_id=user_id,
-                session_id=session_id,
-                workflow_id=pin[0] if pin else None,
-                run_id=run_id,
-                workflow_version=pin[1] if pin else None,
-            )
-        )
-    except Exception as exc:  # noqa: BLE001 — initialization errors are uniformly 503
-        raise ChatStreamUnavailableError("chat stream unavailable") from exc
+    bridge = await _open_chat_stream(task, require_replay=require_replay or isinstance(rt, runtime.WorkflowAppRuntime))
     turn = _ChatStreamTurn(run_id, bridge if pin and pin[2] else None) if run_id else None
     pump = asyncio.create_task(
         _pump_chat_stream(
@@ -692,8 +703,8 @@ async def start_background_stream(
     user_id: int,
     username: Optional[str],
 ) -> str:
-    """Use the same producer and projector as the live SSE entry."""
-    bridge = await start_chat_stream(db, target, messages, user_id=user_id, username=username)
+    """Use the live projector but require replay for every background-only task."""
+    bridge = await start_chat_stream(db, target, messages, user_id=user_id, username=username, require_replay=True)
     bridge.disconnect()
     return bridge.task_id
 

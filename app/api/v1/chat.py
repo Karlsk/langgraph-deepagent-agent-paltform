@@ -14,11 +14,13 @@ frontend recovers via ``/chat/updates`` and ``/chat/task_status`` using the
 pure-async entry that returns a ``task_id`` immediately.
 """
 
-from typing import Annotated, Optional
+from typing import Annotated, Optional, override
 
+from anyio import CancelScope
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from sqlmodel import Session as DBSession
+from starlette.types import Receive, Scope, Send
 
 from app.api.v1.agent_assets_common import get_db_session
 from app.api.v1.auth import get_current_user
@@ -38,6 +40,8 @@ from app.schemas.chat import (
     TaskUpdatesResponse,
 )
 from app.services.agents import agent_apps_service, chat_service, sessions_service
+from app.services.agents.stream_bridge import RunEventBridge
+from app.services.agents.workflow_bridge import WorkflowUnavailableError
 
 router = APIRouter()
 
@@ -74,6 +78,28 @@ async def chat(
     return ApiResponse.success(result, message=message)
 
 
+class _ChatStreamingResponse(StreamingResponse):
+    """Release the live consumer even if ASGI sending fails between yields."""
+
+    def __init__(self, bridge: RunEventBridge) -> None:
+        self._bridge = bridge
+        self._frames = chat_service.stream_frames(bridge)
+        super().__init__(
+            self._frames,
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
+
+    @override
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            self._bridge.disconnect()
+            with CancelScope(shield=True):
+                await self._frames.aclose()
+
+
 @router.post("/chat/stream")
 @limiter.limit(settings.RATE_LIMIT_ENDPOINTS["chat_stream"][0])
 async def chat_stream(
@@ -100,16 +126,13 @@ async def chat_stream(
         bridge = await chat_service.start_chat_stream(
             db, target, body.messages, user_id=user.id, username=user.username
         )
+    except WorkflowUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail="chat preflight failed") from exc
     except Exception as exc:
         raise HTTPException(status_code=503, detail="chat stream unavailable") from exc
-    generator = chat_service.stream_frames(bridge)
-    return StreamingResponse(
-        generator,
-        media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
-    )
+    return _ChatStreamingResponse(bridge)
 
 
 @router.get("/messages", response_model=ApiResponse[MessagesResponse])
@@ -192,6 +215,8 @@ async def chat_stream_async(
             user_id=user.id,
             username=user.username,
         )
+    except WorkflowUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail="chat preflight failed") from exc
     except Exception as exc:
